@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRoutesStub } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import i18n from "~/i18n/config";
 import { WorkbookHeader } from "./workbook-header";
 
@@ -29,9 +29,7 @@ async function submitSave(user: ReturnType<typeof userEvent.setup>) {
 
 async function saveOnce(user: ReturnType<typeof userEvent.setup>) {
   await submitSave(user);
-  await vi.waitFor(() =>
-    expect(screen.queryByRole("button", { name: i18n.t("common.save") })).not.toBeInTheDocument(),
-  );
+  await screen.findByRole("button", { name: i18n.t("workbooks.detail.editWorkbook") });
 }
 
 describe("WorkbookHeader", () => {
@@ -43,9 +41,9 @@ describe("WorkbookHeader", () => {
     await submitSave(user);
 
     // then
-    await vi.waitFor(() =>
-      expect(screen.queryByRole("button", { name: i18n.t("common.save") })).not.toBeInTheDocument(),
-    );
+    expect(
+      await screen.findByRole("button", { name: i18n.t("workbooks.detail.editWorkbook") }),
+    ).toBeInTheDocument();
   });
 
   it("should stay in edit mode when the save is rejected", async () => {
@@ -68,6 +66,6 @@ describe("WorkbookHeader", () => {
     await user.click(screen.getByRole("button", { name: i18n.t("workbooks.detail.editWorkbook") }));
 
     // then
-    expect(screen.getByRole("button", { name: i18n.t("common.save") })).toBeInTheDocument();
+    expect(screen.getByLabelText(i18n.t("workbooks.detail.titleLabel"))).toBeInTheDocument();
   });
 });
