@@ -13,5 +13,6 @@ export default defineConfig({
     globals: true,
     setupFiles: ["./vitest.setup.ts"],
     include: ["app/**/*.test.{ts,tsx}"],
+    execArgv: ["--no-experimental-webstorage"],
   },
 });
