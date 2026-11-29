@@ -98,5 +98,6 @@ smart_go_test(
         "@com_github_stretchr_testify//require",
         "@io_gorm_gorm//:gorm",
         "@org_golang_x_crypto//bcrypt",
+        "@org_golang_x_sync//errgroup",
     ],
 )
