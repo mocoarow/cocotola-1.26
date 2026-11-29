@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { testEnv } from "./fixtures/env";
 import { authenticatePassword, createUser, updateUserLanguage } from "./helpers/auth";
+import { gotoHydrated } from "./helpers/hydration";
 import { buildSessionCookieValue, sessionCookieName } from "./helpers/session-cookie";
 import {
   addQuestion,
@@ -208,7 +209,7 @@ test.describe("study: practice mode", () => {
 
     try {
       // when: the user lands on the study page with the day's queue empty
-      await page.goto(`${WEB_BASE_URL}/workbooks/${wb.workbookId}/study`);
+      await gotoHydrated(page, `${WEB_BASE_URL}/workbooks/${wb.workbookId}/study`);
 
       // then: the empty-state message and the Continue-practicing CTA are shown.
       // Note: the CTA is rendered as a BaseUI Button with render={<Link/>}, which
@@ -355,7 +356,7 @@ test.describe("study: practice mode", () => {
 
     try {
       // when: the user opens the study page in normal mode (queue empty)
-      await page.goto(`${WEB_BASE_URL}/workbooks/${wb.workbookId}/study`);
+      await gotoHydrated(page, `${WEB_BASE_URL}/workbooks/${wb.workbookId}/study`);
       await expect(page.getByText("現在、学習する問題はありません。")).toBeVisible();
       const cta = page.locator('a:has-text("練習を続ける")');
       await expect(cta).toBeVisible();

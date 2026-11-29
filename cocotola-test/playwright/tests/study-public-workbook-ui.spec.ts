@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { type Page, expect, test } from "@playwright/test";
 import { testEnv } from "./fixtures/env";
 import { authenticatePassword, createUser, updateUserLanguage } from "./helpers/auth";
+import { gotoHydrated } from "./helpers/hydration";
 import { buildSessionCookieValue, sessionCookieName } from "./helpers/session-cookie";
 import {
   type StudyQuestion,
@@ -173,7 +174,7 @@ test.describe("study: public workbook (UI)", () => {
     const page = await context.newPage();
 
     // when: navigating to the public workbooks page and starting a study session
-    await page.goto(`${WEB_BASE_URL}/workbooks/public`);
+    await gotoHydrated(page, `${WEB_BASE_URL}/workbooks/public`);
     await expect(page.getByRole("heading", { name: "Public Workbooks" })).toBeVisible();
 
     const card = page.locator("div.group").filter({ hasText: target.title }).first();

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { authenticatePassword } from "./helpers/auth";
+import { gotoHydrated } from "./helpers/hydration";
 import { buildSessionCookieValue, sessionCookieName } from "./helpers/session-cookie";
 import { testEnv } from "./fixtures/env";
 
@@ -33,7 +34,7 @@ test.describe("UI login (cookie injection)", () => {
 
     // when: visiting /login while authenticated; loader should redirect back to /
     const page = await context.newPage();
-    await page.goto(`${WEB_BASE_URL}/login`);
+    await gotoHydrated(page, `${WEB_BASE_URL}/login`);
 
     // then: redirected away from /login (proves the session cookie was accepted)
     await expect(page).not.toHaveURL(/\/login(\/|$)/);
