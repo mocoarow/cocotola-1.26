@@ -61,7 +61,7 @@ async function submitCreate(user: ReturnType<typeof userEvent.setup>) {
     screen.getByLabelText(new RegExp(i18n.t("workbooks.index.titleLabel"))),
     "French verbs",
   );
-  await user.click(screen.getByRole("button", { name: i18n.t("common.create") }));
+  await user.click(await screen.findByRole("button", { name: i18n.t("common.create") }));
 }
 
 async function createOnce(user: ReturnType<typeof userEvent.setup>) {
