@@ -31,7 +31,7 @@ func Test_RevokeSessionTokenCommand_RevokeSessionToken_shouldRevokeToken_whenTok
 	repoMock.On("Save", mock.Anything, mock.Anything).Return(nil)
 
 	whitelistRepoMock := NewMockWhitelistRepository(t)
-	whitelistRepoMock.On("FindByUserID", mock.Anything, userID).Return(newTestWhitelist(t, domaintoken.WhitelistEntry{ID: tokenID, CreatedAt: now}), nil)
+	whitelistRepoMock.On("FindByUserID", mock.Anything, userID).Return(newTestWhitelist(t, domaintoken.WhitelistEntry{ID: tokenID, TouchedAt: now}), nil)
 	whitelistRepoMock.On("Save", mock.Anything, mock.Anything).Return(nil)
 
 	cacheMock := NewMockTokenCache(t)

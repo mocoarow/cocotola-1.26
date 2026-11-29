@@ -67,7 +67,7 @@ func (c *CreateSessionTokenCommand) CreateSessionToken(ctx context.Context, inpu
 	c.cache.SetSessionToken(string(hash), token)
 
 	// TX2: Update whitelist (separate aggregate, separate transaction)
-	entry := domaintoken.WhitelistEntry{ID: id, CreatedAt: now}
+	entry := domaintoken.WhitelistEntry{ID: id, TouchedAt: now}
 	if err := updateWhitelist(ctx, c.whitelistRepo, input.UserID, func(w *domaintoken.Whitelist) error {
 		return w.Add(entry, c.config.TokenWhitelistSize)
 	}); err != nil {

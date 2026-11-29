@@ -23,8 +23,8 @@ const fixtureWhitelistSize = 2
 func fullTestWhitelist(t *testing.T, now time.Time) *domaintoken.Whitelist {
 	t.Helper()
 	return newTestWhitelist(t,
-		domaintoken.WhitelistEntry{ID: "oldest", CreatedAt: now.Add(-2 * time.Hour)},
-		domaintoken.WhitelistEntry{ID: "newer", CreatedAt: now.Add(-time.Hour)},
+		domaintoken.WhitelistEntry{ID: "oldest", TouchedAt: now.Add(-2 * time.Hour)},
+		domaintoken.WhitelistEntry{ID: "newer", TouchedAt: now.Add(-time.Hour)},
 	)
 }
 

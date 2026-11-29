@@ -11,7 +11,7 @@ import (
 // WhitelistEntry holds the minimal information needed for whitelist eviction.
 type WhitelistEntry struct {
 	ID        string
-	CreatedAt time.Time
+	TouchedAt time.Time
 }
 
 // Whitelist is an aggregate holding the token IDs that are still valid for a single user.
@@ -59,7 +59,19 @@ func (w *Whitelist) Remove(tokenIDs []string) {
 	w.entries = slices.DeleteFunc(slices.Clone(w.entries), func(e WhitelistEntry) bool { return slices.Contains(tokenIDs, e.ID) })
 }
 
-// Add appends entry and evicts the oldest entries by CreatedAt beyond maxSize.
+// Touch sets the TouchedAt of the entry with the given ID to now.
+func (w *Whitelist) Touch(tokenID string, now time.Time) error {
+	i := slices.IndexFunc(w.entries, func(e WhitelistEntry) bool { return e.ID == tokenID })
+	if i < 0 {
+		return fmt.Errorf("touch token %s: %w", tokenID, domain.ErrTokenNotFound)
+	}
+	entries := slices.Clone(w.entries)
+	entries[i].TouchedAt = now
+	w.entries = entries
+	return nil
+}
+
+// Add appends entry and evicts the oldest entries by TouchedAt beyond maxSize.
 func (w *Whitelist) Add(entry WhitelistEntry, maxSize int) error {
 	if maxSize <= 0 {
 		return fmt.Errorf("whitelist max size must be positive: %w", domain.ErrInvalidArgument)
@@ -68,7 +80,7 @@ func (w *Whitelist) Add(entry WhitelistEntry, maxSize int) error {
 		return fmt.Errorf("token %s is already whitelisted: %w", entry.ID, domain.ErrDuplicateEntry)
 	}
 	entries := append(slices.Clone(w.entries), entry)
-	slices.SortStableFunc(entries, func(a, b WhitelistEntry) int { return a.CreatedAt.Compare(b.CreatedAt) })
+	slices.SortStableFunc(entries, func(a, b WhitelistEntry) int { return a.TouchedAt.Compare(b.TouchedAt) })
 	if len(entries) > maxSize {
 		entries = entries[len(entries)-maxSize:]
 	}

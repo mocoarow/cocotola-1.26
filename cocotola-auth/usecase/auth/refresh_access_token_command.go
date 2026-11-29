@@ -17,7 +17,7 @@ import (
 type RefreshAccessTokenCommand struct {
 	refreshRepo          RefreshTokenRepository
 	accessRepo           accessTokenSaver
-	refreshWhitelistRepo whitelistFinder
+	refreshWhitelistRepo WhitelistRepository
 	accessWhitelistRepo  WhitelistRepository
 	jwt                  jwtCreator
 	cache                accessTokenCacheSetter
@@ -28,7 +28,7 @@ type RefreshAccessTokenCommand struct {
 func NewRefreshAccessTokenCommand(
 	refreshRepo RefreshTokenRepository,
 	accessRepo accessTokenSaver,
-	refreshWhitelistRepo whitelistFinder,
+	refreshWhitelistRepo WhitelistRepository,
 	accessWhitelistRepo WhitelistRepository,
 	jwt jwtCreator,
 	cache accessTokenCacheSetter,
@@ -56,6 +56,11 @@ func (c *RefreshAccessTokenCommand) RefreshAccessToken(ctx context.Context, inpu
 		return nil, err
 	}
 
+	// TX2: Touch refresh token whitelist entry
+	if err := c.touchRefreshToken(ctx, refreshToken, now); err != nil {
+		return nil, err
+	}
+
 	accessExpiresAt := now.Add(time.Duration(c.config.AccessTokenTTLMin) * time.Minute)
 	accessID := uuid.New().String()
 
@@ -69,15 +74,15 @@ func (c *RefreshAccessTokenCommand) RefreshAccessToken(ctx context.Context, inpu
 		return nil, fmt.Errorf("new access token: %w", err)
 	}
 
-	// TX2: Save access token
+	// TX3: Save access token
 	if err := c.accessRepo.Save(ctx, accessToken); err != nil {
 		return nil, fmt.Errorf("save access token: %w", err)
 	}
 
 	c.cache.SetAccessToken(accessID, accessToken)
 
-	// TX3: Update access token whitelist
-	entry := domaintoken.WhitelistEntry{ID: accessID, CreatedAt: now}
+	// TX4: Update access token whitelist
+	entry := domaintoken.WhitelistEntry{ID: accessID, TouchedAt: now}
 	if err := updateWhitelist(ctx, c.accessWhitelistRepo, refreshToken.UserID(), func(w *domaintoken.Whitelist) error {
 		return w.Add(entry, c.config.TokenWhitelistSize)
 	}); err != nil {
@@ -114,6 +119,15 @@ func (c *RefreshAccessTokenCommand) extendRefreshToken(ctx context.Context, hash
 		return nil, fmt.Errorf("extend refresh token: %w", err)
 	}
 	return refreshToken, nil
+}
+
+func (c *RefreshAccessTokenCommand) touchRefreshToken(ctx context.Context, refreshToken *domaintoken.RefreshToken, now time.Time) error {
+	if err := updateWhitelist(ctx, c.refreshWhitelistRepo, refreshToken.UserID(), func(w *domaintoken.Whitelist) error {
+		return w.Touch(refreshToken.ID(), now)
+	}); err != nil {
+		return fmt.Errorf("touch refresh token in whitelist: %w", err)
+	}
+	return nil
 }
 
 func (c *RefreshAccessTokenCommand) findWhitelistedRefreshToken(ctx context.Context, hash string) (*domaintoken.RefreshToken, error) {

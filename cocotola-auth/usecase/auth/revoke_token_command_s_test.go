@@ -82,7 +82,7 @@ func newRevokeFixtureRefreshToken() *domaintoken.RefreshToken {
 func newRevokeFixtureWhitelistEntries(ids ...string) []domaintoken.WhitelistEntry {
 	entries := make([]domaintoken.WhitelistEntry, 0, len(ids))
 	for _, id := range ids {
-		entries = append(entries, domaintoken.WhitelistEntry{ID: id, CreatedAt: revokeFixtureNow.Add(-time.Hour)})
+		entries = append(entries, domaintoken.WhitelistEntry{ID: id, TouchedAt: revokeFixtureNow.Add(-time.Hour)})
 	}
 	return entries
 }

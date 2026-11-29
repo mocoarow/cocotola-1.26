@@ -69,7 +69,7 @@ func (r *tokenWhitelistRepository) FindByUserID(ctx context.Context, userID doma
 
 	entries := make([]domaintoken.WhitelistEntry, len(records))
 	for i, rec := range records {
-		entries[i] = domaintoken.WhitelistEntry{ID: rec.TokenID, CreatedAt: rec.CreatedAt}
+		entries[i] = domaintoken.WhitelistEntry{ID: rec.TokenID, TouchedAt: rec.CreatedAt}
 	}
 	whitelist, err := domaintoken.NewWhitelist(userID, entries)
 	if err != nil {
@@ -103,7 +103,7 @@ func (r *tokenWhitelistRepository) replaceEntries(tx *gorm.DB, userID string, en
 	}
 	records := make([]tokenWhitelistRecord, len(entries))
 	for i, e := range entries {
-		records[i] = tokenWhitelistRecord{UserID: userID, TokenID: e.ID, CreatedAt: e.CreatedAt}
+		records[i] = tokenWhitelistRecord{UserID: userID, TokenID: e.ID, CreatedAt: e.TouchedAt}
 	}
 	if err := tx.Table(r.table).Create(&records).Error; err != nil {
 		return fmt.Errorf("insert %s: %w", r.table, err)

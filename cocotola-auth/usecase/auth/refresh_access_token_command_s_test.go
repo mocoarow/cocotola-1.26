@@ -69,8 +69,16 @@ func (m refreshAccessTokenMocks) givenRefreshTokenFound(newToken func() *domaint
 
 func (m refreshAccessTokenMocks) givenRefreshTokenWhitelisted(t *testing.T) {
 	t.Helper()
-	whitelist := newTestWhitelist(t, domaintoken.WhitelistEntry{ID: refreshFixtureTokenID, CreatedAt: refreshFixtureNow.Add(-time.Hour)})
-	m.refreshWhitelist.On("FindByUserID", mock.Anything, fixtureAppUserID).Return(whitelist, nil)
+	m.refreshWhitelist.On("FindByUserID", mock.Anything, fixtureAppUserID).Return(newRefreshFixtureWhitelist(t), nil)
+}
+
+func newRefreshFixtureWhitelist(t *testing.T) *domaintoken.Whitelist {
+	t.Helper()
+	return newTestWhitelist(t, domaintoken.WhitelistEntry{ID: refreshFixtureTokenID, TouchedAt: refreshFixtureNow.Add(-time.Hour)})
+}
+
+func (m refreshAccessTokenMocks) givenRefreshTokenWhitelistTouched() {
+	m.refreshWhitelist.On("Save", mock.Anything, mock.AnythingOfType("*token.Whitelist")).Return(nil)
 }
 
 func (m refreshAccessTokenMocks) givenUsableRefreshTokenExtended(t *testing.T) {
@@ -78,6 +86,28 @@ func (m refreshAccessTokenMocks) givenUsableRefreshTokenExtended(t *testing.T) {
 	m.givenRefreshTokenFound(newActiveRefreshFixtureToken)
 	m.givenRefreshTokenWhitelisted(t)
 	m.refreshRepo.On("Save", mock.Anything, mock.AnythingOfType("*token.RefreshToken")).Return(nil)
+	m.givenRefreshTokenWhitelistTouched()
+}
+
+func (m refreshAccessTokenMocks) givenRefreshTokenEvictedBeforeTouch(t *testing.T) {
+	t.Helper()
+	m.givenRefreshTokenFound(newActiveRefreshFixtureToken)
+	m.refreshWhitelist.On("FindByUserID", mock.Anything, fixtureAppUserID).Return(newRefreshFixtureWhitelist(t), nil).Once()
+	m.refreshWhitelist.On("FindByUserID", mock.Anything, fixtureAppUserID).Return(newTestWhitelist(t), nil)
+	m.refreshRepo.On("Save", mock.Anything, mock.AnythingOfType("*token.RefreshToken")).Return(nil)
+}
+
+func (m refreshAccessTokenMocks) captureSavedRefreshWhitelist(t *testing.T) *domaintoken.Whitelist {
+	t.Helper()
+	saved := new(domaintoken.Whitelist)
+	m.refreshWhitelist.On("Save", mock.Anything, mock.AnythingOfType("*token.Whitelist")).
+		Run(func(args mock.Arguments) {
+			w, ok := args.Get(1).(*domaintoken.Whitelist)
+			require.True(t, ok, "second arg must be *Whitelist")
+			*saved = *w
+		}).
+		Return(nil)
+	return saved
 }
 
 func (m refreshAccessTokenMocks) givenAccessTokenIssued(t *testing.T) {
@@ -162,10 +192,10 @@ func Test_RefreshAccessTokenCommand_RefreshAccessToken_shouldSaveWhitelistContai
 
 	// then
 	require.NoError(t, err)
-	assert.Equal(t, []domaintoken.WhitelistEntry{{ID: savedAccess.ID(), CreatedAt: refreshFixtureNow}}, saved.Entries())
+	assert.Equal(t, []domaintoken.WhitelistEntry{{ID: savedAccess.ID(), TouchedAt: refreshFixtureNow}}, saved.Entries())
 }
 
-func Test_RefreshAccessTokenCommand_RefreshAccessToken_shouldEvictOldestEntry_whenWhitelistIsFull(t *testing.T) {
+func Test_RefreshAccessTokenCommand_RefreshAccessToken_shouldEvictOldestEntry_whenAccessTokenWhitelistIsFull(t *testing.T) {
 	t.Parallel()
 
 	// given
@@ -185,7 +215,7 @@ func Test_RefreshAccessTokenCommand_RefreshAccessToken_shouldEvictOldestEntry_wh
 	assert.Equal(t, []string{"newer", savedAccess.ID()}, whitelistEntryIDs(saved))
 }
 
-func Test_RefreshAccessTokenCommand_RefreshAccessToken_shouldReturnError_whenWhitelistSaveFails(t *testing.T) {
+func Test_RefreshAccessTokenCommand_RefreshAccessToken_shouldReturnError_whenAccessTokenWhitelistSaveFails(t *testing.T) {
 	t.Parallel()
 
 	// given
@@ -213,6 +243,7 @@ func Test_RefreshAccessTokenCommand_RefreshAccessToken_shouldExtendRefreshTokenE
 	m.givenRefreshTokenFound(newActiveRefreshFixtureToken)
 	m.givenRefreshTokenWhitelisted(t)
 	saved := m.captureSavedRefreshToken(t)
+	m.givenRefreshTokenWhitelistTouched()
 	m.givenAccessTokenIssued(t)
 
 	// when
@@ -234,6 +265,7 @@ func Test_RefreshAccessTokenCommand_RefreshAccessToken_shouldCapRefreshTokenExpi
 	})
 	m.givenRefreshTokenWhitelisted(t)
 	saved := m.captureSavedRefreshToken(t)
+	m.givenRefreshTokenWhitelistTouched()
 	m.givenAccessTokenIssued(t)
 
 	// when
@@ -347,6 +379,7 @@ func Test_RefreshAccessTokenCommand_RefreshAccessToken_shouldRereadRefreshToken_
 	m.givenRefreshTokenWhitelisted(t)
 	m.refreshRepo.On("Save", mock.Anything, mock.AnythingOfType("*token.RefreshToken")).Return(libversioned.ErrConcurrentModification).Once()
 	m.refreshRepo.On("Save", mock.Anything, mock.AnythingOfType("*token.RefreshToken")).Return(nil)
+	m.givenRefreshTokenWhitelistTouched()
 	m.givenAccessTokenIssued(t)
 
 	// when
@@ -365,6 +398,7 @@ func Test_RefreshAccessTokenCommand_RefreshAccessToken_shouldReturnOutput_whenRe
 	m.givenRefreshTokenWhitelisted(t)
 	m.refreshRepo.On("Save", mock.Anything, mock.AnythingOfType("*token.RefreshToken")).Return(libversioned.ErrConcurrentModification).Once()
 	m.refreshRepo.On("Save", mock.Anything, mock.AnythingOfType("*token.RefreshToken")).Return(nil)
+	m.givenRefreshTokenWhitelistTouched()
 	m.givenAccessTokenIssued(t)
 
 	// when
@@ -467,6 +501,156 @@ func Test_RefreshAccessTokenCommand_RefreshAccessToken_shouldNotSaveAccessToken_
 	m.givenRefreshTokenFound(newActiveRefreshFixtureToken)
 	m.givenRefreshTokenWhitelisted(t)
 	m.refreshRepo.On("Save", mock.Anything, mock.AnythingOfType("*token.RefreshToken")).Return(errAuthStorage)
+
+	// when
+	_, _ = m.newCommand().RefreshAccessToken(context.Background(), newRefreshAccessTokenInput(t))
+
+	// then
+	m.accessRepo.AssertNotCalled(t, "Save", mock.Anything, mock.Anything)
+}
+
+func Test_RefreshAccessTokenCommand_RefreshAccessToken_shouldNotTouchRefreshTokenWhitelist_whenRefreshTokenSaveFails(t *testing.T) {
+	t.Parallel()
+
+	// given
+	m := newRefreshAccessTokenMocks(t)
+	m.givenRefreshTokenFound(newActiveRefreshFixtureToken)
+	m.givenRefreshTokenWhitelisted(t)
+	m.refreshRepo.On("Save", mock.Anything, mock.AnythingOfType("*token.RefreshToken")).Return(errAuthStorage)
+
+	// when
+	_, _ = m.newCommand().RefreshAccessToken(context.Background(), newRefreshAccessTokenInput(t))
+
+	// then
+	m.refreshWhitelist.AssertNotCalled(t, "Save", mock.Anything, mock.Anything)
+}
+
+func Test_RefreshAccessTokenCommand_RefreshAccessToken_shouldReturnError_whenRefreshTokenWhitelistFindFailsBeforeExtend(t *testing.T) {
+	t.Parallel()
+
+	// given
+	m := newRefreshAccessTokenMocks(t)
+	m.givenRefreshTokenFound(newActiveRefreshFixtureToken)
+	m.refreshWhitelist.On("FindByUserID", mock.Anything, fixtureAppUserID).Return(nil, errAuthStorage)
+
+	// when
+	_, err := m.newCommand().RefreshAccessToken(context.Background(), newRefreshAccessTokenInput(t))
+
+	// then
+	require.ErrorIs(t, err, errAuthStorage)
+}
+
+func (m refreshAccessTokenMocks) givenRefreshTokenWhitelistFindFailsOnTouch(t *testing.T) {
+	t.Helper()
+	m.givenRefreshTokenFound(newActiveRefreshFixtureToken)
+	m.refreshWhitelist.On("FindByUserID", mock.Anything, fixtureAppUserID).Return(newRefreshFixtureWhitelist(t), nil).Once()
+	m.refreshWhitelist.On("FindByUserID", mock.Anything, fixtureAppUserID).Return(nil, errAuthStorage)
+	m.refreshRepo.On("Save", mock.Anything, mock.AnythingOfType("*token.RefreshToken")).Return(nil)
+}
+
+func Test_RefreshAccessTokenCommand_RefreshAccessToken_shouldReturnError_whenRefreshTokenWhitelistFindFailsOnTouch(t *testing.T) {
+	t.Parallel()
+
+	// given
+	m := newRefreshAccessTokenMocks(t)
+	m.givenRefreshTokenWhitelistFindFailsOnTouch(t)
+
+	// when
+	_, err := m.newCommand().RefreshAccessToken(context.Background(), newRefreshAccessTokenInput(t))
+
+	// then
+	require.ErrorIs(t, err, errAuthStorage)
+}
+
+func Test_RefreshAccessTokenCommand_RefreshAccessToken_shouldNotSaveAccessToken_whenRefreshTokenWhitelistFindFailsOnTouch(t *testing.T) {
+	t.Parallel()
+
+	// given
+	m := newRefreshAccessTokenMocks(t)
+	m.givenRefreshTokenWhitelistFindFailsOnTouch(t)
+
+	// when
+	_, _ = m.newCommand().RefreshAccessToken(context.Background(), newRefreshAccessTokenInput(t))
+
+	// then
+	m.accessRepo.AssertNotCalled(t, "Save", mock.Anything, mock.Anything)
+}
+
+func Test_RefreshAccessTokenCommand_RefreshAccessToken_shouldTouchRefreshTokenWhitelistEntryAtNow_whenRefreshTokenIsExtended(t *testing.T) {
+	t.Parallel()
+
+	// given
+	m := newRefreshAccessTokenMocks(t)
+	m.givenRefreshTokenFound(newActiveRefreshFixtureToken)
+	m.givenRefreshTokenWhitelisted(t)
+	m.refreshRepo.On("Save", mock.Anything, mock.AnythingOfType("*token.RefreshToken")).Return(nil)
+	saved := m.captureSavedRefreshWhitelist(t)
+	m.givenAccessTokenIssued(t)
+
+	// when
+	_, err := m.newCommand().RefreshAccessToken(context.Background(), newRefreshAccessTokenInput(t))
+
+	// then
+	require.NoError(t, err)
+	assert.Equal(t, []domaintoken.WhitelistEntry{{ID: refreshFixtureTokenID, TouchedAt: refreshFixtureNow}}, saved.Entries())
+}
+
+func Test_RefreshAccessTokenCommand_RefreshAccessToken_shouldReturnErrTokenNotFound_whenRefreshTokenIsEvictedBeforeTouch(t *testing.T) {
+	t.Parallel()
+
+	// given
+	m := newRefreshAccessTokenMocks(t)
+	m.givenRefreshTokenEvictedBeforeTouch(t)
+
+	// when
+	_, err := m.newCommand().RefreshAccessToken(context.Background(), newRefreshAccessTokenInput(t))
+
+	// then
+	require.ErrorIs(t, err, domain.ErrTokenNotFound)
+}
+
+func Test_RefreshAccessTokenCommand_RefreshAccessToken_shouldNotSaveAccessToken_whenRefreshTokenIsEvictedBeforeTouch(t *testing.T) {
+	t.Parallel()
+
+	// given
+	m := newRefreshAccessTokenMocks(t)
+	m.givenRefreshTokenEvictedBeforeTouch(t)
+
+	// when
+	_, _ = m.newCommand().RefreshAccessToken(context.Background(), newRefreshAccessTokenInput(t))
+
+	// then
+	m.accessRepo.AssertNotCalled(t, "Save", mock.Anything, mock.Anything)
+}
+
+func (m refreshAccessTokenMocks) givenRefreshTokenWhitelistSaveFails(t *testing.T) {
+	t.Helper()
+	m.givenRefreshTokenFound(newActiveRefreshFixtureToken)
+	m.givenRefreshTokenWhitelisted(t)
+	m.refreshRepo.On("Save", mock.Anything, mock.AnythingOfType("*token.RefreshToken")).Return(nil)
+	m.refreshWhitelist.On("Save", mock.Anything, mock.AnythingOfType("*token.Whitelist")).Return(errAuthStorage)
+}
+
+func Test_RefreshAccessTokenCommand_RefreshAccessToken_shouldReturnError_whenRefreshTokenWhitelistSaveFails(t *testing.T) {
+	t.Parallel()
+
+	// given
+	m := newRefreshAccessTokenMocks(t)
+	m.givenRefreshTokenWhitelistSaveFails(t)
+
+	// when
+	_, err := m.newCommand().RefreshAccessToken(context.Background(), newRefreshAccessTokenInput(t))
+
+	// then
+	require.ErrorIs(t, err, errAuthStorage)
+}
+
+func Test_RefreshAccessTokenCommand_RefreshAccessToken_shouldNotSaveAccessToken_whenRefreshTokenWhitelistSaveFails(t *testing.T) {
+	t.Parallel()
+
+	// given
+	m := newRefreshAccessTokenMocks(t)
+	m.givenRefreshTokenWhitelistSaveFails(t)
 
 	// when
 	_, _ = m.newCommand().RefreshAccessToken(context.Background(), newRefreshAccessTokenInput(t))

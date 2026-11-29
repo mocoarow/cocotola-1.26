@@ -14,7 +14,7 @@ import (
 var whitelistFixtureNow = time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
 
 func whitelistEntry(id string, minutes int) token.WhitelistEntry {
-	return token.WhitelistEntry{ID: id, CreatedAt: whitelistFixtureNow.Add(time.Duration(minutes) * time.Minute)}
+	return token.WhitelistEntry{ID: id, TouchedAt: whitelistFixtureNow.Add(time.Duration(minutes) * time.Minute)}
 }
 
 func entryIDs(entries []token.WhitelistEntry) []string {
@@ -46,7 +46,7 @@ func Test_TokenWhitelist_Add_shouldKeepAllEntries_whenUnderMaxSize(t *testing.T)
 	assert.Equal(t, []string{"token-1", "token-2"}, entryIDs(whitelist.Entries()))
 }
 
-func Test_TokenWhitelist_Add_shouldEvictOldestByCreatedAt_whenMaxSizeExceeded(t *testing.T) {
+func Test_TokenWhitelist_Add_shouldEvictOldestByTouchedAt_whenMaxSizeExceeded(t *testing.T) {
 	t.Parallel()
 
 	// given
@@ -136,6 +136,48 @@ func Test_TokenWhitelist_Remove_shouldKeepEntries_whenIDDoesNotExist(t *testing.
 
 	// then
 	assert.Equal(t, []string{"token-1"}, entryIDs(whitelist.Entries()))
+}
+
+func Test_TokenWhitelist_Touch_shouldUpdateTouchedAt_whenTokenExists(t *testing.T) {
+	t.Parallel()
+
+	// given
+	whitelist := newWhitelist(t, whitelistEntry("token-1", 0), whitelistEntry("token-2", 1))
+
+	// when
+	err := whitelist.Touch("token-1", whitelistFixtureNow.Add(10*time.Minute))
+
+	// then
+	require.NoError(t, err)
+	assert.ElementsMatch(t, []token.WhitelistEntry{whitelistEntry("token-1", 10), whitelistEntry("token-2", 1)}, whitelist.Entries())
+}
+
+func Test_TokenWhitelist_Touch_shouldReturnErrTokenNotFound_whenTokenDoesNotExist(t *testing.T) {
+	t.Parallel()
+
+	// given
+	whitelist := newWhitelist(t, whitelistEntry("token-1", 0))
+
+	// when
+	err := whitelist.Touch("token-999", whitelistFixtureNow.Add(10*time.Minute))
+
+	// then
+	require.ErrorIs(t, err, domain.ErrTokenNotFound)
+}
+
+func Test_TokenWhitelist_Add_shouldEvictUntouchedEntry_whenOlderEntryWasTouched(t *testing.T) {
+	t.Parallel()
+
+	// given
+	whitelist := newWhitelist(t, whitelistEntry("token-1", 0), whitelistEntry("token-2", 1))
+	require.NoError(t, whitelist.Touch("token-1", whitelistFixtureNow.Add(2*time.Minute)))
+
+	// when
+	err := whitelist.Add(whitelistEntry("token-3", 3), 2)
+
+	// then
+	require.NoError(t, err)
+	assert.Equal(t, []string{"token-1", "token-3"}, entryIDs(whitelist.Entries()))
 }
 
 func Test_TokenWhitelist_ContainsToken_shouldReturnTrue_whenTokenExists(t *testing.T) {

@@ -94,7 +94,7 @@ func Test_ValidateSessionTokenQuery_ValidateSessionToken_shouldHydrateAndCache_w
 
 	whitelistMock := NewMockWhitelistRepository(t)
 	whitelistMock.On("FindByUserID", mock.Anything, fixtureAppUserID).
-		Return(newTestWhitelist(t, domaintoken.WhitelistEntry{ID: fixtureSessionTokenID, CreatedAt: now}), nil)
+		Return(newTestWhitelist(t, domaintoken.WhitelistEntry{ID: fixtureSessionTokenID, TouchedAt: now}), nil)
 
 	query := authusecase.NewValidateSessionTokenQuery(repoMock, whitelistMock, cacheMock, newValidateSessionTokenConfig(now))
 
@@ -125,7 +125,7 @@ func Test_ValidateSessionTokenQuery_ValidateSessionToken_shouldReturnErrTokenNot
 
 	whitelistMock := NewMockWhitelistRepository(t)
 	whitelistMock.On("FindByUserID", mock.Anything, fixtureAppUserID).
-		Return(newTestWhitelist(t, domaintoken.WhitelistEntry{ID: "other-token-id", CreatedAt: now}), nil)
+		Return(newTestWhitelist(t, domaintoken.WhitelistEntry{ID: "other-token-id", TouchedAt: now}), nil)
 
 	query := authusecase.NewValidateSessionTokenQuery(repoMock, whitelistMock, cacheMock, newValidateSessionTokenConfig(now))
 
