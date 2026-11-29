@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { refreshAccessToken } from "./auth.server";
+import { refreshAccessToken, revokeRefreshToken } from "./auth.server";
 
 const fetchMock = vi.fn();
 vi.stubGlobal("fetch", fetchMock);
@@ -127,5 +127,89 @@ describe("refreshAccessToken", () => {
     await expect(refreshAccessToken("rt")).rejects.toThrow(
       "AUTH_BASE_URL environment variable is required",
     );
+  });
+});
+
+describe("revokeRefreshToken", () => {
+  beforeEach(() => {
+    vi.stubEnv("AUTH_BASE_URL", "http://localhost:8080");
+    vi.spyOn(console, "info").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+    fetchMock.mockReset();
+  });
+
+  it("should POST the refresh token to the revoke endpoint with the access token as bearer", async () => {
+    // given
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+
+    // when
+    await revokeRefreshToken("at", "rt");
+
+    // then
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://localhost:8080/api/v1/auth/revoke",
+      expect.objectContaining({
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer at" },
+        body: JSON.stringify({ token: "rt" }),
+      }),
+    );
+  });
+
+  it("should time out the revoke request after 3 seconds", async () => {
+    // given
+    const timeoutSpy = vi.spyOn(AbortSignal, "timeout");
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+
+    // when
+    await revokeRefreshToken("at", "rt");
+
+    // then
+    expect(timeoutSpy).toHaveBeenCalledWith(3_000);
+  });
+
+  it("should return revoked when the API returns 204", async () => {
+    // given
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+
+    // when
+    const result = await revokeRefreshToken("at", "rt");
+
+    // then
+    expect(result).toEqual({ kind: "revoked" });
+  });
+
+  it("should return unauthorized when the API returns 401", async () => {
+    // given
+    fetchMock.mockResolvedValue(new Response(null, { status: 401 }));
+
+    // when
+    const result = await revokeRefreshToken("at", "rt");
+
+    // then
+    expect(result).toEqual({ kind: "unauthorized" });
+  });
+
+  it.each([{ status: 404 }, { status: 500 }])("should reject when the API returns $status", async ({
+    status,
+  }) => {
+    // given
+    fetchMock.mockResolvedValue(jsonResponse(status, { code: "error" }));
+
+    // when / then
+    await expect(revokeRefreshToken("at", "rt")).rejects.toThrow(`Token revoke failed (${status})`);
+  });
+
+  it("should reject when fetch times out", async () => {
+    // given
+    fetchMock.mockRejectedValue(new DOMException("timed out", "TimeoutError"));
+
+    // when / then
+    await expect(revokeRefreshToken("at", "rt")).rejects.toThrow("timed out");
   });
 });
