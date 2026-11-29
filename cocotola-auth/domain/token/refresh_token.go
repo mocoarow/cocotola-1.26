@@ -125,6 +125,11 @@ func (t *RefreshToken) IsExpired(now time.Time) bool {
 	return now.After(t.expiresAt)
 }
 
+// IsAbsoluteExpired returns true if the token has exceeded the absolute timeout from CreatedAt.
+func (t *RefreshToken) IsAbsoluteExpired(now time.Time, maxTTL time.Duration) bool {
+	return now.After(t.createdAt.Add(maxTTL))
+}
+
 // IsRevoked returns true if the token has been revoked.
 func (t *RefreshToken) IsRevoked() bool {
 	return t.revokedAt != nil
@@ -133,4 +138,16 @@ func (t *RefreshToken) IsRevoked() bool {
 // IsValid returns true if the token is not revoked and not expired.
 func (t *RefreshToken) IsValid(now time.Time) bool {
 	return !t.IsRevoked() && !t.IsExpired(now)
+}
+
+// ExtendExpiry extends the token's expiresAt using the sliding window TTL,
+// capped by the absolute timeout (createdAt + maxTTL).
+func (t *RefreshToken) ExtendExpiry(now time.Time, slidingTTL time.Duration, maxTTL time.Duration) {
+	newExpiry := now.Add(slidingTTL)
+	absoluteMax := t.createdAt.Add(maxTTL)
+	if newExpiry.After(absoluteMax) {
+		t.expiresAt = absoluteMax
+		return
+	}
+	t.expiresAt = newExpiry
 }

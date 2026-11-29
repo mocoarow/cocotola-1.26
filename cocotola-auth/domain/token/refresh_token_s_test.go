@@ -183,3 +183,67 @@ func Test_RefreshToken_IsValid_shouldReturnFalse_whenExpired(t *testing.T) {
 	// then
 	assert.False(t, result)
 }
+
+func Test_RefreshToken_IsAbsoluteExpired_shouldReturnTrue_whenExceedsMaxTTL(t *testing.T) {
+	t.Parallel()
+
+	// given
+	id, userID, loginID, org, hash, created, expires := validRefreshTokenArgs()
+	tk, _ := token.NewRefreshToken(id, userID, loginID, org, hash, created, expires)
+	maxTTL := 365 * 24 * time.Hour
+
+	// when
+	result := tk.IsAbsoluteExpired(created.Add(maxTTL+time.Second), maxTTL)
+
+	// then
+	assert.True(t, result)
+}
+
+func Test_RefreshToken_IsAbsoluteExpired_shouldReturnFalse_whenWithinMaxTTL(t *testing.T) {
+	t.Parallel()
+
+	// given
+	id, userID, loginID, org, hash, created, expires := validRefreshTokenArgs()
+	tk, _ := token.NewRefreshToken(id, userID, loginID, org, hash, created, expires)
+	maxTTL := 365 * 24 * time.Hour
+
+	// when
+	result := tk.IsAbsoluteExpired(created.Add(maxTTL), maxTTL)
+
+	// then
+	assert.False(t, result)
+}
+
+func Test_RefreshToken_ExtendExpiry_shouldUpdateExpiresAt_whenWithinAbsoluteMax(t *testing.T) {
+	t.Parallel()
+
+	// given
+	id, userID, loginID, org, hash, created, expires := validRefreshTokenArgs()
+	tk, _ := token.NewRefreshToken(id, userID, loginID, org, hash, created, expires)
+	slidingTTL := 7 * 24 * time.Hour
+	maxTTL := 365 * 24 * time.Hour
+	now := created.Add(20 * 24 * time.Hour)
+
+	// when
+	tk.ExtendExpiry(now, slidingTTL, maxTTL)
+
+	// then
+	assert.Equal(t, now.Add(slidingTTL), tk.ExpiresAt())
+}
+
+func Test_RefreshToken_ExtendExpiry_shouldCapAtAbsoluteMax_whenSlidingExceedsMax(t *testing.T) {
+	t.Parallel()
+
+	// given
+	id, userID, loginID, org, hash, created, expires := validRefreshTokenArgs()
+	tk, _ := token.NewRefreshToken(id, userID, loginID, org, hash, created, expires)
+	slidingTTL := 30 * 24 * time.Hour
+	maxTTL := 365 * 24 * time.Hour
+	now := created.Add(maxTTL - 24*time.Hour)
+
+	// when
+	tk.ExtendExpiry(now, slidingTTL, maxTTL)
+
+	// then
+	assert.Equal(t, created.Add(maxTTL), tk.ExpiresAt())
+}

@@ -120,6 +120,29 @@ func Test_RefreshTokenRepository_Save_shouldUpdateRevokedAt_whenTokenIsRevoked(t
 	assert.Equal(t, &opaqueTokenRevokedAt, found.RevokedAt())
 }
 
+func Test_RefreshTokenRepository_Save_shouldUpdateExpiresAt_whenExpiryIsExtended(t *testing.T) {
+	t.Parallel()
+	// given
+	ctx := context.Background()
+	tx := testDB.Begin()
+	defer tx.Rollback()
+	repo := gateway.NewRefreshTokenRepository(tx)
+	token := newTestRefreshToken(t, setupOpaqueTokenUser(ctx, t, tx, "opaque-rt-extend"))
+	require.NoError(t, repo.Save(ctx, token))
+	extendedAt := opaqueTokenCreatedAt.Add(3 * 24 * time.Hour)
+	slidingTTL := 30 * 24 * time.Hour
+	token.ExtendExpiry(extendedAt, slidingTTL, 365*24*time.Hour)
+
+	// when
+	err := repo.Save(ctx, token)
+
+	// then
+	require.NoError(t, err)
+	found, err := repo.FindByTokenHash(ctx, string(token.TokenHash()))
+	require.NoError(t, err)
+	assert.Equal(t, extendedAt.Add(slidingTTL), found.ExpiresAt())
+}
+
 func Test_RefreshTokenRepository_Save_shouldReturnErrConcurrentModification_whenVersionIsStale(t *testing.T) {
 	t.Parallel()
 	// given

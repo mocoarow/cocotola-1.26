@@ -13,6 +13,7 @@ app:
     signingKey: ${APP_AUTH_SIGNING_KEY}
     accessTokenTtlMin: ${APP_AUTH_ACCESS_TOKEN_TTL_MIN:-60}
     refreshTokenTtlMin: ${APP_AUTH_REFRESH_TOKEN_TTL_MIN:-43200}
+    refreshTokenMaxTtlMin: ${APP_AUTH_REFRESH_TOKEN_MAX_TTL_MIN:-525600}
     sessionTokenTtlMin: ${APP_AUTH_SESSION_TOKEN_TTL_MIN:-30}
     sessionMaxTtlMin: ${APP_AUTH_SESSION_MAX_TTL_MIN:-1440}
     tokenWhitelistSize: ${APP_AUTH_TOKEN_WHITELIST_SIZE:-10}

@@ -10,56 +10,50 @@ import (
 	"github.com/mocoarow/cocotola-1.26/cocotola-auth/domain"
 	domaintoken "github.com/mocoarow/cocotola-1.26/cocotola-auth/domain/token"
 	authservice "github.com/mocoarow/cocotola-1.26/cocotola-auth/service/auth"
+	"github.com/mocoarow/cocotola-1.26/cocotola-lib/usecase/occ"
 )
-
-type refreshAccessTokenRefreshRepo interface {
-	FindByTokenHash(ctx context.Context, hash string) (*domaintoken.RefreshToken, error)
-}
 
 // RefreshAccessTokenCommand uses a raw refresh token to issue a new JWT access token.
 type RefreshAccessTokenCommand struct {
-	refreshRepo   refreshAccessTokenRefreshRepo
-	accessRepo    accessTokenSaver
-	whitelistRepo WhitelistRepository
-	jwt           jwtCreator
-	cache         accessTokenCacheSetter
-	config        UsecaseConfig
+	refreshRepo          RefreshTokenRepository
+	accessRepo           accessTokenSaver
+	refreshWhitelistRepo whitelistFinder
+	accessWhitelistRepo  WhitelistRepository
+	jwt                  jwtCreator
+	cache                accessTokenCacheSetter
+	config               UsecaseConfig
 }
 
 // NewRefreshAccessTokenCommand returns a new RefreshAccessTokenCommand.
 func NewRefreshAccessTokenCommand(
-	refreshRepo refreshAccessTokenRefreshRepo,
+	refreshRepo RefreshTokenRepository,
 	accessRepo accessTokenSaver,
-	whitelistRepo WhitelistRepository,
+	refreshWhitelistRepo whitelistFinder,
+	accessWhitelistRepo WhitelistRepository,
 	jwt jwtCreator,
 	cache accessTokenCacheSetter,
 	config UsecaseConfig,
 ) *RefreshAccessTokenCommand {
 	return &RefreshAccessTokenCommand{
-		refreshRepo:   refreshRepo,
-		accessRepo:    accessRepo,
-		whitelistRepo: whitelistRepo,
-		jwt:           jwt,
-		cache:         cache,
-		config:        config,
+		refreshRepo:          refreshRepo,
+		accessRepo:           accessRepo,
+		refreshWhitelistRepo: refreshWhitelistRepo,
+		accessWhitelistRepo:  accessWhitelistRepo,
+		jwt:                  jwt,
+		cache:                cache,
+		config:               config,
 	}
 }
 
-// RefreshAccessToken uses a raw refresh token to issue a new JWT access token.
+// RefreshAccessToken extends the refresh token's expiry (sliding window) and issues a new JWT access token.
 func (c *RefreshAccessTokenCommand) RefreshAccessToken(ctx context.Context, input *authservice.RefreshAccessTokenInput) (*authservice.RefreshAccessTokenOutput, error) {
-	hash := domaintoken.HashToken(input.RawRefreshToken)
+	hash := string(domaintoken.HashToken(input.RawRefreshToken))
 	now := c.config.Now()
 
-	refreshToken, err := c.refreshRepo.FindByTokenHash(ctx, string(hash))
+	// TX1: Extend refresh token
+	refreshToken, err := c.extendRefreshToken(ctx, hash, now)
 	if err != nil {
-		return nil, fmt.Errorf("find refresh token: %w", err)
-	}
-
-	if refreshToken.IsRevoked() {
-		return nil, domain.ErrTokenRevoked
-	}
-	if refreshToken.IsExpired(now) {
-		return nil, domain.ErrSessionExpired
+		return nil, err
 	}
 
 	accessExpiresAt := now.Add(time.Duration(c.config.AccessTokenTTLMin) * time.Minute)
@@ -75,16 +69,16 @@ func (c *RefreshAccessTokenCommand) RefreshAccessToken(ctx context.Context, inpu
 		return nil, fmt.Errorf("new access token: %w", err)
 	}
 
-	// TX1: Save access token
+	// TX2: Save access token
 	if err := c.accessRepo.Save(ctx, accessToken); err != nil {
 		return nil, fmt.Errorf("save access token: %w", err)
 	}
 
 	c.cache.SetAccessToken(accessID, accessToken)
 
-	// TX2: Update access token whitelist
+	// TX3: Update access token whitelist
 	entry := domaintoken.WhitelistEntry{ID: accessID, CreatedAt: now}
-	if err := updateWhitelist(ctx, c.whitelistRepo, refreshToken.UserID(), func(w *domaintoken.Whitelist) error {
+	if err := updateWhitelist(ctx, c.accessWhitelistRepo, refreshToken.UserID(), func(w *domaintoken.Whitelist) error {
 		return w.Add(entry, c.config.TokenWhitelistSize)
 	}); err != nil {
 		return nil, fmt.Errorf("add access token to whitelist: %w", err)
@@ -95,4 +89,56 @@ func (c *RefreshAccessTokenCommand) RefreshAccessToken(ctx context.Context, inpu
 		return nil, fmt.Errorf("create refresh access token output: %w", err)
 	}
 	return output, nil
+}
+
+func (c *RefreshAccessTokenCommand) extendRefreshToken(ctx context.Context, hash string, now time.Time) (*domaintoken.RefreshToken, error) {
+	slidingTTL := time.Duration(c.config.RefreshTokenTTLMin) * time.Minute
+	maxTTL := time.Duration(c.config.RefreshTokenMaxTTLMin) * time.Minute
+
+	var refreshToken *domaintoken.RefreshToken
+	if err := occ.Retry(func() error {
+		found, err := c.findWhitelistedRefreshToken(ctx, hash)
+		if err != nil {
+			return err
+		}
+		if err := checkRefreshTokenUsable(found, now, maxTTL); err != nil {
+			return err
+		}
+		found.ExtendExpiry(now, slidingTTL, maxTTL)
+		if err := c.refreshRepo.Save(ctx, found); err != nil {
+			return fmt.Errorf("save refresh token: %w", err)
+		}
+		refreshToken = found
+		return nil
+	}); err != nil {
+		return nil, fmt.Errorf("extend refresh token: %w", err)
+	}
+	return refreshToken, nil
+}
+
+func (c *RefreshAccessTokenCommand) findWhitelistedRefreshToken(ctx context.Context, hash string) (*domaintoken.RefreshToken, error) {
+	token, err := c.refreshRepo.FindByTokenHash(ctx, hash)
+	if err != nil {
+		return nil, fmt.Errorf("find refresh token: %w", err)
+	}
+
+	whitelist, err := c.refreshWhitelistRepo.FindByUserID(ctx, token.UserID())
+	if err != nil {
+		return nil, fmt.Errorf("find refresh token whitelist: %w", err)
+	}
+	if !whitelist.ContainsToken(token.ID()) {
+		return nil, domain.ErrTokenNotFound
+	}
+
+	return token, nil
+}
+
+func checkRefreshTokenUsable(token *domaintoken.RefreshToken, now time.Time, maxTTL time.Duration) error {
+	if token.IsRevoked() {
+		return domain.ErrTokenRevoked
+	}
+	if token.IsExpired(now) || token.IsAbsoluteExpired(now, maxTTL) {
+		return domain.ErrSessionExpired
+	}
+	return nil
 }

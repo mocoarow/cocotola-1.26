@@ -158,12 +158,13 @@ type usecases struct {
 
 func newUsecases(gw gateways, eventBus *gateway.EventBus, authConfig config.AuthConfig) usecases {
 	usecaseConfig := authusecase.UsecaseConfig{
-		SessionTokenTTLMin: authConfig.SessionTokenTTLMin,
-		SessionMaxTTLMin:   authConfig.SessionMaxTTLMin,
-		AccessTokenTTLMin:  authConfig.AccessTokenTTLMin,
-		RefreshTokenTTLMin: authConfig.RefreshTokenTTLMin,
-		TokenWhitelistSize: authConfig.TokenWhitelistSize,
-		ClockFunc:          nil,
+		SessionTokenTTLMin:    authConfig.SessionTokenTTLMin,
+		SessionMaxTTLMin:      authConfig.SessionMaxTTLMin,
+		AccessTokenTTLMin:     authConfig.AccessTokenTTLMin,
+		RefreshTokenTTLMin:    authConfig.RefreshTokenTTLMin,
+		RefreshTokenMaxTTLMin: authConfig.RefreshTokenMaxTTLMin,
+		TokenWhitelistSize:    authConfig.TokenWhitelistSize,
+		ClockFunc:             nil,
 	}
 
 	return usecases{
