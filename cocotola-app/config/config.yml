@@ -16,6 +16,7 @@ app:
     sessionTokenTtlMin: ${APP_AUTH_SESSION_TOKEN_TTL_MIN:-30}
     sessionMaxTtlMin: ${APP_AUTH_SESSION_MAX_TTL_MIN:-1440}
     tokenWhitelistSize: ${APP_AUTH_TOKEN_WHITELIST_SIZE:-10}
+    rbacPolicyCacheTtlSec: ${APP_AUTH_RBAC_POLICY_CACHE_TTL_SEC:-60}
     cookie:
       name: session_token
       path: ${APP_AUTH_COOKIE_PATH:-/}

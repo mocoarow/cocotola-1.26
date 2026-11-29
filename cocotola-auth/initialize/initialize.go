@@ -127,7 +127,7 @@ func newGateways(ctx context.Context, db *gorm.DB, authConfig config.AuthConfig)
 		appUserProvider:       gateway.NewAppUserProviderRepository(db),
 		userSetting:           gateway.NewUserSettingRepository(db),
 		health:                gateway.NewHealthRepository(db),
-		authzChecker:          gateway.NewCasbinAuthorizationChecker(rbacRepo),
+		authzChecker:          gateway.NewCasbinAuthorizationChecker(rbacRepo, time.Duration(authConfig.RBACPolicyCacheTTLSec)*time.Second),
 		supabaseVerifier:      supabaseVerifier,
 	}, nil
 }

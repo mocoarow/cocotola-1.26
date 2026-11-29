@@ -1,6 +1,16 @@
 package gateway
 
+import "time"
+
 // Test helpers - export internal types and conversion functions for testing.
+
+func NewCasbinAuthorizationCheckerWithClock(rbacRepo *RBACRepository, policyCacheTTL time.Duration, now func() time.Time) *CasbinAuthorizationChecker {
+	return newCasbinAuthorizationChecker(rbacRepo, policyCacheTTL, now)
+}
+
+func PolicyLoadCount(c *CasbinAuthorizationChecker) uint64 {
+	return c.loadsStarted()
+}
 
 type OrganizationRecordForTest = organizationRecord
 type AppUserRecordForTest = appUserRecord
