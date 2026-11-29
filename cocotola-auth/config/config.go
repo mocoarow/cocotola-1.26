@@ -29,6 +29,7 @@ type AuthConfig struct {
 	SessionTokenTTLMin    int                     `yaml:"sessionTokenTtlMin" validate:"gte=1"`
 	SessionMaxTTLMin      int                     `yaml:"sessionMaxTtlMin" validate:"gte=1"`
 	TokenWhitelistSize    int                     `yaml:"tokenWhitelistSize" validate:"gte=1"`
+	RBACPolicyCacheTTLSec int                     `yaml:"rbacPolicyCacheTtlSec" validate:"gte=0"`
 	Cookie                controller.CookieConfig `yaml:"cookie" validate:"required"`
 	Supabase              SupabaseConfig          `yaml:"supabase" validate:"required"`
 	APIKey                string                  `yaml:"apiKey" validate:"required,min=32"`

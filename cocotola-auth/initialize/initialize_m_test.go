@@ -135,6 +135,7 @@ func setupRouter(t *testing.T) *gin.Engine {
 		SessionTokenTTLMin:    1,
 		SessionMaxTTLMin:      1,
 		TokenWhitelistSize:    1,
+		RBACPolicyCacheTTLSec: 1,
 		Cookie:                controller.CookieConfig{Name: "session", Path: "/", Secure: false, SameSite: "Lax"},
 		Supabase:              config.SupabaseConfig{JWKSURL: jwks.URL},
 		APIKey:                testAPIKey,

@@ -252,12 +252,13 @@ tasks:
       - pnpm install
 
   e2e-playwright:
-    desc: "Run Playwright API tests against local stack"
+    desc: "Run Playwright API and UI tests against local stack"
     dir: cocotola-test/playwright
     deps:
       - e2e-playwright-setup
     cmds:
-      - pnpm test
+      # Headless Chromium gets no requestAnimationFrame when it inherits the WSLg display variables.
+      - env -u DISPLAY -u WAYLAND_DISPLAY pnpm test
 
   test-go:
     desc: "Run Go tests with coverage"
