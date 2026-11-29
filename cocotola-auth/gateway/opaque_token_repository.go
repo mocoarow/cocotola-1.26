@@ -10,6 +10,8 @@ import (
 
 	"github.com/mocoarow/cocotola-1.26/cocotola-auth/domain"
 	domaintoken "github.com/mocoarow/cocotola-1.26/cocotola-auth/domain/token"
+	libversioned "github.com/mocoarow/cocotola-1.26/cocotola-lib/domain/versioned"
+	"github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/gormsave"
 )
 
 const (
@@ -30,6 +32,8 @@ type opaqueTokenRecord struct {
 	RevokedAt        *time.Time `gorm:"column:revoked_at"`
 }
 
+func (r *opaqueTokenRecord) GetVersion() int { return r.Version }
+
 type opaqueToken interface {
 	ID() string
 	UserID() domain.AppUserID
@@ -43,10 +47,10 @@ type opaqueToken interface {
 
 type reconstructOpaqueTokenFunc[T any] func(id string, userID domain.AppUserID, loginID domain.LoginID, organizationName string, tokenHash domain.TokenHash, createdAt time.Time, expiresAt time.Time, revokedAt *time.Time) *T
 
-func saveOpaqueToken(ctx context.Context, db *gorm.DB, table string, token opaqueToken) error {
-	record := opaqueTokenRecord{
+func newOpaqueTokenRecord(token opaqueToken, version int) opaqueTokenRecord {
+	return opaqueTokenRecord{
 		ID:               token.ID(),
-		Version:          1,
+		Version:          version,
 		CreatedAt:        token.CreatedAt(),
 		UpdatedAt:        time.Now(),
 		UserID:           token.UserID().String(),
@@ -56,6 +60,10 @@ func saveOpaqueToken(ctx context.Context, db *gorm.DB, table string, token opaqu
 		ExpiresAt:        token.ExpiresAt(),
 		RevokedAt:        token.RevokedAt(),
 	}
+}
+
+func saveOpaqueToken(ctx context.Context, db *gorm.DB, table string, token opaqueToken) error {
+	record := newOpaqueTokenRecord(token, 1)
 	if err := db.WithContext(ctx).Table(table).Save(&record).Error; err != nil {
 		return fmt.Errorf("save %s: %w", table, err)
 	}
@@ -63,19 +71,19 @@ func saveOpaqueToken(ctx context.Context, db *gorm.DB, table string, token opaqu
 }
 
 // findOpaqueTokenByHash looks up a token in the given table and returns ErrTokenNotFound when none matches.
-func findOpaqueTokenByHash[T any](ctx context.Context, db *gorm.DB, table string, hash string, reconstruct reconstructOpaqueTokenFunc[T]) (*T, error) {
+func findOpaqueTokenByHash[T any](ctx context.Context, db *gorm.DB, table string, hash string, reconstruct reconstructOpaqueTokenFunc[T]) (*T, int, error) {
 	var record opaqueTokenRecord
 	if err := db.WithContext(ctx).Table(table).Where("token_hash = ?", hash).First(&record).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, domain.ErrTokenNotFound
+			return nil, 0, domain.ErrTokenNotFound
 		}
-		return nil, fmt.Errorf("find %s by hash: %w", table, err)
+		return nil, 0, fmt.Errorf("find %s by hash: %w", table, err)
 	}
 	userID, err := domain.ParseAppUserID(record.UserID)
 	if err != nil {
-		return nil, fmt.Errorf("invalid user id %q in %s: %w", record.UserID, table, err)
+		return nil, 0, fmt.Errorf("invalid user id %q in %s: %w", record.UserID, table, err)
 	}
-	return reconstruct(record.ID, userID, domain.LoginID(record.LoginID), record.OrganizationName, domain.TokenHash(record.TokenHash), record.CreatedAt, record.ExpiresAt, record.RevokedAt), nil
+	return reconstruct(record.ID, userID, domain.LoginID(record.LoginID), record.OrganizationName, domain.TokenHash(record.TokenHash), record.CreatedAt, record.ExpiresAt, record.RevokedAt), record.Version, nil
 }
 
 // RefreshTokenRepository implements refresh token persistence using GORM.
@@ -86,14 +94,38 @@ func NewRefreshTokenRepository(db *gorm.DB) *RefreshTokenRepository {
 	return &RefreshTokenRepository{db: db}
 }
 
-// Save persists a refresh token record (upsert: insert or update).
+// Save inserts a new refresh token (version 0) or updates a loaded one via CAS on the version column.
 func (r *RefreshTokenRepository) Save(ctx context.Context, token *domaintoken.RefreshToken) error {
-	return saveOpaqueToken(ctx, r.db, refreshTokenTable, token)
+	record := newOpaqueTokenRecord(token, token.Version()+1)
+	err := gormsave.SaveVersioned(ctx, gormsave.SaveArgs[*opaqueTokenRecord]{
+		DB:     r.db.Table(refreshTokenTable),
+		Entity: token,
+		Record: &record,
+		PK:     map[string]any{"id": record.ID},
+		Updates: map[string]any{
+			"expires_at": record.ExpiresAt,
+			"revoked_at": record.RevokedAt,
+		},
+		EntityName:   refreshTokenTable,
+		OmitOnInsert: nil,
+	})
+	if errors.Is(err, libversioned.ErrNotFound) {
+		return domain.ErrTokenNotFound
+	}
+	if err != nil {
+		return fmt.Errorf("save %s: %w", refreshTokenTable, err)
+	}
+	return nil
 }
 
 // FindByTokenHash looks up a refresh token by its SHA256 hash.
 func (r *RefreshTokenRepository) FindByTokenHash(ctx context.Context, hash string) (*domaintoken.RefreshToken, error) {
-	return findOpaqueTokenByHash(ctx, r.db, refreshTokenTable, hash, domaintoken.ReconstructRefreshToken)
+	token, version, err := findOpaqueTokenByHash(ctx, r.db, refreshTokenTable, hash, domaintoken.ReconstructRefreshToken)
+	if err != nil {
+		return nil, err
+	}
+	token.SetVersion(version)
+	return token, nil
 }
 
 // SessionTokenRepository implements session token persistence using GORM.
@@ -111,5 +143,6 @@ func (r *SessionTokenRepository) Save(ctx context.Context, token *domaintoken.Se
 
 // FindByTokenHash looks up a session token by its SHA256 hash.
 func (r *SessionTokenRepository) FindByTokenHash(ctx context.Context, hash string) (*domaintoken.SessionToken, error) {
-	return findOpaqueTokenByHash(ctx, r.db, sessionTokenTable, hash, domaintoken.ReconstructSessionToken)
+	token, _, err := findOpaqueTokenByHash(ctx, r.db, sessionTokenTable, hash, domaintoken.ReconstructSessionToken)
+	return token, err
 }

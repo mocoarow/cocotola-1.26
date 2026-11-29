@@ -17,6 +17,7 @@ type RefreshToken struct {
 	createdAt        time.Time
 	expiresAt        time.Time
 	revokedAt        *time.Time
+	version          int
 }
 
 // NewRefreshToken creates a validated RefreshToken.
@@ -30,6 +31,7 @@ func NewRefreshToken(id string, userID domain.AppUserID, loginID domain.LoginID,
 		createdAt:        createdAt,
 		expiresAt:        expiresAt,
 		revokedAt:        nil,
+		version:          0,
 	}
 	if err := m.validate(); err != nil {
 		return nil, fmt.Errorf("new refresh token: %w", err)
@@ -48,6 +50,7 @@ func ReconstructRefreshToken(id string, userID domain.AppUserID, loginID domain.
 		createdAt:        createdAt,
 		expiresAt:        expiresAt,
 		revokedAt:        revokedAt,
+		version:          0,
 	}
 }
 
@@ -105,6 +108,12 @@ func (t *RefreshToken) RevokedAt() *time.Time {
 	copied := *t.revokedAt
 	return &copied
 }
+
+// Version returns the persisted version (0 = not yet saved).
+func (t *RefreshToken) Version() int { return t.version }
+
+// SetVersion sets the persisted version on a reconstituted aggregate.
+func (t *RefreshToken) SetVersion(version int) { t.version = version }
 
 // Revoke marks the token as revoked at the given time.
 func (t *RefreshToken) Revoke(now time.Time) {

@@ -15,6 +15,7 @@ import (
 	"github.com/mocoarow/cocotola-1.26/cocotola-auth/domain"
 	domaintoken "github.com/mocoarow/cocotola-1.26/cocotola-auth/domain/token"
 	"github.com/mocoarow/cocotola-1.26/cocotola-auth/gateway"
+	libversioned "github.com/mocoarow/cocotola-1.26/cocotola-lib/domain/versioned"
 )
 
 const fixtureOrganizationName = "fixture-org"
@@ -117,6 +118,75 @@ func Test_RefreshTokenRepository_Save_shouldUpdateRevokedAt_whenTokenIsRevoked(t
 	found, err := repo.FindByTokenHash(ctx, string(token.TokenHash()))
 	require.NoError(t, err)
 	assert.Equal(t, &opaqueTokenRevokedAt, found.RevokedAt())
+}
+
+func Test_RefreshTokenRepository_Save_shouldReturnErrConcurrentModification_whenVersionIsStale(t *testing.T) {
+	t.Parallel()
+	// given
+	ctx := context.Background()
+	tx := testDB.Begin()
+	defer tx.Rollback()
+	repo := gateway.NewRefreshTokenRepository(tx)
+	token := newTestRefreshToken(t, setupOpaqueTokenUser(ctx, t, tx, "opaque-rt-stale"))
+	require.NoError(t, repo.Save(ctx, token))
+	first, err := repo.FindByTokenHash(ctx, string(token.TokenHash()))
+	require.NoError(t, err)
+	second, err := repo.FindByTokenHash(ctx, string(token.TokenHash()))
+	require.NoError(t, err)
+	first.Revoke(opaqueTokenRevokedAt)
+	require.NoError(t, repo.Save(ctx, first))
+	second.Revoke(opaqueTokenRevokedAt.Add(time.Hour))
+
+	// when
+	err = repo.Save(ctx, second)
+
+	// then
+	require.ErrorIs(t, err, libversioned.ErrConcurrentModification)
+}
+
+func Test_RefreshTokenRepository_Save_shouldKeepRevokedAtOfWinner_whenLoserConflicts(t *testing.T) {
+	t.Parallel()
+	// given
+	ctx := context.Background()
+	tx := testDB.Begin()
+	defer tx.Rollback()
+	repo := gateway.NewRefreshTokenRepository(tx)
+	token := newTestRefreshToken(t, setupOpaqueTokenUser(ctx, t, tx, "opaque-rt-winner"))
+	require.NoError(t, repo.Save(ctx, token))
+	first, err := repo.FindByTokenHash(ctx, string(token.TokenHash()))
+	require.NoError(t, err)
+	second, err := repo.FindByTokenHash(ctx, string(token.TokenHash()))
+	require.NoError(t, err)
+	first.Revoke(opaqueTokenRevokedAt)
+	require.NoError(t, repo.Save(ctx, first))
+	second.Revoke(opaqueTokenRevokedAt.Add(time.Hour))
+
+	// when
+	_ = repo.Save(ctx, second)
+
+	// then
+	found, err := repo.FindByTokenHash(ctx, string(token.TokenHash()))
+	require.NoError(t, err)
+	assert.Equal(t, &opaqueTokenRevokedAt, found.RevokedAt())
+}
+
+func Test_RefreshTokenRepository_Save_shouldReturnErrTokenNotFound_whenRowIsDeleted(t *testing.T) {
+	t.Parallel()
+	// given
+	ctx := context.Background()
+	tx := testDB.Begin()
+	defer tx.Rollback()
+	repo := gateway.NewRefreshTokenRepository(tx)
+	token := newTestRefreshToken(t, setupOpaqueTokenUser(ctx, t, tx, "opaque-rt-deleted"))
+	require.NoError(t, repo.Save(ctx, token))
+	require.NoError(t, tx.Exec("DELETE FROM refresh_token WHERE id = ?", token.ID()).Error)
+	token.Revoke(opaqueTokenRevokedAt)
+
+	// when
+	err := repo.Save(ctx, token)
+
+	// then
+	require.ErrorIs(t, err, domain.ErrTokenNotFound)
 }
 
 func Test_SessionTokenRepository_FindByTokenHash_shouldReturnSavedToken_whenTokenExists(t *testing.T) {

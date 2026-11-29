@@ -14,6 +14,8 @@ import (
 	domaintoken "github.com/mocoarow/cocotola-1.26/cocotola-auth/domain/token"
 	authservice "github.com/mocoarow/cocotola-1.26/cocotola-auth/service/auth"
 	authusecase "github.com/mocoarow/cocotola-1.26/cocotola-auth/usecase/auth"
+	libversioned "github.com/mocoarow/cocotola-1.26/cocotola-lib/domain/versioned"
+	"github.com/mocoarow/cocotola-1.26/cocotola-lib/usecase/occ"
 )
 
 const (
@@ -414,6 +416,77 @@ func Test_RevokeTokenCommand_RevokeToken_shouldReturnError_whenRefreshTokenSaveF
 
 	// then
 	require.ErrorIs(t, err, errRevokeFixtureRepo)
+}
+
+func givenOpaqueRefreshTokenRereadable(m revokeTokenMocks) {
+	m.jwt.On("ParseAccessToken", revokeFixtureOpaqueInput).Return(nil, "", errRevokeFixtureNotJWT)
+	m.refreshRepo.On("FindByTokenHash", mock.Anything, string(domaintoken.HashToken(revokeFixtureOpaqueInput))).
+		Return(func(context.Context, string) *domaintoken.RefreshToken { return newRevokeFixtureRefreshToken() }, nil)
+	m.accessRepo.On("FindByRefreshTokenID", mock.Anything, revokeFixtureRefreshID).Return([]domaintoken.AccessToken{}, nil)
+}
+
+func Test_RevokeTokenCommand_RevokeToken_shouldSucceed_whenRefreshTokenSaveConflictsOnce(t *testing.T) {
+	t.Parallel()
+
+	// given
+	m := newRevokeTokenMocks(t)
+	givenOpaqueRefreshTokenRereadable(m)
+	m.refreshRepo.On("Save", mock.Anything, mock.AnythingOfType("*token.RefreshToken")).Return(libversioned.ErrConcurrentModification).Once()
+	m.refreshRepo.On("Save", mock.Anything, mock.AnythingOfType("*token.RefreshToken")).Return(nil)
+	expectWhitelistSaved(t, m.refreshWhitelist, newRevokeFixtureWhitelistEntries(revokeFixtureRefreshID))
+
+	// when
+	err := m.newCommand().RevokeToken(context.Background(), newRevokeTokenInput(t, revokeFixtureOpaqueInput))
+
+	// then
+	require.NoError(t, err)
+}
+
+func Test_RevokeTokenCommand_RevokeToken_shouldRereadRefreshToken_whenRefreshTokenSaveConflicts(t *testing.T) {
+	t.Parallel()
+
+	// given
+	m := newRevokeTokenMocks(t)
+	givenOpaqueRefreshTokenRereadable(m)
+	m.refreshRepo.On("Save", mock.Anything, mock.AnythingOfType("*token.RefreshToken")).Return(libversioned.ErrConcurrentModification).Once()
+	m.refreshRepo.On("Save", mock.Anything, mock.AnythingOfType("*token.RefreshToken")).Return(nil)
+	expectWhitelistSaved(t, m.refreshWhitelist, newRevokeFixtureWhitelistEntries(revokeFixtureRefreshID))
+
+	// when
+	_ = m.newCommand().RevokeToken(context.Background(), newRevokeTokenInput(t, revokeFixtureOpaqueInput))
+
+	// then
+	m.refreshRepo.AssertNumberOfCalls(t, "FindByTokenHash", 2)
+}
+
+func Test_RevokeTokenCommand_RevokeToken_shouldReturnErrConcurrentModification_whenRefreshTokenSaveAlwaysConflicts(t *testing.T) {
+	t.Parallel()
+
+	// given
+	m := newRevokeTokenMocks(t)
+	givenOpaqueRefreshTokenRereadable(m)
+	m.refreshRepo.On("Save", mock.Anything, mock.AnythingOfType("*token.RefreshToken")).Return(libversioned.ErrConcurrentModification)
+
+	// when
+	err := m.newCommand().RevokeToken(context.Background(), newRevokeTokenInput(t, revokeFixtureOpaqueInput))
+
+	// then
+	require.ErrorIs(t, err, libversioned.ErrConcurrentModification)
+}
+
+func Test_RevokeTokenCommand_RevokeToken_shouldStopRetrying_whenRefreshTokenSaveAttemptsAreExhausted(t *testing.T) {
+	t.Parallel()
+
+	// given
+	m := newRevokeTokenMocks(t)
+	givenOpaqueRefreshTokenRereadable(m)
+	m.refreshRepo.On("Save", mock.Anything, mock.AnythingOfType("*token.RefreshToken")).Return(libversioned.ErrConcurrentModification)
+
+	// when
+	_ = m.newCommand().RevokeToken(context.Background(), newRevokeTokenInput(t, revokeFixtureOpaqueInput))
+
+	// then
+	m.refreshRepo.AssertNumberOfCalls(t, "Save", occ.MaxAttempts)
 }
 
 func Test_RevokeTokenCommand_RevokeToken_shouldReturnError_whenLinkedAccessTokenSaveFails(t *testing.T) {

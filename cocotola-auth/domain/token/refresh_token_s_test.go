@@ -41,6 +41,34 @@ func Test_NewRefreshToken_shouldReturnToken_whenAllFieldsAreValid(t *testing.T) 
 	assert.Nil(t, tk.RevokedAt())
 }
 
+func Test_NewRefreshToken_shouldReturnUnsavedVersion_whenAllFieldsAreValid(t *testing.T) {
+	t.Parallel()
+
+	// given
+	id, userID, loginID, org, hash, created, expires := validRefreshTokenArgs()
+
+	// when
+	tk, err := token.NewRefreshToken(id, userID, loginID, org, hash, created, expires)
+
+	// then
+	require.NoError(t, err)
+	assert.Zero(t, tk.Version())
+}
+
+func Test_RefreshToken_SetVersion_shouldReturnSetVersion_whenReconstructed(t *testing.T) {
+	t.Parallel()
+
+	// given
+	now := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
+	tk := token.ReconstructRefreshToken("rt-1", fixtureAppUserID, "user@example.com", "org1", validRefreshTokenHash(), now, now.Add(30*24*time.Hour), nil)
+
+	// when
+	tk.SetVersion(3)
+
+	// then
+	assert.Equal(t, 3, tk.Version())
+}
+
 func Test_NewRefreshToken_shouldReturnError_whenIDIsEmpty(t *testing.T) {
 	t.Parallel()
 
