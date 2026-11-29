@@ -28,9 +28,8 @@ type wordFillContent struct {
 		Text string `json:"text"`
 		Lang string `json:"lang"`
 	} `json:"target"`
-	Explanation1       string `json:"explanation1"`
-	Explanation2       string `json:"explanation2"`
-	AllowPartialCredit bool   `json:"allowPartialCredit"`
+	Explanation1 string `json:"explanation1"`
+	Explanation2 string `json:"explanation2"`
 }
 
 func parseWordFillContent(t *testing.T, content string) wordFillContent {
@@ -102,7 +101,6 @@ func Test_LoadCSVWorkbookSeed_shouldConvertSingleBlankRow_whenWordFill(t *testin
 	assert.Equal(t, "ja", c.Source.Lang)
 	assert.Equal(t, "You will be paid according to your {{ability}}.", c.Target.Text)
 	assert.Equal(t, "en", c.Target.Lang)
-	assert.False(t, c.AllowPartialCredit)
 	wantAttr := tatoebaAttr("182349", "KK", "19526", "CK")
 	assert.Equal(t, wantAttr, c.Explanation1)
 	assert.Equal(t, wantAttr, c.Explanation2)
@@ -127,7 +125,6 @@ func Test_LoadCSVWorkbookSeed_shouldConvertMultiBlankRow_whenWordFill(t *testing
 	require.Len(t, got.Seed.Questions, 1)
 	c := parseWordFillContent(t, got.Seed.Questions[0].Content)
 	assert.Equal(t, "Relax, and {{above}} {{all}}, don't panic.", c.Target.Text)
-	assert.True(t, c.AllowPartialCredit)
 	wantAttr := tatoebaAttr("2", "KK", "1", "CK")
 	assert.Equal(t, wantAttr, c.Explanation1)
 	assert.Equal(t, wantAttr, c.Explanation2)
@@ -195,7 +192,7 @@ func Test_LoadCSVWorkbookSeed_shouldEmitContentMatchingQuestionWireContract(t *t
 
 	// given
 	csv := wordFillHeader +
-		"1,3,給料は君の能力次第だ。,You will be paid according to your ability.,You will be paid according to your ___.,B1,ability,19526,CK,182349,KK,tatoeba\n"
+		`5,6,気を楽にして。,"Relax, and above all, don't panic.","Relax, and ___ ___, don't panic.",B1,"above,all",1,CK,2,KK,tatoeba` + "\n"
 	reader := NewMockGCSObjectReader(t)
 	reader.EXPECT().ReadObject(ctx, testCSVObject).Return([]byte(csv), nil)
 
@@ -207,7 +204,7 @@ func Test_LoadCSVWorkbookSeed_shouldEmitContentMatchingQuestionWireContract(t *t
 	var top map[string]json.RawMessage
 	require.NoError(t, json.Unmarshal([]byte(got.Seed.Questions[0].Content), &top))
 	assert.Equal(t,
-		[]string{"allowPartialCredit", "explanation1", "explanation2", "source", "target"},
+		[]string{"explanation1", "explanation2", "source", "target"},
 		sortedKeys(top))
 
 	var src map[string]json.RawMessage

@@ -14,12 +14,11 @@ type textWithLang struct {
 }
 
 type wordFill struct {
-	Source             textWithLang `json:"source"`
-	Target             textWithLang `json:"target"`
-	Explanation        string       `json:"explanation"`
-	Explanation1       string       `json:"explanation1"`
-	Explanation2       string       `json:"explanation2"`
-	AllowPartialCredit bool         `json:"allowPartialCredit"`
+	Source       textWithLang `json:"source"`
+	Target       textWithLang `json:"target"`
+	Explanation  string       `json:"explanation"`
+	Explanation1 string       `json:"explanation1"`
+	Explanation2 string       `json:"explanation2"`
 }
 
 type choice struct {
@@ -29,13 +28,12 @@ type choice struct {
 }
 
 type multipleChoice struct {
-	QuestionText       string   `json:"questionText"`
-	Explanation        string   `json:"explanation"`
-	Choices            []choice `json:"choices"`
-	DisplayCount       int      `json:"displayCount"`
-	ShowCorrectCount   bool     `json:"showCorrectCount"`
-	ShuffleChoices     bool     `json:"shuffleChoices"`
-	AllowPartialCredit bool     `json:"allowPartialCredit"`
+	QuestionText     string   `json:"questionText"`
+	Explanation      string   `json:"explanation"`
+	Choices          []choice `json:"choices"`
+	DisplayCount     int      `json:"displayCount"`
+	ShowCorrectCount bool     `json:"showCorrectCount"`
+	ShuffleChoices   bool     `json:"shuffleChoices"`
 }
 
 type orderingSegment struct {
@@ -64,12 +62,11 @@ func (Parser) ParseWordFill(raw string) (*question.WordFillContent, error) {
 		return nil, fmt.Errorf("invalid word_fill content JSON: %w", domain.ErrInvalidArgument)
 	}
 	return &question.WordFillContent{
-		Source:             question.TextWithLang{Text: c.Source.Text, Lang: c.Source.Lang},
-		Target:             question.TextWithLang{Text: c.Target.Text, Lang: c.Target.Lang},
-		Explanation:        c.Explanation,
-		Explanation1:       c.Explanation1,
-		Explanation2:       c.Explanation2,
-		AllowPartialCredit: c.AllowPartialCredit,
+		Source:       question.TextWithLang{Text: c.Source.Text, Lang: c.Source.Lang},
+		Target:       question.TextWithLang{Text: c.Target.Text, Lang: c.Target.Lang},
+		Explanation:  c.Explanation,
+		Explanation1: c.Explanation1,
+		Explanation2: c.Explanation2,
 	}, nil
 }
 
@@ -84,13 +81,12 @@ func (Parser) ParseMultipleChoice(raw string) (*question.MultipleChoiceContent, 
 		choices[i] = question.Choice{ID: ch.ID, Text: ch.Text, IsCorrect: ch.IsCorrect}
 	}
 	return &question.MultipleChoiceContent{
-		QuestionText:       c.QuestionText,
-		Explanation:        c.Explanation,
-		Choices:            choices,
-		DisplayCount:       c.DisplayCount,
-		ShowCorrectCount:   c.ShowCorrectCount,
-		ShuffleChoices:     c.ShuffleChoices,
-		AllowPartialCredit: c.AllowPartialCredit,
+		QuestionText:     c.QuestionText,
+		Explanation:      c.Explanation,
+		Choices:          choices,
+		DisplayCount:     c.DisplayCount,
+		ShowCorrectCount: c.ShowCorrectCount,
+		ShuffleChoices:   c.ShuffleChoices,
 	}, nil
 }
 

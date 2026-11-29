@@ -56,7 +56,7 @@ const fixtureMultipleChoiceContent = `{"questionText":"Pick the oceans","explana
 	`{"id":"c1","text":"Pacific","isCorrect":true},` +
 	`{"id":"c2","text":"Atlantic","isCorrect":true},` +
 	`{"id":"c3","text":"Mt Fuji","isCorrect":false}` +
-	`],"displayCount":3,"showCorrectCount":false,"shuffleChoices":false,"allowPartialCredit":false}`
+	`],"displayCount":3,"showCorrectCount":false,"shuffleChoices":false}`
 
 func fixtureWordFillQuestion() *domainquestion.Question {
 	now := time.Date(2026, 4, 25, 0, 0, 0, 0, time.UTC)

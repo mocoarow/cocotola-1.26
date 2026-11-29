@@ -114,7 +114,6 @@ const EXPECTED_MULTIPLE_CHOICE_CONTENT = JSON.stringify({
   displayCount: 2,
   showCorrectCount: true,
   shuffleChoices: true,
-  allowPartialCredit: false,
 });
 
 const UPDATE_ENTRIES = { intent: "updateQuestion", questionId: "q-1" };
