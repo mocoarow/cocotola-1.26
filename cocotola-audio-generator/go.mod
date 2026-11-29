@@ -8,7 +8,7 @@ require (
 	github.com/go-playground/validator/v10 v10.30.6
 	github.com/mocoarow/cocotola-1.26/cocotola-lib v0.0.0-20261126160911-2fb5e0488076
 	github.com/stretchr/testify v1.12.1
-	go.yaml.in/yaml/v4 v4.0.0-rc.4
+	go.yaml.in/yaml/v4 v4.0.0
 	google.golang.org/api v0.317.0
 )
 
