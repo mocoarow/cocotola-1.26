@@ -15,6 +15,7 @@ forbidden:
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/gormsave
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/firestoresave
+    - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/postgrestest
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/controller
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/controller/handler
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/controller/middleware
@@ -53,6 +54,7 @@ forbidden:
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/gormsave
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/firestoresave
+    - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/postgrestest
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/controller
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/controller/handler
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/controller/middleware
@@ -77,6 +79,7 @@ forbidden:
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/gormsave
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/firestoresave
+    - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/postgrestest
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/controller
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/controller/handler
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/controller/middleware
@@ -113,6 +116,7 @@ forbidden:
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/gormsave
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/firestoresave
+    - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/postgrestest
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/controller
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/controller/handler
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/controller/middleware
@@ -153,6 +157,7 @@ forbidden:
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/gormsave
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/firestoresave
+    - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/postgrestest
     - github.com/mocoarow/cocotola-1.26/cocotola-question/config
     - github.com/mocoarow/cocotola-1.26/cocotola-question/gateway
   init-core: &init-core
@@ -165,6 +170,7 @@ forbidden:
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/gormsave
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/firestoresave
+    - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/postgrestest
     - github.com/mocoarow/cocotola-1.26/cocotola-init/config
     - github.com/mocoarow/cocotola-1.26/cocotola-init/gateway
     - github.com/mocoarow/cocotola-1.26/cocotola-init/initialize
@@ -242,6 +248,7 @@ forbidden:
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/gormsave
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/firestoresave
+    - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/postgrestest
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/controller
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/controller/handler
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/controller/middleware
@@ -267,6 +274,7 @@ forbidden:
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/gormsave
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/firestoresave
+    - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/postgrestest
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/controller
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/controller/handler
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/controller/middleware
@@ -285,6 +293,7 @@ forbidden:
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/gormsave
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/firestoresave
+    - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/postgrestest
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/controller
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/controller/handler
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/controller/middleware
@@ -307,6 +316,7 @@ forbidden:
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/gormsave
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/firestoresave
+    - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/postgrestest
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/controller
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/controller/handler
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/controller/middleware

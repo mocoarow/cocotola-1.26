@@ -1,0 +1,27 @@
+load("@rules_go//go:def.bzl", "go_library")
+load("//bazel:go_test.bzl", "smart_go_test")
+
+go_library(
+    name = "postgrestest",
+    srcs = [
+        "doc.go",
+        "postgrestest.go",
+    ],
+    importpath = "github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/postgrestest",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//cocotola-lib/gateway",
+        "@io_gorm_gorm//:gorm",
+    ],
+)
+
+smart_go_test(
+    name = "postgrestest_test",
+    srcs = ["postgrestest_s_test.go"],
+    deps = [
+        ":postgrestest",
+        "//cocotola-lib/gateway",
+        "@com_github_stretchr_testify//assert",
+        "@com_github_stretchr_testify//require",
+    ],
+)

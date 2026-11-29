@@ -141,7 +141,6 @@ func InitAuthzPolicyRouter(
 }
 
 // InitInternalAuthzRouter registers all internal authz routes (/check and /policy).
-// Both main.go and initialize MUST call this so the two wirings cannot drift.
 func InitInternalAuthzRouter(
 	checkHandler *CheckHandler,
 	addPolicyHandler *AddPolicyHandler,

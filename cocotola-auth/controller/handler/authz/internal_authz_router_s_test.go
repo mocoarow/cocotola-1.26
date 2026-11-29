@@ -36,10 +36,6 @@ func registeredRoutes(t *testing.T, register func(internalAuthV1 gin.IRouter)) m
 	return routes
 }
 
-// Test_InitInternalAuthzRouter_shouldRegisterRoute guards against the regression
-// where the standalone (main.go) wiring registered the authz check route
-// internally but omitted the policy route, making cocotola-question's
-// per-resource policy grants 404 in production.
 func Test_InitInternalAuthzRouter_shouldRegisterRoute(t *testing.T) {
 	t.Parallel()
 

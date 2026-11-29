@@ -43,7 +43,7 @@ smart_go_test(
         "//cocotola-auth/domain/user",
         "//cocotola-auth/gateway",
         "//cocotola-lib/domain/versioned",
-        "//cocotola-lib/gateway",
+        "//cocotola-lib/gateway/postgrestest",
         "//cocotola-lib/usecase/occ",
         "@com_github_stretchr_testify//assert",
         "@com_github_stretchr_testify//mock",

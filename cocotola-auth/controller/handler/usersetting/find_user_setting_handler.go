@@ -87,7 +87,6 @@ func InitUserSettingRouter(
 }
 
 // WireExternalUserSettingHandlers mounts every external user-setting update handler.
-// Shared by main.go and initialize so their endpoint lists cannot drift.
 func WireExternalUserSettingHandlers(
 	parentRouterGroup gin.IRouter,
 	authMiddleware gin.HandlerFunc,
