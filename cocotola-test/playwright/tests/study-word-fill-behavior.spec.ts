@@ -41,7 +41,6 @@ function buildQuestionContent(spec: QuestionSpec): string {
     displayCount: spec.displayCount ?? spec.choices.length,
     showCorrectCount: false,
     shuffleChoices: false,
-    allowPartialCredit: false,
   });
 }
 

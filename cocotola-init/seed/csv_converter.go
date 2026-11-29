@@ -62,11 +62,10 @@ var tagValuePattern = regexp.MustCompile(`^[a-zA-Z0-9_-]+$`)
 // wordFillContentJSON mirrors the word_fill JSON of cocotola-question/contentjson
 // without importing it, so the seed package has no cocotola-question dependency.
 type wordFillContentJSON struct {
-	Source             textWithLangJSON `json:"source"`
-	Target             textWithLangJSON `json:"target"`
-	Explanation1       string           `json:"explanation1"`
-	Explanation2       string           `json:"explanation2"`
-	AllowPartialCredit bool             `json:"allowPartialCredit"`
+	Source       textWithLangJSON `json:"source"`
+	Target       textWithLangJSON `json:"target"`
+	Explanation1 string           `json:"explanation1"`
+	Explanation2 string           `json:"explanation2"`
 }
 
 type textWithLangJSON struct {
@@ -207,11 +206,10 @@ func convertWordFillRow(row []string, idx map[string]int, id, sourceLang, target
 	})
 
 	content, err := marshalContent(wordFillContentJSON{
-		Source:             textWithLangJSON{Text: cell(row, idx, "srcText"), Lang: sourceLang},
-		Target:             textWithLangJSON{Text: target, Lang: targetLang},
-		Explanation1:       attribution,
-		Explanation2:       attribution,
-		AllowPartialCredit: len(answers) > 1,
+		Source:       textWithLangJSON{Text: cell(row, idx, "srcText"), Lang: sourceLang},
+		Target:       textWithLangJSON{Text: target, Lang: targetLang},
+		Explanation1: attribution,
+		Explanation2: attribution,
 	})
 	if err != nil {
 		return QuestionSeed{}, fmt.Errorf("id %s: %w", id, err)

@@ -133,7 +133,6 @@ export function parseMultipleChoiceFormData(formData: FormData) {
     displayCount: parsed.choices.length,
     showCorrectCount: parsed.showCorrectCount,
     shuffleChoices: parsed.shuffleChoices,
-    allowPartialCredit: false,
   });
 
   return { content, tags: parseTagsFormData(formData) };

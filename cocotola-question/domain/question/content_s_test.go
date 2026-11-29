@@ -11,10 +11,9 @@ import (
 
 func validWordFillContent() *question.WordFillContent {
 	return &question.WordFillContent{
-		Source:             question.TextWithLang{Text: "ゴミを捨てる", Lang: "ja"},
-		Target:             question.TextWithLang{Text: "{{throw}} it {{away}}", Lang: "en"},
-		Explanation:        "throw away は句動詞です。",
-		AllowPartialCredit: true,
+		Source:      question.TextWithLang{Text: "ゴミを捨てる", Lang: "ja"},
+		Target:      question.TextWithLang{Text: "{{throw}} it {{away}}", Lang: "en"},
+		Explanation: "throw away は句動詞です。",
 	}
 }
 
@@ -28,10 +27,9 @@ func validMultipleChoiceContent() *question.MultipleChoiceContent {
 			{ID: "c3", Text: "京都", IsCorrect: false},
 			{ID: "c4", Text: "名古屋", IsCorrect: false},
 		},
-		DisplayCount:       4,
-		ShowCorrectCount:   true,
-		ShuffleChoices:     true,
-		AllowPartialCredit: false,
+		DisplayCount:     4,
+		ShowCorrectCount: true,
+		ShuffleChoices:   true,
 	}
 }
 

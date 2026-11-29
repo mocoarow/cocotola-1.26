@@ -3,6 +3,7 @@
 package seed_test
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -10,6 +11,21 @@ import (
 
 	"github.com/mocoarow/cocotola-1.26/cocotola-init/seed"
 )
+
+func Test_DefaultSeeds_shouldHaveValidJSONContent_whenLoaded(t *testing.T) {
+	t.Parallel()
+
+	// when
+	seeds, err := seed.DefaultSeeds()
+
+	// then
+	require.NoError(t, err)
+	for _, s := range seeds {
+		for _, q := range s.Questions {
+			assert.Truef(t, json.Valid([]byte(q.Content)), "workbook %q question %q content must be valid JSON", s.SeedKey, q.SeedKey)
+		}
+	}
+}
 
 func Test_DefaultSeeds_shouldReturnNonEmpty_andHaveUniqueSeedKeys(t *testing.T) {
 	t.Parallel()

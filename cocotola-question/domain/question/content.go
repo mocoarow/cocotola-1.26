@@ -37,12 +37,11 @@ type ContentParser interface {
 // Explanation is legacy; Explanation1 is shown with the question and Explanation2 with the answer
 // (both carry attribution/licensing for imported sentences).
 type WordFillContent struct {
-	Source             TextWithLang
-	Target             TextWithLang
-	Explanation        string
-	Explanation1       string
-	Explanation2       string
-	AllowPartialCredit bool
+	Source       TextWithLang
+	Target       TextWithLang
+	Explanation  string
+	Explanation1 string
+	Explanation2 string
 }
 
 // TextWithLang represents a text string with its language code.
@@ -55,13 +54,12 @@ type TextWithLang struct {
 
 // MultipleChoiceContent is the content of a multiple_choice question.
 type MultipleChoiceContent struct {
-	QuestionText       string
-	Explanation        string
-	Choices            []Choice
-	DisplayCount       int
-	ShowCorrectCount   bool
-	ShuffleChoices     bool
-	AllowPartialCredit bool
+	QuestionText     string
+	Explanation      string
+	Choices          []Choice
+	DisplayCount     int
+	ShowCorrectCount bool
+	ShuffleChoices   bool
 }
 
 // Choice represents a single choice in a multiple_choice question.
@@ -72,8 +70,7 @@ type Choice struct {
 }
 
 // EvaluateAnswer reports whether the given choice IDs exactly match the set of
-// IsCorrect choices. Strict equality only — AllowPartialCredit is intentionally
-// not consulted yet (a follow-up will add partial-credit scoring).
+// IsCorrect choices.
 // Returns ErrInvalidArgument wrapped if any selected ID is not a known choice.
 func (c *MultipleChoiceContent) EvaluateAnswer(selectedChoiceIDs []string) (bool, error) {
 	valid := make(map[string]bool, len(c.Choices))
