@@ -35,7 +35,7 @@ m = g(r.sub, p.sub, r.dom) && r.dom == p.dom && (keyMatch(r.obj, p.obj) || g2(r.
 // RBACRepository manages RBAC policies and group assignments using Casbin.
 // It implements domainrbac.PolicyRepository and domainrbac.GroupFinder.
 type RBACRepository struct {
-	enforcer *casbin.Enforcer
+	enforcer *casbin.SyncedEnforcer
 }
 
 var _ domainrbac.PolicyRepository = (*RBACRepository)(nil)
@@ -60,9 +60,10 @@ func NewRBACRepository(db *gorm.DB) (*RBACRepository, error) {
 		return nil, fmt.Errorf("new model from string: %w", err)
 	}
 
-	e, err := casbin.NewEnforcer(m, a)
+	// Shared by all requests, so it needs the locking enforcer.
+	e, err := casbin.NewSyncedEnforcer(m, a)
 	if err != nil {
-		return nil, fmt.Errorf("new enforcer: %w", err)
+		return nil, fmt.Errorf("new synced enforcer: %w", err)
 	}
 	e.EnableAutoSave(true)
 
