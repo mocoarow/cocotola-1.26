@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { type APIRequestContext, type Browser, type Page, expect, test } from "@playwright/test";
 import { testEnv } from "./fixtures/env";
 import { authenticatePassword, bearer, createUser, updateUserLanguage } from "./helpers/auth";
+import { gotoHydrated } from "./helpers/hydration";
 import { buildSessionCookieValue, sessionCookieName } from "./helpers/session-cookie";
 import { getStudyQuestions, listPublicWorkbooks } from "./helpers/workbook";
 
@@ -84,7 +85,7 @@ async function openAuthenticatedDashboard(
     },
   ]);
   const page = await context.newPage();
-  await page.goto(`${WEB_BASE_URL}/dashboard`);
+  await gotoHydrated(page, `${WEB_BASE_URL}/dashboard`);
   return { page, close: () => context.close() };
 }
 
@@ -95,7 +96,7 @@ test.describe("dashboard (UI)", () => {
     const page = await context.newPage();
 
     // when: navigating directly to /dashboard
-    await page.goto(`${WEB_BASE_URL}/dashboard`);
+    await gotoHydrated(page, `${WEB_BASE_URL}/dashboard`);
 
     // then: requireAuth redirects to /login
     await expect(page).toHaveURL(/\/login(\/|$|\?)/);

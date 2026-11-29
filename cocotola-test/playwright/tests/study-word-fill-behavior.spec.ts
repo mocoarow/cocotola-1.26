@@ -8,6 +8,7 @@ import {
 } from "@playwright/test";
 import { testEnv } from "./fixtures/env";
 import { authenticatePassword, createUser, updateUserLanguage } from "./helpers/auth";
+import { gotoHydrated } from "./helpers/hydration";
 import { buildSessionCookieValue, sessionCookieName } from "./helpers/session-cookie";
 import { addQuestion, createWorkbook, waitForSpaceByType } from "./helpers/workbook";
 
@@ -118,7 +119,7 @@ async function setupStudy(
   ]);
   const page = await context.newPage();
 
-  await page.goto(`${WEB_BASE_URL}/workbooks/${workbook.workbookId}/study`);
+  await gotoHydrated(page, `${WEB_BASE_URL}/workbooks/${workbook.workbookId}/study`);
   await expect(page.getByRole("heading", { name: "Study Session" })).toBeVisible();
   // The heading is part of the layout and appears before the StudySession
   // child finishes mounting. Wait for the ProgressBar (only rendered in the

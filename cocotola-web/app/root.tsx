@@ -11,6 +11,7 @@ import {
 
 import type { Route } from "./+types/root";
 import "./app.css";
+import { useHydratedMarker } from "~/hooks/use-hydrated-marker";
 import { createServerInstance, detectLanguageFromRequest } from "~/i18n/config";
 import { refreshAccessTokenMiddleware } from "~/lib/auth/refresh-middleware.server";
 
@@ -37,6 +38,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 export function Layout({ children }: { children: React.ReactNode }) {
   const data = useLoaderData<typeof loader>();
   const { i18n: i18nInstance } = useTranslation();
+  useHydratedMarker();
 
   const locale = data?.locale ?? i18nInstance.language;
   const isServer = typeof window === "undefined";
