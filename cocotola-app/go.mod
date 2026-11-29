@@ -8,7 +8,7 @@ require (
 	github.com/mocoarow/cocotola-1.26/cocotola-lib v0.0.0-20260530145707-fdb29b8b59c1
 	github.com/mocoarow/cocotola-1.26/cocotola-question v0.0.0-20261031104537-bcce3ae66518
 	github.com/stretchr/testify v1.12.1
-	go.yaml.in/yaml/v4 v4.0.0-rc.4
+	go.yaml.in/yaml/v4 v4.0.0
 )
 
 require (

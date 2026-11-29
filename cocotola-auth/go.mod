@@ -15,7 +15,7 @@ require (
 	github.com/ohler55/ojg v1.28.1
 	github.com/stretchr/testify v1.12.1
 	go.opentelemetry.io/otel v1.47.0
-	go.yaml.in/yaml/v4 v4.0.0-rc.4
+	go.yaml.in/yaml/v4 v4.0.0
 	golang.org/x/crypto v0.59.0
 	gorm.io/gorm v1.31.2
 )
