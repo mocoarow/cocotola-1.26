@@ -73,3 +73,29 @@ func Test_LoadConfig_shouldDisableMeCache_whenEnvIsZero(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, 0, cfg.App.AuthClient.MeCacheTTLSec)
 }
+
+func Test_LoadConfig_shouldUseDefaultRBACPolicyCacheTTL_whenEnvIsNotSet(t *testing.T) {
+	// given
+	setRequiredConfigEnv(t)
+	t.Setenv("APP_AUTH_RBAC_POLICY_CACHE_TTL_SEC", "")
+
+	// when
+	cfg, err := config.LoadConfig()
+
+	// then
+	require.NoError(t, err)
+	assert.Equal(t, 60, cfg.App.Auth.RBACPolicyCacheTTLSec)
+}
+
+func Test_LoadConfig_shouldDisableRBACPolicyCache_whenEnvIsZero(t *testing.T) {
+	// given
+	setRequiredConfigEnv(t)
+	t.Setenv("APP_AUTH_RBAC_POLICY_CACHE_TTL_SEC", "0")
+
+	// when
+	cfg, err := config.LoadConfig()
+
+	// then
+	require.NoError(t, err)
+	assert.Equal(t, 0, cfg.App.Auth.RBACPolicyCacheTTLSec)
+}

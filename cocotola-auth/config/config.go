@@ -22,15 +22,16 @@ type SupabaseConfig struct {
 
 // AuthConfig holds JWT signing key, token TTL, cookie delivery settings, and API key for service-to-service authentication.
 type AuthConfig struct {
-	SigningKey         string                  `yaml:"signingKey" validate:"required,min=32"`
-	AccessTokenTTLMin  int                     `yaml:"accessTokenTtlMin" validate:"gte=1"`
-	RefreshTokenTTLMin int                     `yaml:"refreshTokenTtlMin" validate:"gte=1"`
-	SessionTokenTTLMin int                     `yaml:"sessionTokenTtlMin" validate:"gte=1"`
-	SessionMaxTTLMin   int                     `yaml:"sessionMaxTtlMin" validate:"gte=1"`
-	TokenWhitelistSize int                     `yaml:"tokenWhitelistSize" validate:"gte=1"`
-	Cookie             controller.CookieConfig `yaml:"cookie" validate:"required"`
-	Supabase           SupabaseConfig          `yaml:"supabase" validate:"required"`
-	APIKey             string                  `yaml:"apiKey" validate:"required,min=32"`
+	SigningKey            string                  `yaml:"signingKey" validate:"required,min=32"`
+	AccessTokenTTLMin     int                     `yaml:"accessTokenTtlMin" validate:"gte=1"`
+	RefreshTokenTTLMin    int                     `yaml:"refreshTokenTtlMin" validate:"gte=1"`
+	SessionTokenTTLMin    int                     `yaml:"sessionTokenTtlMin" validate:"gte=1"`
+	SessionMaxTTLMin      int                     `yaml:"sessionMaxTtlMin" validate:"gte=1"`
+	TokenWhitelistSize    int                     `yaml:"tokenWhitelistSize" validate:"gte=1"`
+	RBACPolicyCacheTTLSec int                     `yaml:"rbacPolicyCacheTtlSec" validate:"gte=0"`
+	Cookie                controller.CookieConfig `yaml:"cookie" validate:"required"`
+	Supabase              SupabaseConfig          `yaml:"supabase" validate:"required"`
+	APIKey                string                  `yaml:"apiKey" validate:"required,min=32"`
 }
 
 // Config holds all configuration for the cocotola-auth service.

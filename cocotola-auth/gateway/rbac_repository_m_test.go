@@ -9,7 +9,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"golang.org/x/sync/errgroup"
 
 	"github.com/mocoarow/cocotola-1.26/cocotola-auth/domain"
 	domainrbac "github.com/mocoarow/cocotola-1.26/cocotola-auth/domain/rbac"
@@ -214,7 +213,7 @@ func Test_CasbinAuthorizationChecker_IsAllowed_shouldReturnTrue_whenUserHasPermi
 	ctx := context.Background()
 	rbacRepo, err := gateway.NewRBACRepository(testDB)
 	require.NoError(t, err)
-	checker := gateway.NewCasbinAuthorizationChecker(rbacRepo)
+	checker := gateway.NewCasbinAuthorizationChecker(rbacRepo, testPolicyCacheTTL)
 
 	orgID := randOrgID(t)
 	userID := randAppUserID(t)
@@ -238,7 +237,7 @@ func Test_CasbinAuthorizationChecker_IsAllowed_shouldReturnFalse_whenUserLacksPe
 	ctx := context.Background()
 	rbacRepo, err := gateway.NewRBACRepository(testDB)
 	require.NoError(t, err)
-	checker := gateway.NewCasbinAuthorizationChecker(rbacRepo)
+	checker := gateway.NewCasbinAuthorizationChecker(rbacRepo, testPolicyCacheTTL)
 
 	orgID := randOrgID(t)
 	userID := randAppUserID(t)
@@ -257,7 +256,7 @@ func Test_CasbinAuthorizationChecker_IsAllowed_shouldReturnFalse_whenUserCanView
 	ctx := context.Background()
 	rbacRepo, err := gateway.NewRBACRepository(testDB)
 	require.NoError(t, err)
-	checker := gateway.NewCasbinAuthorizationChecker(rbacRepo)
+	checker := gateway.NewCasbinAuthorizationChecker(rbacRepo, testPolicyCacheTTL)
 
 	orgID := randOrgID(t)
 	userID := randAppUserID(t)
@@ -379,61 +378,6 @@ func Test_RBACRepository_AddPolicy_shouldKeepAllow_whenDenyBelongsToSameGroupInA
 	// then
 	require.NoError(t, err)
 	assert.True(t, ok)
-}
-
-func addLoadEnforce(ctx context.Context, rbacRepo *gateway.RBACRepository, orgID domain.OrganizationID, userID domain.AppUserID, spaceID domain.SpaceID) error {
-	if err := rbacRepo.AddPolicyForUser(ctx, orgID, userID, domainrbac.ActionViewSpace(), domainrbac.ResourceSpace(spaceID), domainrbac.EffectAllow()); err != nil {
-		return fmt.Errorf("add policy for user %s: %w", userID.String(), err)
-	}
-	if err := rbacRepo.LoadPolicy(); err != nil {
-		return fmt.Errorf("load policy: %w", err)
-	}
-	if _, err := rbacRepo.Enforce(orgID, userID, domainrbac.ActionViewSpace(), domainrbac.ResourceSpace(spaceID)); err != nil {
-		return fmt.Errorf("enforce user %s: %w", userID.String(), err)
-	}
-	return nil
-}
-
-func Test_RBACRepository_AddPolicyForUser_shouldAllowAllAddedPolicies_whenCalledConcurrentlyWithLoadPolicyAndEnforce(t *testing.T) {
-	t.Parallel()
-	// given
-	const workers = 8
-	const iterations = 20
-	ctx := context.Background()
-	rbacRepo, err := gateway.NewRBACRepository(testDB)
-	require.NoError(t, err)
-
-	orgID := randOrgID(t)
-	userIDs := make([]domain.AppUserID, workers*iterations)
-	spaceIDs := make([]domain.SpaceID, workers*iterations)
-	for i := range userIDs {
-		userIDs[i] = randAppUserID(t)
-		spaceIDs[i] = randSpaceID(t)
-	}
-
-	// when
-	g, gctx := errgroup.WithContext(ctx)
-	for w := range workers {
-		g.Go(func() error {
-			for i := range iterations {
-				idx := w*iterations + i
-				if err := addLoadEnforce(gctx, rbacRepo, orgID, userIDs[idx], spaceIDs[idx]); err != nil {
-					return err
-				}
-			}
-			return nil
-		})
-	}
-	require.NoError(t, g.Wait())
-
-	// then
-	// A write that races with LoadPolicy can be missing from memory until the next reload (#275).
-	require.NoError(t, rbacRepo.LoadPolicy())
-	for i := range userIDs {
-		ok, err := rbacRepo.Enforce(orgID, userIDs[i], domainrbac.ActionViewSpace(), domainrbac.ResourceSpace(spaceIDs[i]))
-		require.NoError(t, err)
-		assert.True(t, ok, "user %s", userIDs[i].String())
-	}
 }
 
 func Test_RBACRepository_AddPolicyForUser_shouldNotAllow_whenPolicyBelongsToAnotherOrg(t *testing.T) {

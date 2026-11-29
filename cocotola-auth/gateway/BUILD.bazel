@@ -51,6 +51,7 @@ go_library(
         "@io_gorm_gorm//:gorm",
         "@io_gorm_gorm//schema",
         "@org_golang_x_crypto//bcrypt",
+        "@org_golang_x_sync//semaphore",
     ],
 )
 
@@ -63,6 +64,7 @@ smart_go_test(
         "app_user_repository_m_test.go",
         "auth_test.go",
         "bcrypt_hasher_s_test.go",
+        "casbin_authorization_checker_m_test.go",
         "event_bus_s_test.go",
         "export_test.go",
         "fixtures_test.go",

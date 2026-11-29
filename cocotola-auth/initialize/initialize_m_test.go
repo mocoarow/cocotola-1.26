@@ -128,15 +128,16 @@ func setupRouter(t *testing.T) *gin.Engine {
 	jwks := serveEmptyJWKS(t)
 	router := gin.New()
 	authConfig := config.AuthConfig{
-		SigningKey:         "test-signing-key-that-is-long-enough",
-		AccessTokenTTLMin:  1,
-		RefreshTokenTTLMin: 1,
-		SessionTokenTTLMin: 1,
-		SessionMaxTTLMin:   1,
-		TokenWhitelistSize: 1,
-		Cookie:             controller.CookieConfig{Name: "session", Path: "/", Secure: false, SameSite: "Lax"},
-		Supabase:           config.SupabaseConfig{JWKSURL: jwks.URL},
-		APIKey:             testAPIKey,
+		SigningKey:            "test-signing-key-that-is-long-enough",
+		AccessTokenTTLMin:     1,
+		RefreshTokenTTLMin:    1,
+		SessionTokenTTLMin:    1,
+		SessionMaxTTLMin:      1,
+		TokenWhitelistSize:    1,
+		RBACPolicyCacheTTLSec: 1,
+		Cookie:                controller.CookieConfig{Name: "session", Path: "/", Secure: false, SameSite: "Lax"},
+		Supabase:              config.SupabaseConfig{JWKSURL: jwks.URL},
+		APIKey:                testAPIKey,
 	}
 
 	result, err := initialize.Initialize(context.Background(), router, testDB.Session(&gorm.Session{NewDB: true}), authConfig)

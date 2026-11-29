@@ -32,10 +32,23 @@ e = some(where (p.eft == allow)) && !some(where (p.eft == deny))
 m = g(r.sub, p.sub, r.dom) && r.dom == p.dom && (keyMatch(r.obj, p.obj) || g2(r.obj, p.obj, r.dom)) && r.act == p.act
 `
 
+const (
+	policyType         = "p"
+	groupingPolicyType = "g"
+)
+
 // RBACRepository manages RBAC policies and group assignments using Casbin.
 // It implements domainrbac.PolicyRepository and domainrbac.GroupFinder.
 type RBACRepository struct {
+	db       *gorm.DB
 	enforcer *casbin.SyncedEnforcer
+}
+
+// userRuleSnapshot is a decision taken together with the in-memory rules that can change it for one user.
+type userRuleSnapshot struct {
+	allowed  bool
+	subjects []string
+	rules    int64
 }
 
 var _ domainrbac.PolicyRepository = (*RBACRepository)(nil)
@@ -68,6 +81,7 @@ func NewRBACRepository(db *gorm.DB) (*RBACRepository, error) {
 	e.EnableAutoSave(true)
 
 	return &RBACRepository{
+		db:       db,
 		enforcer: e,
 	}, nil
 }
@@ -85,7 +99,7 @@ func (r *RBACRepository) AssignGroupToUser(_ context.Context, organizationID dom
 	dom := formatDomain(organizationID)
 	sub := formatSubject(userID)
 
-	if _, err := r.enforcer.AddNamedGroupingPolicy("g", sub, group.Value(), dom); err != nil {
+	if _, err := r.enforcer.AddNamedGroupingPolicy(groupingPolicyType, sub, group.Value(), dom); err != nil {
 		return fmt.Errorf("add grouping policy: %w", err)
 	}
 
@@ -97,7 +111,7 @@ func (r *RBACRepository) RevokeGroupFromUser(_ context.Context, organizationID d
 	dom := formatDomain(organizationID)
 	sub := formatSubject(userID)
 
-	if _, err := r.enforcer.RemoveNamedGroupingPolicy("g", sub, group.Value(), dom); err != nil {
+	if _, err := r.enforcer.RemoveNamedGroupingPolicy(groupingPolicyType, sub, group.Value(), dom); err != nil {
 		return fmt.Errorf("remove grouping policy: %w", err)
 	}
 
@@ -108,7 +122,7 @@ func (r *RBACRepository) RevokeGroupFromUser(_ context.Context, organizationID d
 func (r *RBACRepository) AddPolicy(_ context.Context, organizationID domain.OrganizationID, group domainrbac.Group, action domainrbac.Action, resource domainrbac.Resource, effect domainrbac.Effect) error {
 	dom := formatDomain(organizationID)
 
-	if _, err := r.enforcer.AddNamedPolicy("p", group.Value(), resource.Value(), action.Value(), effect.Value(), dom); err != nil {
+	if _, err := r.enforcer.AddNamedPolicy(policyType, group.Value(), resource.Value(), action.Value(), effect.Value(), dom); err != nil {
 		return fmt.Errorf("add named policy: %w", err)
 	}
 
@@ -119,7 +133,7 @@ func (r *RBACRepository) AddPolicy(_ context.Context, organizationID domain.Orga
 func (r *RBACRepository) RemovePolicy(_ context.Context, organizationID domain.OrganizationID, group domainrbac.Group, action domainrbac.Action, resource domainrbac.Resource, effect domainrbac.Effect) error {
 	dom := formatDomain(organizationID)
 
-	if _, err := r.enforcer.RemoveNamedPolicy("p", group.Value(), resource.Value(), action.Value(), effect.Value(), dom); err != nil {
+	if _, err := r.enforcer.RemoveNamedPolicy(policyType, group.Value(), resource.Value(), action.Value(), effect.Value(), dom); err != nil {
 		return fmt.Errorf("remove named policy: %w", err)
 	}
 
@@ -131,7 +145,7 @@ func (r *RBACRepository) AddPolicyForUser(_ context.Context, organizationID doma
 	dom := formatDomain(organizationID)
 	sub := formatSubject(userID)
 
-	if _, err := r.enforcer.AddNamedPolicy("p", sub, resource.Value(), action.Value(), effect.Value(), dom); err != nil {
+	if _, err := r.enforcer.AddNamedPolicy(policyType, sub, resource.Value(), action.Value(), effect.Value(), dom); err != nil {
 		return fmt.Errorf("add user policy: %w", err)
 	}
 
@@ -170,4 +184,66 @@ func (r *RBACRepository) LoadPolicy() error {
 		return fmt.Errorf("load policy: %w", err)
 	}
 	return nil
+}
+
+// enforceWithUserRules decides and counts the user's in-memory rules under one read lock.
+// It must not call SyncedEnforcer methods: taking the read lock again deadlocks behind a waiting writer.
+func (r *RBACRepository) enforceWithUserRules(organizationID domain.OrganizationID, userID domain.AppUserID, action domainrbac.Action, resource domainrbac.Resource) (userRuleSnapshot, error) {
+	dom := formatDomain(organizationID)
+	sub := formatSubject(userID)
+
+	lock := r.enforcer.GetLock()
+	lock.RLock()
+	defer lock.RUnlock()
+
+	allowed, err := r.enforcer.Enforcer.Enforce(sub, resource.Value(), action.Value(), dom)
+	if err != nil {
+		return userRuleSnapshot{}, fmt.Errorf("enforce: %w", err)
+	}
+	if allowed {
+		return userRuleSnapshot{allowed: true, subjects: nil, rules: 0}, nil
+	}
+
+	return countUserRulesInMemory(r.enforcer.Enforcer, sub, dom)
+}
+
+func countUserRulesInMemory(e *casbin.Enforcer, sub string, dom string) (userRuleSnapshot, error) {
+	grouping, err := e.GetFilteredNamedGroupingPolicy(groupingPolicyType, 0, sub, "", dom)
+	if err != nil {
+		return userRuleSnapshot{}, fmt.Errorf("get grouping policies of %s: %w", sub, err)
+	}
+	subjects := make([]string, 0, len(grouping)+1)
+	subjects = append(subjects, sub)
+	for _, rule := range grouping {
+		subjects = append(subjects, rule[1])
+	}
+
+	rules := int64(len(grouping))
+	for _, subject := range subjects {
+		policies, err := e.GetFilteredNamedPolicy(policyType, 0, subject, "", "", "", dom)
+		if err != nil {
+			return userRuleSnapshot{}, fmt.Errorf("get policies of %s: %w", subject, err)
+		}
+		rules += int64(len(policies))
+	}
+
+	return userRuleSnapshot{allowed: false, subjects: subjects, rules: rules}, nil
+}
+
+// countStoredUserRules counts in the database the rules that countUserRulesInMemory counts.
+// No production caller removes rules (RevokeGroupFromUser / RemovePolicy are unused), so an equal count means the same rules.
+func (r *RBACRepository) countStoredUserRules(ctx context.Context, organizationID domain.OrganizationID, userID domain.AppUserID, subjects []string) (int64, error) {
+	dom := formatDomain(organizationID)
+	sub := formatSubject(userID)
+
+	var rule gormadapter.CasbinRule
+	var count int64
+	if err := r.db.WithContext(ctx).Model(&rule).
+		Where("(ptype = ? AND v0 = ? AND v2 = ?) OR (ptype = ? AND v0 IN ? AND v4 = ?)",
+			groupingPolicyType, sub, dom, policyType, subjects, dom).
+		Count(&count).Error; err != nil {
+		return 0, fmt.Errorf("count casbin rules of %s: %w", sub, err)
+	}
+
+	return count, nil
 }
