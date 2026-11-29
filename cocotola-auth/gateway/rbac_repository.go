@@ -61,6 +61,7 @@ func NewRBACRepository(db *gorm.DB) (*RBACRepository, error) {
 		return nil, errors.New("db is nil")
 	}
 
+	db = db.WithContext(db.Statement.Context)
 	gormadapter.TurnOffAutoMigrate(db)
 
 	a, err := gormadapter.NewAdapterByDB(db)

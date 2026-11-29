@@ -9,6 +9,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
 
 	"github.com/mocoarow/cocotola-1.26/cocotola-auth/domain"
 	domainrbac "github.com/mocoarow/cocotola-1.26/cocotola-auth/domain/rbac"
@@ -41,6 +42,20 @@ func mustResource(t *testing.T, name string) domainrbac.Resource {
 	r, err := domainrbac.NewResource(name)
 	require.NoError(t, err)
 	return r
+}
+
+func Test_NewRBACRepository_shouldKeepCallerDBContext_whenCreated(t *testing.T) {
+	t.Parallel()
+	// given
+	db := testDB.Session(&gorm.Session{NewDB: true})
+	before := db.Statement.Context
+
+	// when
+	_, err := gateway.NewRBACRepository(db)
+	require.NoError(t, err)
+
+	// then
+	assert.Equal(t, before, db.Statement.Context)
 }
 
 func Test_RBACRepository_AddPolicy_shouldEnforceDirectPolicy_whenUserHasNoGroup(t *testing.T) {
