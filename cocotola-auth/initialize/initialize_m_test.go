@@ -1,0 +1,284 @@
+//go:build medium
+
+package initialize_test
+
+import (
+	"context"
+	"encoding/json"
+	"log"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"strings"
+	"testing"
+
+	"github.com/gin-gonic/gin"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"gorm.io/gorm"
+
+	"github.com/mocoarow/cocotola-1.26/cocotola-auth/api"
+	"github.com/mocoarow/cocotola-1.26/cocotola-auth/config"
+	"github.com/mocoarow/cocotola-1.26/cocotola-auth/controller"
+	"github.com/mocoarow/cocotola-1.26/cocotola-auth/initialize"
+
+	"github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/postgrestest"
+)
+
+const testAPIKey = "test-service-api-key-that-is-long-enough"
+
+var testDB *gorm.DB
+
+type route struct {
+	method  string
+	pattern string
+}
+
+type routeWithCode struct {
+	route
+	code string
+}
+
+type response struct {
+	status int
+	body   string
+}
+
+type errorResponse struct {
+	status int
+	code   string
+}
+
+var (
+	healthRoute = route{method: http.MethodGet, pattern: "/api/v1/auth/health"}
+	logoutRoute = route{method: http.MethodPost, pattern: "/api/v1/auth/logout"}
+
+	externalRoutes = []route{
+		{method: http.MethodGet, pattern: "/api/v1/auth/me"},
+		{method: http.MethodPost, pattern: "/api/v1/auth/revoke"},
+		{method: http.MethodPut, pattern: "/api/v1/auth/user-setting/language"},
+		{method: http.MethodPut, pattern: "/api/v1/auth/user-setting/daily-goal"},
+		{method: http.MethodPut, pattern: "/api/v1/auth/user-setting/timezone"},
+		{method: http.MethodPost, pattern: "/api/v1/auth/group"},
+		{method: http.MethodPost, pattern: "/api/v1/auth/space"},
+		{method: http.MethodGet, pattern: "/api/v1/auth/space"},
+		{method: http.MethodPost, pattern: "/api/v1/auth/user"},
+		{method: http.MethodGet, pattern: "/api/v1/auth/organization"},
+		{method: http.MethodGet, pattern: "/api/v1/auth/authz/check"},
+		{method: http.MethodPost, pattern: "/api/v1/auth/authz/check"},
+	}
+
+	internalRoutes = []route{
+		{method: http.MethodPost, pattern: "/api/v1/internal/auth/supabase/exchange"},
+		{method: http.MethodGet, pattern: "/api/v1/internal/auth/organization"},
+		{method: http.MethodGet, pattern: "/api/v1/internal/auth/authz/check"},
+		{method: http.MethodPost, pattern: "/api/v1/internal/auth/authz/check"},
+		{method: http.MethodPost, pattern: "/api/v1/internal/auth/authz/policy"},
+		{method: http.MethodGet, pattern: "/api/v1/internal/auth/user-setting"},
+		{method: http.MethodGet, pattern: "/api/v1/internal/auth/space/:spaceId"},
+	}
+
+	publicAuthRoutes = []routeWithCode{
+		{route: route{method: http.MethodPost, pattern: "/api/v1/auth/authenticate"}, code: "invalid_authenticate_request"},
+		{route: route{method: http.MethodPost, pattern: "/api/v1/auth/guest/authenticate"}, code: "invalid_guest_authenticate_request"},
+		{route: route{method: http.MethodPost, pattern: "/api/v1/auth/refresh"}, code: "invalid_refresh_request"},
+	}
+)
+
+func TestMain(m *testing.M) {
+	cfg, err := postgrestest.ConfigFromEnv(os.Getenv)
+	if err != nil {
+		log.Fatalf("load test postgres config: %v", err)
+	}
+	db, err := postgrestest.Open(cfg, "initialize_test")
+	if err != nil {
+		log.Fatalf("open postgres: %v", err)
+	}
+	testDB = db
+
+	exitCode := m.Run()
+
+	sqlDB, err := db.DB()
+	if err != nil {
+		log.Printf("get sql.DB: %v", err)
+	} else if err := sqlDB.Close(); err != nil {
+		log.Printf("close sql.DB: %v", err)
+	}
+
+	os.Exit(exitCode)
+}
+
+func serveEmptyJWKS(t *testing.T) *httptest.Server {
+	t.Helper()
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if _, err := w.Write([]byte(`{"keys":[]}`)); err != nil {
+			t.Errorf("write JWKS: %v", err)
+		}
+	}))
+	t.Cleanup(server.Close)
+
+	return server
+}
+
+func setupRouter(t *testing.T) *gin.Engine {
+	t.Helper()
+
+	jwks := serveEmptyJWKS(t)
+	router := gin.New()
+	authConfig := config.AuthConfig{
+		SigningKey:         "test-signing-key-that-is-long-enough",
+		AccessTokenTTLMin:  1,
+		RefreshTokenTTLMin: 1,
+		SessionTokenTTLMin: 1,
+		SessionMaxTTLMin:   1,
+		TokenWhitelistSize: 1,
+		Cookie:             controller.CookieConfig{Name: "session", Path: "/", Secure: false, SameSite: "Lax"},
+		Supabase:           config.SupabaseConfig{JWKSURL: jwks.URL},
+		APIKey:             testAPIKey,
+	}
+
+	result, err := initialize.Initialize(context.Background(), router, testDB.Session(&gorm.Session{NewDB: true}), authConfig)
+	require.NoError(t, err)
+	t.Cleanup(result.Close)
+
+	return router
+}
+
+func requestPath(pattern string) string {
+	segments := strings.Split(pattern, "/")
+	for i, segment := range segments {
+		if strings.HasPrefix(segment, ":") {
+			segments[i] = "param"
+		}
+	}
+	return strings.Join(segments, "/")
+}
+
+func serve(t *testing.T, router *gin.Engine, r route) *httptest.ResponseRecorder {
+	t.Helper()
+
+	req, err := http.NewRequestWithContext(context.Background(), r.method, requestPath(r.pattern), nil)
+	require.NoError(t, err)
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, req)
+
+	return w
+}
+
+func errorCodeOf(t *testing.T, w *httptest.ResponseRecorder) string {
+	t.Helper()
+
+	var resp api.ErrorResponse
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &resp))
+
+	return resp.Code
+}
+
+func Test_Initialize_shouldReturnOK_whenHealthIsCalled(t *testing.T) {
+	t.Parallel()
+
+	// given
+	router := setupRouter(t)
+
+	// when
+	w := serve(t, router, healthRoute)
+
+	// then
+	assert.Equal(t, http.StatusOK, w.Code)
+}
+
+func Test_Initialize_shouldReturnNoContent_whenLogoutIsCalledWithoutCookie(t *testing.T) {
+	t.Parallel()
+
+	// given
+	router := setupRouter(t)
+
+	// when
+	w := serve(t, router, logoutRoute)
+
+	// then
+	assert.Equal(t, http.StatusNoContent, w.Code)
+}
+
+func Test_Initialize_shouldReturnUnauthorizedWithEmptyBody_whenExternalRouteIsCalledWithoutCredentials(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range externalRoutes {
+		t.Run(tt.method+" "+tt.pattern, func(t *testing.T) {
+			t.Parallel()
+
+			// given
+			router := setupRouter(t)
+
+			// when
+			w := serve(t, router, tt)
+
+			// then
+			assert.Equal(t, response{status: http.StatusUnauthorized, body: ""}, response{status: w.Code, body: w.Body.String()})
+		})
+	}
+}
+
+func Test_Initialize_shouldReturnMissingAPIKey_whenInternalRouteIsCalledWithoutAPIKey(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range internalRoutes {
+		t.Run(tt.method+" "+tt.pattern, func(t *testing.T) {
+			t.Parallel()
+
+			// given
+			router := setupRouter(t)
+
+			// when
+			w := serve(t, router, tt)
+
+			// then
+			assert.Equal(t, errorResponse{status: http.StatusUnauthorized, code: "missing_api_key"}, errorResponse{status: w.Code, code: errorCodeOf(t, w)})
+		})
+	}
+}
+
+func Test_Initialize_shouldReturnBadRequest_whenPublicAuthRouteIsCalledWithEmptyBody(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range publicAuthRoutes {
+		t.Run(tt.method+" "+tt.pattern, func(t *testing.T) {
+			t.Parallel()
+
+			// given
+			router := setupRouter(t)
+
+			// when
+			w := serve(t, router, tt.route)
+
+			// then
+			assert.Equal(t, errorResponse{status: http.StatusBadRequest, code: tt.code}, errorResponse{status: w.Code, code: errorCodeOf(t, w)})
+		})
+	}
+}
+
+func Test_Initialize_shouldRegisterOnlyTheTestedRoutes_whenInitialized(t *testing.T) {
+	t.Parallel()
+
+	// given
+	router := setupRouter(t)
+	expected := make([]route, 0, 2+len(externalRoutes)+len(internalRoutes)+len(publicAuthRoutes))
+	expected = append(expected, healthRoute, logoutRoute)
+	expected = append(expected, externalRoutes...)
+	expected = append(expected, internalRoutes...)
+	for _, r := range publicAuthRoutes {
+		expected = append(expected, r.route)
+	}
+
+	// when
+	registered := router.Routes()
+
+	// then
+	actual := make([]route, 0, len(registered))
+	for _, r := range registered {
+		actual = append(actual, route{method: r.Method, pattern: r.Path})
+	}
+	assert.ElementsMatch(t, expected, actual)
+}

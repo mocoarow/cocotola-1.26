@@ -53,42 +53,110 @@ type InitResult struct {
 // It registers all auth-related routes under the given parent router group and returns
 // an InitResult containing shared resources for use by other modules.
 func Initialize(ctx context.Context, parent gin.IRouter, db *gorm.DB, authConfig config.AuthConfig) (*InitResult, error) {
-	jwtManager := gateway.NewJWTManager(
-		[]byte(authConfig.SigningKey),
-		jwt.SigningMethodHS256,
-		time.Duration(authConfig.AccessTokenTTLMin)*time.Minute,
-	)
-	bcryptHasher := gateway.NewBcryptHasher()
+	gw, err := newGateways(ctx, db, authConfig)
+	if err != nil {
+		return nil, fmt.Errorf("new gateways: %w", err)
+	}
+	eventBus := newEventBus(gw)
+	uc := newUsecases(gw, eventBus, authConfig)
+	routes := initRoutes(parent, authConfig, gw, uc)
+
+	return &InitResult{
+		EventBusStart:  eventBus.Start,
+		AuthMiddleware: routes.authMiddleware,
+		V1RouterGroup:  routes.v1,
+		Close:          gw.supabaseVerifier.Close,
+	}, nil
+}
+
+type gateways struct {
+	jwtManager            *gateway.JWTManager
+	bcryptHasher          *gateway.BcryptHasher
+	tokenCache            *gateway.TokenCache
+	rbac                  *gateway.RBACRepository
+	sessionToken          *gateway.SessionTokenRepository
+	sessionTokenWhitelist *gateway.SessionTokenWhitelistRepository
+	refreshToken          *gateway.RefreshTokenRepository
+	refreshTokenWhitelist *gateway.RefreshTokenWhitelistRepository
+	accessToken           *gateway.AccessTokenRepository
+	accessTokenWhitelist  *gateway.AccessTokenWhitelistRepository
+	activeUserList        *gateway.ActiveUserListRepository
+	activeGroupList       *gateway.ActiveGroupListRepository
+	organization          *gateway.OrganizationRepository
+	group                 *gateway.GroupRepository
+	space                 *gateway.SpaceRepository
+	appUser               *gateway.AppUserRepository
+	appUserProvider       *gateway.AppUserProviderRepository
+	userSetting           *gateway.UserSettingRepository
+	health                *gateway.HealthRepository
+	authzChecker          *gateway.CasbinAuthorizationChecker
+	supabaseVerifier      *gateway.SupabaseVerifier
+}
+
+func newGateways(ctx context.Context, db *gorm.DB, authConfig config.AuthConfig) (gateways, error) {
 	rbacRepo, err := gateway.NewRBACRepository(db)
 	if err != nil {
-		return nil, fmt.Errorf("new RBAC repository: %w", err)
+		return gateways{}, fmt.Errorf("new RBAC repository: %w", err)
 	}
-	sessionTokenRepo := gateway.NewSessionTokenRepository(db)
-	sessionTokenWhitelistRepo := gateway.NewSessionTokenWhitelistRepository(db)
-	refreshTokenRepo := gateway.NewRefreshTokenRepository(db)
-	refreshTokenWhitelistRepo := gateway.NewRefreshTokenWhitelistRepository(db)
-	accessTokenRepo := gateway.NewAccessTokenRepository(db)
-	accessTokenWhitelistRepo := gateway.NewAccessTokenWhitelistRepository(db)
-	tokenCache := gateway.NewTokenCache()
+	supabaseVerifier, err := gateway.NewSupabaseVerifier(ctx, authConfig.Supabase.JWKSURL)
+	if err != nil {
+		return gateways{}, fmt.Errorf("new supabase verifier: %w", err)
+	}
 
-	// event bus
+	return gateways{
+		jwtManager: gateway.NewJWTManager(
+			[]byte(authConfig.SigningKey),
+			jwt.SigningMethodHS256,
+			time.Duration(authConfig.AccessTokenTTLMin)*time.Minute,
+		),
+		bcryptHasher:          gateway.NewBcryptHasher(),
+		tokenCache:            gateway.NewTokenCache(),
+		rbac:                  rbacRepo,
+		sessionToken:          gateway.NewSessionTokenRepository(db),
+		sessionTokenWhitelist: gateway.NewSessionTokenWhitelistRepository(db),
+		refreshToken:          gateway.NewRefreshTokenRepository(db),
+		refreshTokenWhitelist: gateway.NewRefreshTokenWhitelistRepository(db),
+		accessToken:           gateway.NewAccessTokenRepository(db),
+		accessTokenWhitelist:  gateway.NewAccessTokenWhitelistRepository(db),
+		activeUserList:        gateway.NewActiveUserListRepository(db),
+		activeGroupList:       gateway.NewActiveGroupListRepository(db),
+		organization:          gateway.NewOrganizationRepository(db),
+		group:                 gateway.NewGroupRepository(db),
+		space:                 gateway.NewSpaceRepository(db),
+		appUser:               gateway.NewAppUserRepository(db),
+		appUserProvider:       gateway.NewAppUserProviderRepository(db),
+		userSetting:           gateway.NewUserSettingRepository(db),
+		health:                gateway.NewHealthRepository(db),
+		authzChecker:          gateway.NewCasbinAuthorizationChecker(rbacRepo),
+		supabaseVerifier:      supabaseVerifier,
+	}, nil
+}
+
+func newEventBus(gw gateways) *gateway.EventBus {
 	eventBusLogger := slog.Default().With(slog.String(liblogging.LoggerNameKey, domain.AppName+"-event-bus"))
 	eventBus := gateway.NewEventBus(eventBusBufferSize, eventBusLogger)
 
-	activeUserListRepo := gateway.NewActiveUserListRepository(db)
-	activeGroupListRepo := gateway.NewActiveGroupListRepository(db)
-	orgRepo := gateway.NewOrganizationRepository(db)
-	groupRepo := gateway.NewGroupRepository(db)
 	eventHandlerLogger := slog.Default().With(slog.String(liblogging.LoggerNameKey, domain.AppName+"-event-handler"))
-	activeUserListHandler := eventusecase.NewActiveUserListHandler(activeUserListRepo, orgRepo, eventHandlerLogger)
+	activeUserListHandler := eventusecase.NewActiveUserListHandler(gw.activeUserList, gw.organization, eventHandlerLogger)
 	eventBus.Subscribe(domain.EventTypeAppUserCreated, activeUserListHandler.Handle)
-	activeGroupListHandler := eventusecase.NewActiveGroupListHandler(activeGroupListRepo, orgRepo, eventHandlerLogger)
+	activeGroupListHandler := eventusecase.NewActiveGroupListHandler(gw.activeGroupList, gw.organization, eventHandlerLogger)
 	eventBus.Subscribe(domain.EventTypeGroupCreated, activeGroupListHandler.Handle)
-	spaceRepo := gateway.NewSpaceRepository(db)
-	privateSpaceHandler := eventusecase.NewPrivateSpaceHandler(spaceRepo, rbacRepo, eventHandlerLogger)
+	privateSpaceHandler := eventusecase.NewPrivateSpaceHandler(gw.space, gw.rbac, eventHandlerLogger)
 	eventBus.Subscribe(domain.EventTypeAppUserCreated, privateSpaceHandler.Handle)
 
-	// usecase layer
+	return eventBus
+}
+
+type usecases struct {
+	auth        *authusecase.Usecase
+	addPolicy   *authzusecase.AddPolicyCommand
+	userSetting *usersettingusecase.UpdateUserSettingCommand
+	group       *groupusecase.Command
+	space       *spaceusecase.Command
+	user        *userusecase.Command
+}
+
+func newUsecases(gw gateways, eventBus *gateway.EventBus, authConfig config.AuthConfig) usecases {
 	usecaseConfig := authusecase.UsecaseConfig{
 		SessionTokenTTLMin: authConfig.SessionTokenTTLMin,
 		SessionMaxTTLMin:   authConfig.SessionMaxTTLMin,
@@ -97,99 +165,88 @@ func Initialize(ctx context.Context, parent gin.IRouter, db *gorm.DB, authConfig
 		TokenWhitelistSize: authConfig.TokenWhitelistSize,
 		ClockFunc:          nil,
 	}
-	supabaseVerifier, err := gateway.NewSupabaseVerifier(ctx, authConfig.Supabase.JWKSURL)
-	if err != nil {
-		return nil, fmt.Errorf("new supabase verifier: %w", err)
-	}
-	appUserRepo := gateway.NewAppUserRepository(db)
-	appUserProviderRepo := gateway.NewAppUserProviderRepository(db)
-	authUsecase := authusecase.NewUsecase(
-		rbacRepo,
-		bcryptHasher,
-		sessionTokenRepo,
-		sessionTokenWhitelistRepo,
-		refreshTokenRepo,
-		refreshTokenWhitelistRepo,
-		accessTokenRepo,
-		accessTokenWhitelistRepo,
-		jwtManager,
-		tokenCache,
-		usecaseConfig,
-		supabaseVerifier,
-		appUserProviderRepo,
-		appUserProviderRepo,
-		appUserRepo,
-		appUserRepo,
-		appUserRepo,
-		orgRepo,
-		eventBus,
-	)
 
+	return usecases{
+		auth: authusecase.NewUsecase(
+			gw.rbac,
+			gw.bcryptHasher,
+			gw.sessionToken,
+			gw.sessionTokenWhitelist,
+			gw.refreshToken,
+			gw.refreshTokenWhitelist,
+			gw.accessToken,
+			gw.accessTokenWhitelist,
+			gw.jwtManager,
+			gw.tokenCache,
+			usecaseConfig,
+			gw.supabaseVerifier,
+			gw.appUserProvider,
+			gw.appUserProvider,
+			gw.appUser,
+			gw.appUser,
+			gw.appUser,
+			gw.organization,
+			eventBus,
+		),
+		addPolicy:   authzusecase.NewAddPolicyCommand(gw.rbac),
+		userSetting: usersettingusecase.NewUpdateUserSettingCommand(gw.userSetting),
+		group:       groupusecase.NewCommand(gw.group, gw.organization, eventBus, gw.authzChecker),
+		space:       spaceusecase.NewCommand(gw.space, gw.space, gw.organization, eventBus, gw.authzChecker),
+		user:        userusecase.NewCommand(gw.appUser, gw.organization, eventBus, gw.appUser, gw.bcryptHasher, gw.authzChecker),
+	}
+}
+
+type routeGroups struct {
+	v1             gin.IRouter
+	external       gin.IRouter
+	internal       gin.IRouter
+	internalAuth   gin.IRouter
+	authMiddleware gin.HandlerFunc
+}
+
+func initRoutes(parent gin.IRouter, authConfig config.AuthConfig, gw gateways, uc usecases) routeGroups {
 	api := parent.Group("api")
 	v1 := api.Group("v1")
+	internal := api.Group("v1/internal", middleware.NewAPIKeyMiddleware(authConfig.APIKey))
+	groups := routeGroups{
+		v1:             v1,
+		external:       v1.Group("auth"),
+		internal:       internal,
+		internalAuth:   internal.Group("auth"),
+		authMiddleware: middleware.NewAuthMiddleware(uc.auth, authConfig.Cookie, authConfig.SessionTokenTTLMin),
+	}
 
-	healthRepo := gateway.NewHealthRepository(db)
-	checkHandler := healthhandler.NewCheckHandler(healthRepo)
-	healthhandler.InitRouter(checkHandler, v1)
+	healthhandler.InitRouter(healthhandler.NewCheckHandler(gw.health), groups.v1)
+	initAuthRoutes(groups, authConfig, gw, uc)
+	initExternalRoutes(groups, gw, uc)
+	initInternalRoutes(groups, gw, uc)
 
-	authMiddleware := middleware.NewAuthMiddleware(authUsecase, authConfig.Cookie, authConfig.SessionTokenTTLMin)
-	authenticateHandler := authhandler.NewPasswordAuthenticateHandler(authUsecase, authConfig.Cookie, authConfig.SessionTokenTTLMin)
-	guestAuthenticateHandler := authhandler.NewGuestAuthenticateHandler(authUsecase)
-	refreshHandler := authhandler.NewRefreshHandler(authUsecase)
-	revokeHandler := authhandler.NewRevokeHandler(authUsecase, authConfig.Cookie)
-	userSettingRepo := gateway.NewUserSettingRepository(db)
-	getMeHandler := authhandler.NewGetMeHandler(userSettingRepo)
-	authhandler.InitAuthRouter(authenticateHandler, guestAuthenticateHandler, refreshHandler, revokeHandler, getMeHandler, v1, authMiddleware)
+	return groups
+}
 
-	// internal (service-to-service) routes protected by API key
-	apiKeyMiddleware := middleware.NewAPIKeyMiddleware(authConfig.APIKey)
-	internalV1 := api.Group("v1/internal", apiKeyMiddleware)
-	supabaseExchangeHandler := authhandler.NewSupabaseExchangeHandler(authUsecase)
-	authhandler.InitInternalAuthRouter(supabaseExchangeHandler, internalV1)
+func initAuthRoutes(g routeGroups, authConfig config.AuthConfig, gw gateways, uc usecases) {
+	authhandler.InitAuthRouter(
+		authhandler.NewPasswordAuthenticateHandler(uc.auth, authConfig.Cookie, authConfig.SessionTokenTTLMin),
+		authhandler.NewGuestAuthenticateHandler(uc.auth),
+		authhandler.NewRefreshHandler(uc.auth),
+		authhandler.NewRevokeHandler(uc.auth, authConfig.Cookie),
+		authhandler.NewGetMeHandler(gw.userSetting),
+		g.v1, g.authMiddleware)
+}
 
-	authzChecker := gateway.NewCasbinAuthorizationChecker(rbacRepo)
-	findOrgHandler := orghandler.NewFindOrganizationHandler(orgRepo)
-	authzCheckHandler := authzhandler.NewCheckHandler(authzChecker)
-	findUserSettingHandler := usersettinghandler.NewFindUserSettingHandler(userSettingRepo)
+func initExternalRoutes(g routeGroups, gw gateways, uc usecases) {
+	usersettinghandler.WireExternalUserSettingHandlers(g.external, g.authMiddleware, uc.userSetting)
+	grouphandler.InitGroupRouter(grouphandler.NewCreateGroupHandler(uc.group), g.external, g.authMiddleware)
+	spacehandler.InitSpaceRouter(spacehandler.NewCreateSpaceHandler(uc.space), spacehandler.NewListSpacesHandler(uc.space), g.external, g.authMiddleware)
+	userhandler.InitUserRouter(userhandler.NewCreateUserHandler(uc.user), g.external, g.authMiddleware)
+	orghandler.InitOrganizationRouter(orghandler.NewFindOrganizationHandler(gw.organization), g.external, g.authMiddleware)
+	authzhandler.InitAuthzRouter(authzhandler.NewCheckHandler(gw.authzChecker), g.external, g.authMiddleware)
+}
 
-	// internal auth routes (organization, authz, user-setting)
-	internalAuthV1 := internalV1.Group("auth")
-	orghandler.InitOrganizationRouter(findOrgHandler, internalAuthV1)
-	addPolicyHandler := authzhandler.NewAddPolicyHandler(authzusecase.NewAddPolicyCommand(rbacRepo))
-	authzhandler.InitInternalAuthzRouter(authzCheckHandler, addPolicyHandler, internalAuthV1)
-	usersettinghandler.InitUserSettingRouter(findUserSettingHandler, internalAuthV1)
-
-	authV1 := v1.Group("auth")
-
-	usersettinghandler.WireExternalUserSettingHandlers(authV1, authMiddleware, usersettingusecase.NewUpdateUserSettingCommand(userSettingRepo))
-
-	groupCommand := groupusecase.NewCommand(groupRepo, orgRepo, eventBus, authzChecker)
-	createGroupHandler := grouphandler.NewCreateGroupHandler(groupCommand)
-	grouphandler.InitGroupRouter(createGroupHandler, authV1, authMiddleware)
-
-	spaceCommand := spaceusecase.NewCommand(spaceRepo, spaceRepo, orgRepo, eventBus, authzChecker)
-	createSpaceHandler := spacehandler.NewCreateSpaceHandler(spaceCommand)
-	listSpacesHandler := spacehandler.NewListSpacesHandler(spaceCommand)
-	spacehandler.InitSpaceRouter(createSpaceHandler, listSpacesHandler, authV1, authMiddleware)
-
-	// internal space router (service-to-service)
-	findSpaceHandler := spacehandler.NewFindSpaceHandler(spaceCommand)
-	spacehandler.InitInternalSpaceRouter(findSpaceHandler, internalAuthV1)
-
-	userCommand := userusecase.NewCommand(appUserRepo, orgRepo, eventBus, appUserRepo, bcryptHasher, authzChecker)
-	createUserHandler := userhandler.NewCreateUserHandler(userCommand)
-	userhandler.InitUserRouter(createUserHandler, authV1, authMiddleware)
-
-	// organization lookup + controller (external)
-	orghandler.InitOrganizationRouter(findOrgHandler, authV1, authMiddleware)
-
-	// authz check + controller (external)
-	authzhandler.InitAuthzRouter(authzCheckHandler, authV1, authMiddleware)
-
-	return &InitResult{
-		EventBusStart:  eventBus.Start,
-		AuthMiddleware: authMiddleware,
-		V1RouterGroup:  v1,
-		Close:          supabaseVerifier.Close,
-	}, nil
+func initInternalRoutes(g routeGroups, gw gateways, uc usecases) {
+	authhandler.InitInternalAuthRouter(authhandler.NewSupabaseExchangeHandler(uc.auth), g.internal)
+	orghandler.InitOrganizationRouter(orghandler.NewFindOrganizationHandler(gw.organization), g.internalAuth)
+	authzhandler.InitInternalAuthzRouter(authzhandler.NewCheckHandler(gw.authzChecker), authzhandler.NewAddPolicyHandler(uc.addPolicy), g.internalAuth)
+	usersettinghandler.InitUserSettingRouter(usersettinghandler.NewFindUserSettingHandler(gw.userSetting), g.internalAuth)
+	spacehandler.InitInternalSpaceRouter(spacehandler.NewFindSpaceHandler(uc.space), g.internalAuth)
 }

@@ -220,14 +220,12 @@ jobs:
           fi
           docker compose -f compose.local.postgres-firestore-jaeger.yml down -v --remove-orphans || true
 
-  # The Playwright job above runs the cocotola-app monolith (initialize.go wiring).
+  # The Playwright job above runs the cocotola-app monolith.
   # Production deploys cocotola-auth and cocotola-question as SEPARATE Cloud Run
-  # services (each main.go), so route registration that differs between main.go
-  # and initialize.go is invisible to the monolith E2E. This job boots the two
-  # standalone binaries and runs cocotola-init against them, exercising the real
-  # cocotola-question -> cocotola-auth internal service-to-service calls
-  # (authz check, space lookup, and authz POLICY grant). A missing internal route
-  # makes cocotola-init fail here, before release.
+  # services. This job boots the two standalone binaries and runs cocotola-init
+  # against them, exercising the real cocotola-question -> cocotola-auth internal
+  # service-to-service calls (authz check, space lookup, and authz POLICY grant).
+  # A missing internal route makes cocotola-init fail here, before release.
   e2e_separated_services:
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -387,8 +385,7 @@ jobs:
           exit 1
 
       # Direct probe: a missing route returns gin's 404 "page not found". Any other
-      # status (401/400/204) proves the route is registered. This is the cheap,
-      # explicit guard for the exact regression this job exists to catch.
+      # status (401/400/204) proves the route is registered.
       - name: Assert internal authz policy route is registered on cocotola-auth
         run: |
           code=$(curl -s -o /dev/null -w '%{http_code}' \
