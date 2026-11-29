@@ -131,6 +131,7 @@ func setupRouter(t *testing.T) *gin.Engine {
 		SigningKey:            "test-signing-key-that-is-long-enough",
 		AccessTokenTTLMin:     1,
 		RefreshTokenTTLMin:    1,
+		RefreshTokenMaxTTLMin: 1,
 		SessionTokenTTLMin:    1,
 		SessionMaxTTLMin:      1,
 		TokenWhitelistSize:    1,

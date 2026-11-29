@@ -41,6 +41,34 @@ func Test_NewRefreshToken_shouldReturnToken_whenAllFieldsAreValid(t *testing.T) 
 	assert.Nil(t, tk.RevokedAt())
 }
 
+func Test_NewRefreshToken_shouldReturnUnsavedVersion_whenAllFieldsAreValid(t *testing.T) {
+	t.Parallel()
+
+	// given
+	id, userID, loginID, org, hash, created, expires := validRefreshTokenArgs()
+
+	// when
+	tk, err := token.NewRefreshToken(id, userID, loginID, org, hash, created, expires)
+
+	// then
+	require.NoError(t, err)
+	assert.Zero(t, tk.Version())
+}
+
+func Test_RefreshToken_SetVersion_shouldReturnSetVersion_whenReconstructed(t *testing.T) {
+	t.Parallel()
+
+	// given
+	now := time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC)
+	tk := token.ReconstructRefreshToken("rt-1", fixtureAppUserID, "user@example.com", "org1", validRefreshTokenHash(), now, now.Add(30*24*time.Hour), nil)
+
+	// when
+	tk.SetVersion(3)
+
+	// then
+	assert.Equal(t, 3, tk.Version())
+}
+
 func Test_NewRefreshToken_shouldReturnError_whenIDIsEmpty(t *testing.T) {
 	t.Parallel()
 
@@ -154,4 +182,68 @@ func Test_RefreshToken_IsValid_shouldReturnFalse_whenExpired(t *testing.T) {
 
 	// then
 	assert.False(t, result)
+}
+
+func Test_RefreshToken_IsAbsoluteExpired_shouldReturnTrue_whenExceedsMaxTTL(t *testing.T) {
+	t.Parallel()
+
+	// given
+	id, userID, loginID, org, hash, created, expires := validRefreshTokenArgs()
+	tk, _ := token.NewRefreshToken(id, userID, loginID, org, hash, created, expires)
+	maxTTL := 365 * 24 * time.Hour
+
+	// when
+	result := tk.IsAbsoluteExpired(created.Add(maxTTL+time.Second), maxTTL)
+
+	// then
+	assert.True(t, result)
+}
+
+func Test_RefreshToken_IsAbsoluteExpired_shouldReturnFalse_whenWithinMaxTTL(t *testing.T) {
+	t.Parallel()
+
+	// given
+	id, userID, loginID, org, hash, created, expires := validRefreshTokenArgs()
+	tk, _ := token.NewRefreshToken(id, userID, loginID, org, hash, created, expires)
+	maxTTL := 365 * 24 * time.Hour
+
+	// when
+	result := tk.IsAbsoluteExpired(created.Add(maxTTL), maxTTL)
+
+	// then
+	assert.False(t, result)
+}
+
+func Test_RefreshToken_ExtendExpiry_shouldUpdateExpiresAt_whenWithinAbsoluteMax(t *testing.T) {
+	t.Parallel()
+
+	// given
+	id, userID, loginID, org, hash, created, expires := validRefreshTokenArgs()
+	tk, _ := token.NewRefreshToken(id, userID, loginID, org, hash, created, expires)
+	slidingTTL := 7 * 24 * time.Hour
+	maxTTL := 365 * 24 * time.Hour
+	now := created.Add(20 * 24 * time.Hour)
+
+	// when
+	tk.ExtendExpiry(now, slidingTTL, maxTTL)
+
+	// then
+	assert.Equal(t, now.Add(slidingTTL), tk.ExpiresAt())
+}
+
+func Test_RefreshToken_ExtendExpiry_shouldCapAtAbsoluteMax_whenSlidingExceedsMax(t *testing.T) {
+	t.Parallel()
+
+	// given
+	id, userID, loginID, org, hash, created, expires := validRefreshTokenArgs()
+	tk, _ := token.NewRefreshToken(id, userID, loginID, org, hash, created, expires)
+	slidingTTL := 30 * 24 * time.Hour
+	maxTTL := 365 * 24 * time.Hour
+	now := created.Add(maxTTL - 24*time.Hour)
+
+	// when
+	tk.ExtendExpiry(now, slidingTTL, maxTTL)
+
+	// then
+	assert.Equal(t, created.Add(maxTTL), tk.ExpiresAt())
 }

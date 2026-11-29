@@ -25,6 +25,7 @@ type AuthConfig struct {
 	SigningKey            string                  `yaml:"signingKey" validate:"required,min=32"`
 	AccessTokenTTLMin     int                     `yaml:"accessTokenTtlMin" validate:"gte=1"`
 	RefreshTokenTTLMin    int                     `yaml:"refreshTokenTtlMin" validate:"gte=1"`
+	RefreshTokenMaxTTLMin int                     `yaml:"refreshTokenMaxTtlMin" validate:"gte=1"`
 	SessionTokenTTLMin    int                     `yaml:"sessionTokenTtlMin" validate:"gte=1"`
 	SessionMaxTTLMin      int                     `yaml:"sessionMaxTtlMin" validate:"gte=1"`
 	TokenWhitelistSize    int                     `yaml:"tokenWhitelistSize" validate:"gte=1"`

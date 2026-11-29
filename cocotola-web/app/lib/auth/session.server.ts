@@ -28,7 +28,7 @@ const sessionStorage = createCookieSessionStorage<SessionData>({
     sameSite: "lax",
     secrets: [getSessionSecret()],
     secure: process.env.NODE_ENV === "production",
-    maxAge: 60 * 60 * 24 * 7, // 7 days
+    maxAge: 60 * 60 * 24 * 30, // mirrors cocotola-auth AUTH_REFRESH_TOKEN_TTL_MIN (43200)
   },
 });
 

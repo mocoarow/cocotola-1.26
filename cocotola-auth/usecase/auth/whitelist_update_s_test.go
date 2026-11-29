@@ -175,5 +175,5 @@ func Test_CreateSessionTokenCommand_CreateSessionToken_shouldSaveWhitelistContai
 	// then
 	require.NoError(t, err)
 	require.NotNil(t, savedToken)
-	assert.Equal(t, []domaintoken.WhitelistEntry{{ID: savedToken.ID(), CreatedAt: whitelistUpdateFixtureNow}}, saved.Entries())
+	assert.Equal(t, []domaintoken.WhitelistEntry{{ID: savedToken.ID(), TouchedAt: whitelistUpdateFixtureNow}}, saved.Entries())
 }

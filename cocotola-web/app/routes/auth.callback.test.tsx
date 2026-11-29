@@ -7,6 +7,7 @@ vi.mock("~/lib/supabase/server", () => ({
 vi.mock("~/lib/api/auth.server", () => ({
   exchangeSupabaseToken: vi.fn(),
   refreshAccessToken: vi.fn(),
+  revokeRefreshToken: vi.fn(),
 }));
 
 vi.mock("~/lib/api/client.server", () => ({

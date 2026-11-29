@@ -90,12 +90,12 @@ func (c *CreateTokenPairCommand) CreateTokenPair(ctx context.Context, input *aut
 	c.cache.SetAccessToken(accessID, accessToken)
 
 	// TX3: Update refresh token whitelist
-	if err := c.addToWhitelist(ctx, c.refreshWhitelistRepo, input.UserID, domaintoken.WhitelistEntry{ID: refreshID, CreatedAt: now}); err != nil {
+	if err := c.addToWhitelist(ctx, c.refreshWhitelistRepo, input.UserID, domaintoken.WhitelistEntry{ID: refreshID, TouchedAt: now}); err != nil {
 		return nil, fmt.Errorf("update refresh token whitelist: %w", err)
 	}
 
 	// TX4: Update access token whitelist
-	if err := c.addToWhitelist(ctx, c.accessWhitelistRepo, input.UserID, domaintoken.WhitelistEntry{ID: accessID, CreatedAt: now}); err != nil {
+	if err := c.addToWhitelist(ctx, c.accessWhitelistRepo, input.UserID, domaintoken.WhitelistEntry{ID: accessID, TouchedAt: now}); err != nil {
 		return nil, fmt.Errorf("update access token whitelist: %w", err)
 	}
 

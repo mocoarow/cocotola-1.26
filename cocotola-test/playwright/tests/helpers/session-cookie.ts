@@ -33,7 +33,7 @@ const storage = createCookieSessionStorage<SessionData>({
     // ever run against an HTTPS staging environment, mirror cocotola-web's rule
     // (`secure: process.env.NODE_ENV === "production"`).
     secure: false,
-    maxAge: 60 * 60 * 24 * 7,
+    maxAge: 60 * 60 * 24 * 30,
   },
 });
 

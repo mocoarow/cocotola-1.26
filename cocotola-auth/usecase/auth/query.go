@@ -64,12 +64,13 @@ type TokenCache interface {
 
 // UsecaseConfig holds TTL and whitelist configuration.
 type UsecaseConfig struct {
-	SessionTokenTTLMin int
-	SessionMaxTTLMin   int
-	AccessTokenTTLMin  int
-	RefreshTokenTTLMin int
-	TokenWhitelistSize int
-	ClockFunc          func() time.Time
+	SessionTokenTTLMin    int
+	SessionMaxTTLMin      int
+	AccessTokenTTLMin     int
+	RefreshTokenTTLMin    int
+	RefreshTokenMaxTTLMin int
+	TokenWhitelistSize    int
+	ClockFunc             func() time.Time
 }
 
 // Now returns the current time using ClockFunc if set, otherwise time.Now.

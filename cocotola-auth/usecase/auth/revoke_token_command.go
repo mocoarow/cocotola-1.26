@@ -3,10 +3,12 @@ package auth
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/mocoarow/cocotola-1.26/cocotola-auth/domain"
 	domaintoken "github.com/mocoarow/cocotola-1.26/cocotola-auth/domain/token"
 	authservice "github.com/mocoarow/cocotola-1.26/cocotola-auth/service/auth"
+	"github.com/mocoarow/cocotola-1.26/cocotola-lib/usecase/occ"
 )
 
 type revokeTokenCache interface {
@@ -54,13 +56,7 @@ func (c *RevokeTokenCommand) RevokeToken(ctx context.Context, input *authservice
 		return c.revokeAccessToken(ctx, jti)
 	}
 
-	hash := string(domaintoken.HashToken(input.Token))
-	refreshToken, err := c.refreshRepo.FindByTokenHash(ctx, hash)
-	if err != nil {
-		return fmt.Errorf("find refresh token: %w", err)
-	}
-
-	return c.revokeRefreshToken(ctx, refreshToken)
+	return c.revokeRefreshToken(ctx, string(domaintoken.HashToken(input.Token)))
 }
 
 func (c *RevokeTokenCommand) revokeAccessToken(ctx context.Context, jti string) error {
@@ -84,17 +80,12 @@ func (c *RevokeTokenCommand) revokeAccessToken(ctx context.Context, jti string) 
 	return nil
 }
 
-func (c *RevokeTokenCommand) revokeRefreshToken(ctx context.Context, refreshToken *domaintoken.RefreshToken) error {
-	accessTokens, err := c.accessRepo.FindByRefreshTokenID(ctx, refreshToken.ID())
-	if err != nil {
-		return fmt.Errorf("find access tokens by refresh token id: %w", err)
-	}
-
+func (c *RevokeTokenCommand) revokeRefreshToken(ctx context.Context, hash string) error {
 	// TX3: Revoke refresh token
 	now := c.config.Now()
-	refreshToken.Revoke(now)
-	if err := c.refreshRepo.Save(ctx, refreshToken); err != nil {
-		return fmt.Errorf("save refresh token: %w", err)
+	refreshToken, accessTokens, err := c.saveRevokedRefreshToken(ctx, hash, now)
+	if err != nil {
+		return err
 	}
 
 	// TX4: Revoke each access token individually
@@ -124,6 +115,30 @@ func (c *RevokeTokenCommand) revokeRefreshToken(ctx context.Context, refreshToke
 	}
 
 	return nil
+}
+
+func (c *RevokeTokenCommand) saveRevokedRefreshToken(ctx context.Context, hash string, now time.Time) (*domaintoken.RefreshToken, []domaintoken.AccessToken, error) {
+	var refreshToken *domaintoken.RefreshToken
+	var accessTokens []domaintoken.AccessToken
+	if err := occ.Retry(func() error {
+		found, err := c.refreshRepo.FindByTokenHash(ctx, hash)
+		if err != nil {
+			return fmt.Errorf("find refresh token: %w", err)
+		}
+		linked, err := c.accessRepo.FindByRefreshTokenID(ctx, found.ID())
+		if err != nil {
+			return fmt.Errorf("find access tokens by refresh token id: %w", err)
+		}
+		found.Revoke(now)
+		if err := c.refreshRepo.Save(ctx, found); err != nil {
+			return fmt.Errorf("save refresh token: %w", err)
+		}
+		refreshToken, accessTokens = found, linked
+		return nil
+	}); err != nil {
+		return nil, nil, fmt.Errorf("revoke refresh token: %w", err)
+	}
+	return refreshToken, accessTokens, nil
 }
 
 func (c *RevokeTokenCommand) removeFromWhitelist(ctx context.Context, repo WhitelistRepository, userID domain.AppUserID, ids []string) error {

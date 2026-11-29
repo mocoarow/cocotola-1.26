@@ -54,7 +54,7 @@ func saveAccessTokenID(ctx context.Context, t *testing.T, db *gorm.DB, userID do
 }
 
 func whitelistEntryAt(id string, minutes int) domaintoken.WhitelistEntry {
-	return domaintoken.WhitelistEntry{ID: id, CreatedAt: whitelistBaseTime.Add(time.Duration(minutes) * time.Minute)}
+	return domaintoken.WhitelistEntry{ID: id, TouchedAt: whitelistBaseTime.Add(time.Duration(minutes) * time.Minute)}
 }
 
 func whitelistEntryIDs(whitelist *domaintoken.Whitelist) []string {
@@ -127,6 +127,27 @@ func Test_TokenWhitelistRepositories_Save_shouldPersistEntries_whenFoundAgain(t 
 			assert.Equal(t, []string{id}, whitelistEntryIDs(findWhitelist(ctx, t, repo, userID)))
 		})
 	}
+}
+
+func Test_RefreshTokenWhitelistRepository_Save_shouldPersistTouchedAt_whenEntryIsTouched(t *testing.T) {
+	t.Parallel()
+	// given
+	ctx := context.Background()
+	tx := testDB.Begin()
+	defer tx.Rollback()
+	userID := setupOpaqueTokenUser(ctx, t, tx, "whitelist-touch")
+	repo := gateway.NewRefreshTokenWhitelistRepository(tx)
+	id := saveRefreshTokenID(ctx, t, tx, userID)
+	saveWhitelistWith(ctx, t, repo, userID, id)
+	whitelist := findWhitelist(ctx, t, repo, userID)
+	touchedAt := whitelistBaseTime.Add(time.Hour)
+	require.NoError(t, whitelist.Touch(id, touchedAt))
+
+	// when
+	require.NoError(t, repo.Save(ctx, whitelist))
+
+	// then
+	assert.WithinDuration(t, touchedAt, findWhitelist(ctx, t, repo, userID).Entries()[0].TouchedAt, 0)
 }
 
 func Test_SessionTokenWhitelistRepository_FindByUserID_shouldReturnVersionZero_whenNeverSaved(t *testing.T) {

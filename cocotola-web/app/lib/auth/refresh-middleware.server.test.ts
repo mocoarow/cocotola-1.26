@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 vi.mock("~/lib/api/auth.server", () => ({
   exchangeSupabaseToken: vi.fn(),
   refreshAccessToken: vi.fn(),
+  revokeRefreshToken: vi.fn(),
 }));
 
 vi.mock("./access-token.server", () => ({

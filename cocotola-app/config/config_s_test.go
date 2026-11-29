@@ -61,6 +61,32 @@ func Test_LoadConfig_shouldUseDefaultMeCacheTTL_whenEnvIsNotSet(t *testing.T) {
 	assert.Equal(t, 90, cfg.App.AuthClient.MeCacheTTLSec)
 }
 
+func Test_LoadConfig_shouldUseDefaultRefreshTokenMaxTTL_whenEnvIsNotSet(t *testing.T) {
+	// given
+	setRequiredConfigEnv(t)
+	t.Setenv("APP_AUTH_REFRESH_TOKEN_MAX_TTL_MIN", "")
+
+	// when
+	cfg, err := config.LoadConfig()
+
+	// then
+	require.NoError(t, err)
+	assert.Equal(t, 365*24*60, cfg.App.Auth.RefreshTokenMaxTTLMin)
+}
+
+func Test_LoadConfig_shouldUseRefreshTokenMaxTTLFromEnv_whenEnvIsSet(t *testing.T) {
+	// given
+	setRequiredConfigEnv(t)
+	t.Setenv("APP_AUTH_REFRESH_TOKEN_MAX_TTL_MIN", "1000")
+
+	// when
+	cfg, err := config.LoadConfig()
+
+	// then
+	require.NoError(t, err)
+	assert.Equal(t, 1000, cfg.App.Auth.RefreshTokenMaxTTLMin)
+}
+
 func Test_LoadConfig_shouldDisableMeCache_whenEnvIsZero(t *testing.T) {
 	// given
 	setRequiredConfigEnv(t)
