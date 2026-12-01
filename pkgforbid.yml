@@ -65,6 +65,53 @@ forbidden:
     - github.com/mocoarow/cocotola-1.26/cocotola-question/domain/reference
     - github.com/mocoarow/cocotola-1.26/cocotola-question/domain/study
     - github.com/mocoarow/cocotola-1.26/cocotola-question/domain/workbook
+  auth-gateway: &auth-gateway
+    - github.com/gin-gonic/gin
+    - github.com/mocoarow/cocotola-1.26/cocotola-lib/controller
+    - github.com/mocoarow/cocotola-1.26/cocotola-lib/controller/handler
+    - github.com/mocoarow/cocotola-1.26/cocotola-lib/controller/middleware
+    - github.com/mocoarow/cocotola-1.26/cocotola-auth/initialize
+    - github.com/mocoarow/cocotola-1.26/cocotola-auth/usecase
+    - github.com/mocoarow/cocotola-1.26/cocotola-auth/usecase/auth
+    - github.com/mocoarow/cocotola-1.26/cocotola-auth/usecase/authz
+    - github.com/mocoarow/cocotola-1.26/cocotola-auth/usecase/event
+    - github.com/mocoarow/cocotola-1.26/cocotola-auth/usecase/group
+    - github.com/mocoarow/cocotola-1.26/cocotola-auth/usecase/space
+    - github.com/mocoarow/cocotola-1.26/cocotola-auth/usecase/user
+    - github.com/mocoarow/cocotola-1.26/cocotola-auth/usecase/usersetting
+    - github.com/mocoarow/cocotola-1.26/cocotola-auth/controller
+    - github.com/mocoarow/cocotola-1.26/cocotola-auth/controller/handler
+    - github.com/mocoarow/cocotola-1.26/cocotola-auth/controller/handler/auth
+    - github.com/mocoarow/cocotola-1.26/cocotola-auth/controller/handler/authz
+    - github.com/mocoarow/cocotola-1.26/cocotola-auth/controller/handler/group
+    - github.com/mocoarow/cocotola-1.26/cocotola-auth/controller/handler/health
+    - github.com/mocoarow/cocotola-1.26/cocotola-auth/controller/handler/organization
+    - github.com/mocoarow/cocotola-1.26/cocotola-auth/controller/handler/space
+    - github.com/mocoarow/cocotola-1.26/cocotola-auth/controller/handler/user
+    - github.com/mocoarow/cocotola-1.26/cocotola-auth/controller/handler/usersetting
+    - github.com/mocoarow/cocotola-1.26/cocotola-auth/controller/middleware
+  auth-controller: &auth-controller
+    - database/sql
+    - gorm.io/gorm
+    - gorm.io/gorm/clause
+    - gorm.io/driver/postgres
+    - gorm.io/driver/mysql
+    - cloud.google.com/go/firestore
+    - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway
+    - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/gormsave
+    - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/firestoresave
+    - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/postgrestest
+    - github.com/mocoarow/cocotola-1.26/cocotola-auth/config
+    - github.com/mocoarow/cocotola-1.26/cocotola-auth/gateway
+    - github.com/mocoarow/cocotola-1.26/cocotola-auth/initialize
+    - github.com/mocoarow/cocotola-1.26/cocotola-auth/usecase
+    - github.com/mocoarow/cocotola-1.26/cocotola-auth/usecase/auth
+    - github.com/mocoarow/cocotola-1.26/cocotola-auth/usecase/authz
+    - github.com/mocoarow/cocotola-1.26/cocotola-auth/usecase/event
+    - github.com/mocoarow/cocotola-1.26/cocotola-auth/usecase/group
+    - github.com/mocoarow/cocotola-1.26/cocotola-auth/usecase/space
+    - github.com/mocoarow/cocotola-1.26/cocotola-auth/usecase/user
+    - github.com/mocoarow/cocotola-1.26/cocotola-auth/usecase/usersetting
   question-domain: &question-domain
     - net/http
     - net/url
@@ -234,6 +281,13 @@ forbidden:
     - github.com/mocoarow/cocotola-1.26/cocotola-question/usecase/sharing
     - github.com/mocoarow/cocotola-1.26/cocotola-question/usecase/study
     - github.com/mocoarow/cocotola-1.26/cocotola-question/usecase/workbook
+  init-gateway: &init-gateway
+    - github.com/gin-gonic/gin
+    - github.com/mocoarow/cocotola-1.26/cocotola-lib/controller
+    - github.com/mocoarow/cocotola-1.26/cocotola-lib/controller/handler
+    - github.com/mocoarow/cocotola-1.26/cocotola-lib/controller/middleware
+    - github.com/mocoarow/cocotola-1.26/cocotola-init/importer
+    - github.com/mocoarow/cocotola-1.26/cocotola-init/initialize
   audio-domain: &audio-domain
     - net/http
     - net/url
@@ -279,6 +333,12 @@ forbidden:
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/controller/handler
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/controller/middleware
     - github.com/mocoarow/cocotola-1.26/cocotola-audio-generator/gateway
+  audio-gateway: &audio-gateway
+    - github.com/gin-gonic/gin
+    - github.com/mocoarow/cocotola-1.26/cocotola-lib/controller
+    - github.com/mocoarow/cocotola-1.26/cocotola-lib/controller/handler
+    - github.com/mocoarow/cocotola-1.26/cocotola-lib/controller/middleware
+    - github.com/mocoarow/cocotola-1.26/cocotola-audio-generator/usecase
   lib-domain: &lib-domain
     - net/http
     - net/url
@@ -320,6 +380,22 @@ forbidden:
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/controller
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/controller/handler
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/controller/middleware
+  lib-gateway: &lib-gateway
+    - github.com/gin-gonic/gin
+    - github.com/mocoarow/cocotola-1.26/cocotola-lib/controller
+    - github.com/mocoarow/cocotola-1.26/cocotola-lib/controller/handler
+    - github.com/mocoarow/cocotola-1.26/cocotola-lib/controller/middleware
+  lib-controller: &lib-controller
+    - database/sql
+    - gorm.io/gorm
+    - gorm.io/gorm/clause
+    - gorm.io/driver/postgres
+    - gorm.io/driver/mysql
+    - cloud.google.com/go/firestore
+    - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway
+    - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/gormsave
+    - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/firestoresave
+    - github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/postgrestest
 
 packageConfigs:
   "github.com/mocoarow/cocotola-1.26/cocotola-auth/domain": {forbiddenPackages: *auth-domain}
@@ -342,6 +418,18 @@ packageConfigs:
   "github.com/mocoarow/cocotola-1.26/cocotola-auth/usecase/space": {forbiddenPackages: *auth-usecase}
   "github.com/mocoarow/cocotola-1.26/cocotola-auth/usecase/user": {forbiddenPackages: *auth-usecase}
   "github.com/mocoarow/cocotola-1.26/cocotola-auth/usecase/usersetting": {forbiddenPackages: *auth-usecase}
+  "github.com/mocoarow/cocotola-1.26/cocotola-auth/gateway": {forbiddenPackages: *auth-gateway}
+  "github.com/mocoarow/cocotola-1.26/cocotola-auth/controller": {forbiddenPackages: *auth-controller}
+  "github.com/mocoarow/cocotola-1.26/cocotola-auth/controller/handler": {forbiddenPackages: *auth-controller}
+  "github.com/mocoarow/cocotola-1.26/cocotola-auth/controller/handler/auth": {forbiddenPackages: *auth-controller}
+  "github.com/mocoarow/cocotola-1.26/cocotola-auth/controller/handler/authz": {forbiddenPackages: *auth-controller}
+  "github.com/mocoarow/cocotola-1.26/cocotola-auth/controller/handler/group": {forbiddenPackages: *auth-controller}
+  "github.com/mocoarow/cocotola-1.26/cocotola-auth/controller/handler/health": {forbiddenPackages: *auth-controller}
+  "github.com/mocoarow/cocotola-1.26/cocotola-auth/controller/handler/organization": {forbiddenPackages: *auth-controller}
+  "github.com/mocoarow/cocotola-1.26/cocotola-auth/controller/handler/space": {forbiddenPackages: *auth-controller}
+  "github.com/mocoarow/cocotola-1.26/cocotola-auth/controller/handler/user": {forbiddenPackages: *auth-controller}
+  "github.com/mocoarow/cocotola-1.26/cocotola-auth/controller/handler/usersetting": {forbiddenPackages: *auth-controller}
+  "github.com/mocoarow/cocotola-1.26/cocotola-auth/controller/middleware": {forbiddenPackages: *auth-controller}
   "github.com/mocoarow/cocotola-1.26/cocotola-question/domain": {forbiddenPackages: *question-domain}
   "github.com/mocoarow/cocotola-1.26/cocotola-question/domain/question": {forbiddenPackages: *question-domain}
   "github.com/mocoarow/cocotola-1.26/cocotola-question/domain/reference": {forbiddenPackages: *question-domain}
@@ -368,12 +456,28 @@ packageConfigs:
   "github.com/mocoarow/cocotola-1.26/cocotola-question/controller/middleware": {forbiddenPackages: *question-controller}
   "github.com/mocoarow/cocotola-1.26/cocotola-init/importer": {forbiddenPackages: *init-core}
   "github.com/mocoarow/cocotola-1.26/cocotola-init/seed": {forbiddenPackages: *init-core}
+  "github.com/mocoarow/cocotola-1.26/cocotola-init/gateway": {forbiddenPackages: *init-gateway}
   "github.com/mocoarow/cocotola-1.26/cocotola-audio-generator/domain": {forbiddenPackages: *audio-domain}
   "github.com/mocoarow/cocotola-1.26/cocotola-audio-generator/usecase": {forbiddenPackages: *audio-usecase}
+  "github.com/mocoarow/cocotola-1.26/cocotola-audio-generator/gateway": {forbiddenPackages: *audio-gateway}
   "github.com/mocoarow/cocotola-1.26/cocotola-lib/domain": {forbiddenPackages: *lib-domain}
   "github.com/mocoarow/cocotola-1.26/cocotola-lib/domain/audio": {forbiddenPackages: *lib-domain}
   "github.com/mocoarow/cocotola-1.26/cocotola-lib/domain/idset": {forbiddenPackages: *lib-domain}
   "github.com/mocoarow/cocotola-1.26/cocotola-lib/domain/versioned": {forbiddenPackages: *lib-domain}
   "github.com/mocoarow/cocotola-1.26/cocotola-lib/usecase/occ": {forbiddenPackages: *lib-usecase}
+  "github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway": {forbiddenPackages: *lib-gateway}
+  "github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/firestoresave": {forbiddenPackages: *lib-gateway}
+  "github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/gormsave": {forbiddenPackages: *lib-gateway}
+  "github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/postgrestest": {forbiddenPackages: *lib-gateway}
+  "github.com/mocoarow/cocotola-1.26/cocotola-lib/controller": {forbiddenPackages: *lib-controller}
+  "github.com/mocoarow/cocotola-1.26/cocotola-lib/controller/handler": {forbiddenPackages: *lib-controller}
+  "github.com/mocoarow/cocotola-1.26/cocotola-lib/controller/middleware": {forbiddenPackages: *lib-controller}
+
+requiredPackages:
+  - "github.com/mocoarow/cocotola-1.26/*/domain"
+  - "github.com/mocoarow/cocotola-1.26/*/service"
+  - "github.com/mocoarow/cocotola-1.26/*/usecase"
+  - "github.com/mocoarow/cocotola-1.26/*/gateway"
+  - "github.com/mocoarow/cocotola-1.26/*/controller"
 
 debug: false
