@@ -19,7 +19,7 @@ vars:
     - cocotola-init
     - cocotola-question
     - cocotola-audio-generator
-  PKGFORBID: github.com/mocoarow/pkgforbid/cmd/pkgforbid@v0.0.0-20250827153920-225ba0cfa5ed
+  PKGFORBID: github.com/mocoarow/pkgforbid/cmd/pkgforbid@v0.0.0-20261201152012-172e7de3ad26
   COMMENTRATIO: github.com/mocoarow/commentratio/cmd/commentratio@v0.1.2
   GOVULNCHECK: golang.org/x/vuln/cmd/govulncheck@v1.10.0
   REPOHEALTH: github.com/mocoarow/repohealth/cmd/repohealth@v2026-12-01
