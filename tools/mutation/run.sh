@@ -12,7 +12,7 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "${tmp}"' EXIT
 
 rm -rf "${out}"
-mkdir -p "${out}/raw" "${tmp}/bin"
+mkdir -p "${out}/raw" "${out}/logs" "${tmp}/bin"
 
 GOWORK=off GOTOOLCHAIN=auto GOBIN="${tmp}/bin" go install "${GREMLINS}"
 
@@ -96,7 +96,7 @@ for mod in "${!mod_path[@]}"; do
 
   modfile="${tmp}/mod/${name}/go.mod"
   prepared=true
-  prepare_log="${tmp}/prepare-${name}.log"
+  prepare_log="${out}/logs/prepare-${name}.log"
   if ! prepare_modfile "${mod}" "${modfile}" >"${prepare_log}" 2>&1; then
     prepared=false
   fi
@@ -113,7 +113,7 @@ for mod in "${!mod_path[@]}"; do
     fi
 
     raw="${out}/raw/${unit//\//_}.json"
-    log="${tmp}/gremlins-${name}-${kind}.log"
+    log="${out}/logs/${unit//\//_}.log"
     echo "== ${unit}"
     run_unit "${unit}" "${packages}" "${mod}" "${mod}/${kind}" "${modfile}" "${raw}" "${log}"
   done
