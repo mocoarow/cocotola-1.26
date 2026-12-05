@@ -11,7 +11,7 @@ import (
 	"github.com/mocoarow/cocotola-1.26/cocotola-init/seed"
 )
 
-func Test_DefaultCSVManifest_shouldParseEmbeddedFile_withUniqueAndCompleteEntries(t *testing.T) {
+func Test_DefaultCSVManifest_shouldReturnUniqueAndCompleteEntries(t *testing.T) {
 	t.Parallel()
 
 	// when

@@ -58,7 +58,7 @@ func Test_NewWorkbookReference_shouldReturnError_whenWorkbookIDIsEmpty(t *testin
 	require.ErrorIs(t, err, domain.ErrInvalidArgument)
 }
 
-func Test_ReconstructWorkbookReference_shouldReturnReference_withoutValidation(t *testing.T) {
+func Test_ReconstructWorkbookReference_shouldReturnReference(t *testing.T) {
 	t.Parallel()
 
 	// given

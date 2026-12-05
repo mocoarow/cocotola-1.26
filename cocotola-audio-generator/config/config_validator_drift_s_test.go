@@ -12,7 +12,7 @@ import (
 	"github.com/mocoarow/cocotola-1.26/cocotola-lib/domain/audio"
 )
 
-func Test_AudioGeneratorConfig_MaxPerRunValidatorTagMatchesMaxBatchLimit(t *testing.T) {
+func Test_AudioGeneratorConfig_shouldMirrorMaxBatchLimitInMaxPerRunValidateTag(t *testing.T) {
 	t.Parallel()
 
 	// given

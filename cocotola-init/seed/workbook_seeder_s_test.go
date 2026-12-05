@@ -55,7 +55,7 @@ func sampleSeeds() []seed.PublicWorkbookSeed {
 	}
 }
 
-func Test_PublicWorkbookSeeder_SeedPublicWorkbooks_shouldCreateAllWorkbooksAndQuestions_onFirstRun(t *testing.T) {
+func Test_PublicWorkbookSeeder_SeedPublicWorkbooks_shouldCreateAllWorkbooksAndQuestions_whenRunFirstTime(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 
@@ -91,7 +91,7 @@ func Test_PublicWorkbookSeeder_SeedPublicWorkbooks_shouldCreateAllWorkbooksAndQu
 	require.NoError(t, err)
 }
 
-func Test_PublicWorkbookSeeder_SeedPublicWorkbooks_shouldBeIdempotent_onSecondRun(t *testing.T) {
+func Test_PublicWorkbookSeeder_SeedPublicWorkbooks_shouldBeIdempotent_whenWorkbooksAndQuestionsAlreadyExist(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 
@@ -121,7 +121,7 @@ func Test_PublicWorkbookSeeder_SeedPublicWorkbooks_shouldBeIdempotent_onSecondRu
 	require.NoError(t, err)
 }
 
-func Test_PublicWorkbookSeeder_SeedPublicWorkbooks_shouldDetectExistingWorkbook_bySeedKey_evenWhenTitleChanges(t *testing.T) {
+func Test_PublicWorkbookSeeder_SeedPublicWorkbooks_shouldDetectExistingWorkbookBySeedKey_whenTitleChanges(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 
@@ -239,7 +239,7 @@ func Test_WorkbookSeeder_SeedWorkbooks_shouldLogToInjectedLogger_whenWorkbookAlr
 	assert.Contains(t, logs.String(), `"msg":"workbook already seeded"`)
 }
 
-func Test_PublicWorkbookSeeder_SeedPublicWorkbooks_shouldNotReAddExistingQuestions_byTagSeedKey(t *testing.T) {
+func Test_PublicWorkbookSeeder_SeedPublicWorkbooks_shouldNotReAddExistingQuestionsByTagSeedKey(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 
@@ -459,7 +459,7 @@ func Test_PublicWorkbookSeeder_SeedPublicWorkbooks_shouldReturnError_whenAddQues
 	require.ErrorIs(t, err, sendErr)
 }
 
-func Test_PublicWorkbookSeeder_SeedPublicWorkbooks_shouldEmitQuestionTagsMatchingDomainPattern_onAddQuestion(t *testing.T) {
+func Test_PublicWorkbookSeeder_SeedPublicWorkbooks_shouldEmitQuestionTagsMatchingDomainPattern_whenAddingQuestion(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 
@@ -497,7 +497,7 @@ func Test_PublicWorkbookSeeder_SeedPublicWorkbooks_shouldEmitQuestionTagsMatchin
 	}
 }
 
-func Test_PublicWorkbookSeeder_SeedPublicWorkbooks_shouldSendDescriptionAsIs_onCreate(t *testing.T) {
+func Test_PublicWorkbookSeeder_SeedPublicWorkbooks_shouldSendDescriptionAsIs_whenCreatingWorkbook(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 
@@ -598,7 +598,7 @@ func Test_WorkbookSeeder_SeedWorkbooks_shouldAssignSeedKeyWithoutChangingDescrip
 	require.NoError(t, err)
 }
 
-func Test_WorkbookSeeder_SeedWorkbooks_shouldRemoveMarker_afterSeedKeyIsStored(t *testing.T) {
+func Test_WorkbookSeeder_SeedWorkbooks_shouldRemoveMarkerAfterStoringSeedKey_whenWorkbookHasLegacyMarker(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 
@@ -661,7 +661,7 @@ func Test_WorkbookSeeder_SeedWorkbooks_shouldOnlyRemoveMarker_whenSeedKeyIsAlrea
 	require.NoError(t, err)
 }
 
-func Test_WorkbookSeeder_SeedWorkbooks_shouldEnsurePolicies_beforeMigratingSeedKey(t *testing.T) {
+func Test_WorkbookSeeder_SeedWorkbooks_shouldEnsurePoliciesBeforeMigratingSeedKey(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 

@@ -178,7 +178,7 @@ func Test_initTraceSampler_shouldReturnExpectedSampler(t *testing.T) {
 	}
 }
 
-func Test_initTraceSampler_shouldReturnParentBasedSampler_when50(t *testing.T) {
+func Test_initTraceSampler_shouldReturnParentBasedSampler_whenPercentageIs50(t *testing.T) {
 	t.Parallel()
 
 	// given

@@ -10,7 +10,7 @@ import (
 	"github.com/mocoarow/cocotola-1.26/cocotola-audio-generator/gateway"
 )
 
-func Test_ParseAudioEncoding_shouldReturnOggOpus_whenOGG_OPUSGiven(t *testing.T) {
+func Test_ParseAudioEncoding_shouldReturnOggOpus_whenOggOpusIsGiven(t *testing.T) {
 	t.Parallel()
 
 	// when

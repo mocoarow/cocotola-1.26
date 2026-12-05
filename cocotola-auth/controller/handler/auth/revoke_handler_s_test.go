@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func Test_RevokeHandler_Logout_shouldReturn204_andClearCookie(t *testing.T) {
+func Test_RevokeHandler_Logout_shouldReturn204(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 
@@ -29,7 +29,24 @@ func Test_RevokeHandler_Logout_shouldReturn204_andClearCookie(t *testing.T) {
 
 	// then
 	assert.Equal(t, http.StatusNoContent, w.Code)
+}
 
+func Test_RevokeHandler_Logout_shouldExpireSessionCookie(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+
+	// given
+	authUsecase := NewMockAuthUsecase(t)
+	authUsecase.On("RevokeSessionToken", mock.Anything, mock.Anything).Return(nil).Maybe()
+	r := initAuthRouter(ctx, t, authUsecase)
+	w := httptest.NewRecorder()
+
+	// when
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "/api/v1/auth/logout", nil)
+	require.NoError(t, err)
+	r.ServeHTTP(w, req)
+
+	// then
 	sessionCookie := findCookieByName(t, w.Result().Cookies(), "session_token")
 	require.NotNil(t, sessionCookie, "session_token cookie should be set")
 	assert.Empty(t, sessionCookie.Value)

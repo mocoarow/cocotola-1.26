@@ -7,7 +7,7 @@ import (
 	"github.com/mocoarow/cocotola-1.26/cocotola-lib/controller"
 )
 
-func TestSplitCommaSeparated_shouldReturnExpectedSlice_whenInputVaries(t *testing.T) {
+func Test_SplitCommaSeparated_shouldReturnExpectedSlice(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {

@@ -437,7 +437,7 @@ func Test_Tags_shouldReturnDefensiveCopy(t *testing.T) {
 	assert.Equal(t, "level:beginner", q.Tags()[0])
 }
 
-func Test_ReconstructQuestion_shouldReturnQuestion_withoutValidation(t *testing.T) {
+func Test_ReconstructQuestion_shouldReturnQuestion(t *testing.T) {
 	t.Parallel()
 
 	// given
