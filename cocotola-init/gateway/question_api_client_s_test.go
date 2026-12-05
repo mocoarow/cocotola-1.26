@@ -128,6 +128,8 @@ func newStatusServer(status int) *httptest.Server {
 
 func Test_QuestionAPIClient_ListWorkbooks_shouldSendApiKeyAndOrgIDHeaders(t *testing.T) {
 	t.Parallel()
+
+	// given
 	srv, calls := newRecorder()
 	defer srv.Close()
 	client := newClient(srv)
@@ -167,6 +169,8 @@ func Test_QuestionAPIClient_ListWorkbooks_shouldReturnEveryFieldOfResponse(t *te
 
 func Test_QuestionAPIClient_CreateWorkbook_shouldSendJsonBody(t *testing.T) {
 	t.Parallel()
+
+	// given
 	srv, calls := newRecorder()
 	defer srv.Close()
 	client := newClient(srv)
@@ -213,6 +217,8 @@ func Test_QuestionAPIClient_AddQuestion_shouldSendInputAsJsonBody(t *testing.T) 
 
 func Test_QuestionAPIClient_AddQuestion_shouldHitWorkbookScopedPath(t *testing.T) {
 	t.Parallel()
+
+	// given
 	srv, calls := newRecorder()
 	defer srv.Close()
 	client := newClient(srv)
@@ -451,6 +457,7 @@ func Test_QuestionAPIClient_CreateWorkbook_shouldNotReturnErrQuestionRejected_wh
 func Test_QuestionAPIClient_shouldIncludeStatusInMessage_whenServerReturnsNon2xx(t *testing.T) {
 	t.Parallel()
 
+	// given
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusForbidden)
 		_, _ = io.WriteString(w, `{"code":"forbidden"}`)

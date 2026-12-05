@@ -13,7 +13,7 @@ import (
 func Test_NewSpaceType_shouldReturnPublic_whenValueIsPublic(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	st, err := space.NewType("public")
 
 	// then
@@ -26,7 +26,7 @@ func Test_NewSpaceType_shouldReturnPublic_whenValueIsPublic(t *testing.T) {
 func Test_NewSpaceType_shouldReturnPrivate_whenValueIsPrivate(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	st, err := space.NewType("private")
 
 	// then
@@ -51,7 +51,7 @@ func Test_NewSpaceType_shouldReturnError_whenValueIsInvalid(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			// when
+			// given, when
 			_, err := space.NewType(tt.value)
 
 			// then
@@ -63,7 +63,7 @@ func Test_NewSpaceType_shouldReturnError_whenValueIsInvalid(t *testing.T) {
 func Test_SpaceTypePublic_shouldReturnPublicType(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	st := space.TypePublic()
 
 	// then
@@ -74,7 +74,7 @@ func Test_SpaceTypePublic_shouldReturnPublicType(t *testing.T) {
 func Test_SpaceTypePrivate_shouldReturnPrivateType(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	st := space.TypePrivate()
 
 	// then

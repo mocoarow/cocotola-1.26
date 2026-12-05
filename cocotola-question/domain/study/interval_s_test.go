@@ -11,6 +11,7 @@ import (
 func Test_CalculateNextDue_shouldReturnCorrectInterval(t *testing.T) {
 	t.Parallel()
 
+	// given
 	now := time.Date(2026, 4, 25, 0, 0, 0, 0, time.UTC)
 
 	tests := []struct {
@@ -46,6 +47,7 @@ func Test_CalculateNextDue_shouldReturnCorrectInterval(t *testing.T) {
 func Test_CalculateNextDue_shouldReturn1Day_whenZeroOrNegative(t *testing.T) {
 	t.Parallel()
 
+	// given
 	now := time.Date(2026, 4, 25, 0, 0, 0, 0, time.UTC)
 
 	tests := []struct {

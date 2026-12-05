@@ -13,7 +13,7 @@ import (
 func Test_NewRecord_shouldReturnError_whenWorkbookIDIsEmpty(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	_, err := study.NewRecord("", "q1")
 
 	// then
@@ -23,7 +23,7 @@ func Test_NewRecord_shouldReturnError_whenWorkbookIDIsEmpty(t *testing.T) {
 func Test_NewRecord_shouldReturnError_whenQuestionIDIsEmpty(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	_, err := study.NewRecord("wb1", "")
 
 	// then
@@ -33,7 +33,7 @@ func Test_NewRecord_shouldReturnError_whenQuestionIDIsEmpty(t *testing.T) {
 func Test_NewRecord_shouldReturnRecord_whenValid(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	record, err := study.NewRecord("wb1", "q1")
 
 	// then

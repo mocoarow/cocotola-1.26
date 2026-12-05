@@ -70,7 +70,7 @@ func Test_ParseMode_shouldReturnModeInit_whenArgIsEmptyOrInit(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			// when
+			// given, when
 			got, err := config.ParseMode(tt.args)
 
 			// then
@@ -83,7 +83,7 @@ func Test_ParseMode_shouldReturnModeInit_whenArgIsEmptyOrInit(t *testing.T) {
 func Test_ParseMode_shouldReturnModeImport_whenArgIsImport(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	got, err := config.ParseMode([]string{"import"})
 
 	// then
@@ -94,7 +94,7 @@ func Test_ParseMode_shouldReturnModeImport_whenArgIsImport(t *testing.T) {
 func Test_ParseMode_shouldReturnErrUnknownMode_whenArgIsUnknown(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	_, err := config.ParseMode([]string{"seed"})
 
 	// then
@@ -104,7 +104,7 @@ func Test_ParseMode_shouldReturnErrUnknownMode_whenArgIsUnknown(t *testing.T) {
 func Test_ParseMode_shouldReturnErrUnknownMode_whenExtraArgsGiven(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	_, err := config.ParseMode([]string{"import", "--dry-run"})
 
 	// then
@@ -227,7 +227,7 @@ func Test_Config_ValidateForMode_shouldReturnErrInvalidModeConfig_whenInitHasNoQ
 func Test_Config_ValidateForMode_shouldReturnErrUnknownMode_whenModeIsZero(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	err := validConfig().ValidateForMode(config.Mode(0))
 
 	// then

@@ -24,7 +24,7 @@ func Test_NewAction_shouldReturnAction_whenValueIsValid(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			// when
+			// given, when
 			action, err := domain.NewAction(tt.value)
 
 			// then
@@ -37,7 +37,7 @@ func Test_NewAction_shouldReturnAction_whenValueIsValid(t *testing.T) {
 func Test_NewAction_shouldReturnError_whenValueIsEmpty(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	_, err := domain.NewAction("")
 
 	// then
@@ -58,7 +58,7 @@ func Test_NewResource_shouldReturnResource_whenValueIsValid(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			// when
+			// given, when
 			resource, err := domain.NewResource(tt.value)
 
 			// then
@@ -71,7 +71,7 @@ func Test_NewResource_shouldReturnResource_whenValueIsValid(t *testing.T) {
 func Test_NewResource_shouldReturnError_whenValueIsEmpty(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	_, err := domain.NewResource("")
 
 	// then
@@ -81,7 +81,7 @@ func Test_NewResource_shouldReturnError_whenValueIsEmpty(t *testing.T) {
 func Test_ResourceSpace_shouldReturnResource_whenIDIsValid(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	resource, err := domain.ResourceSpace("space-123")
 
 	// then
@@ -92,7 +92,7 @@ func Test_ResourceSpace_shouldReturnResource_whenIDIsValid(t *testing.T) {
 func Test_ResourceSpace_shouldReturnError_whenIDIsEmpty(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	_, err := domain.ResourceSpace("")
 
 	// then
@@ -102,7 +102,7 @@ func Test_ResourceSpace_shouldReturnError_whenIDIsEmpty(t *testing.T) {
 func Test_ResourceWorkbook_shouldReturnResource_whenIDIsValid(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	resource, err := domain.ResourceWorkbook("wb-123")
 
 	// then
@@ -113,7 +113,7 @@ func Test_ResourceWorkbook_shouldReturnResource_whenIDIsValid(t *testing.T) {
 func Test_ResourceWorkbook_shouldReturnError_whenIDIsEmpty(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	_, err := domain.ResourceWorkbook("")
 
 	// then
@@ -134,7 +134,7 @@ func Test_NewEffect_shouldReturnEffect_whenValueIsValid(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			// when
+			// given, when
 			effect, err := domain.NewEffect(tt.value)
 
 			// then
@@ -147,7 +147,7 @@ func Test_NewEffect_shouldReturnEffect_whenValueIsValid(t *testing.T) {
 func Test_NewEffect_shouldReturnError_whenValueIsInvalid(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	_, err := domain.NewEffect("maybe")
 
 	// then

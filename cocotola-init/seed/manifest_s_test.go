@@ -14,7 +14,7 @@ import (
 func Test_DefaultCSVManifest_shouldReturnUniqueAndCompleteEntries(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	manifest, err := seed.DefaultCSVManifest()
 
 	// then
@@ -154,7 +154,7 @@ func Test_DefaultCSVManifest_shouldNotShareSeedKeyWithDefaultSeeds_whenBothEmbed
 func Test_DefaultCSVManifest_shouldMapCEFRB1WorkbookToGeneratedCSV(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	manifest, err := seed.DefaultCSVManifest()
 
 	// then
@@ -169,7 +169,7 @@ func Test_DefaultCSVManifest_shouldMapCEFRB1WorkbookToGeneratedCSV(t *testing.T)
 func Test_DefaultCSVManifest_shouldMapCEFRB1OrderingWorkbookToGeneratedCSV(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	manifest, err := seed.DefaultCSVManifest()
 
 	// then

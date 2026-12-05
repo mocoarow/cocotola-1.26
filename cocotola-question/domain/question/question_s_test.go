@@ -546,7 +546,7 @@ func Test_Question_AudioGeneration_shouldReturnNil_whenUnset(t *testing.T) {
 	q, err := question.NewQuestion(contentjson.Parser{}, a.id, a.workbookID, a.qt, a.content, a.tags, a.orderIndex, a.createdAt, a.updatedAt)
 	require.NoError(t, err)
 
-	// then
+	// when, then
 	assert.Nil(t, q.AudioGeneration())
 }
 
