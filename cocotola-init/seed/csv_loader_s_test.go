@@ -152,7 +152,7 @@ func Test_LoadCSVWorkbookSeed_shouldOmitAuthorSegment_whenAuthorEmpty(t *testing
 	assert.Equal(t, want, c.Explanation1)
 }
 
-func Test_LoadCSVWorkbookSeed_shouldSetWorkbookMetadataFromManifest_notFromCSV(t *testing.T) {
+func Test_LoadCSVWorkbookSeed_shouldTakeWorkbookMetadataFromManifestInsteadOfCSV(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 

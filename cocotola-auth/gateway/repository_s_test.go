@@ -165,7 +165,7 @@ func Test_toAppUserDomain_shouldReturnError_whenIDIsInvalid(t *testing.T) {
 	// when
 	_, err := gateway.ToAppUserDomain(record)
 	// then
-	assert.Error(t, err)
+	assert.ErrorIs(t, err, domain.ErrInvalidArgument)
 }
 
 func Test_toGroupDomain_shouldReconstructGroup_whenRecordIsValid(t *testing.T) {
@@ -221,7 +221,7 @@ func Test_toOrganizationDomain_shouldReturnError_whenIDIsInvalid(t *testing.T) {
 	// when
 	_, err := gateway.ToOrganizationDomain(record)
 	// then
-	assert.Error(t, err)
+	assert.ErrorIs(t, err, domain.ErrInvalidArgument)
 }
 
 func Test_toGroupDomain_shouldReturnError_whenIDIsInvalid(t *testing.T) {
@@ -236,5 +236,5 @@ func Test_toGroupDomain_shouldReturnError_whenIDIsInvalid(t *testing.T) {
 	// when
 	_, err := gateway.ToGroupDomain(record)
 	// then
-	assert.Error(t, err)
+	assert.ErrorIs(t, err, domain.ErrInvalidArgument)
 }

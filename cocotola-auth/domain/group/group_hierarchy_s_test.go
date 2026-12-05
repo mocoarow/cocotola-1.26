@@ -225,7 +225,7 @@ func Test_GroupHierarchy_RemoveGroup_shouldRemoveAllEdgesForGroup(t *testing.T) 
 	assert.Equal(t, fixtureHierGroupID4, h.Edges()[0].ParentGroupID())
 }
 
-func Test_GroupHierarchy_AddEdge_shouldSucceed_afterCycleEdgeRemoved(t *testing.T) {
+func Test_GroupHierarchy_AddEdge_shouldSucceed_whenCycleEdgeWasRemoved(t *testing.T) {
 	t.Parallel()
 
 	// given

@@ -83,7 +83,7 @@ tasks:
     env:
       GOFLAGS: -tags=small,medium,large
     cmds:
-      - go run {{ .TESTSTYLE }} -name.enabled=false -gwt.enabled=false -nobranch.enabled=false -errorassert.enabled=false ./...
+      - go run {{ .TESTSTYLE }} -gwt.enabled=false -nobranch.enabled=false ./...
     requires:
       vars: [GO_PROJECT]
 

@@ -200,7 +200,7 @@ func Test_GetDashboardQuery_shouldReturnZeroCurrentStreak_whenBothTodayAndYester
 	assert.Equal(t, 2, out.LongestStreak)
 }
 
-func Test_GetDashboardQuery_shouldReportLongestStreak_acrossMultipleRuns(t *testing.T) {
+func Test_GetDashboardQuery_shouldReportLongestStreak_whenStreakHasMultipleRuns(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 

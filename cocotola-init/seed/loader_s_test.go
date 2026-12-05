@@ -27,7 +27,7 @@ func Test_DefaultSeeds_shouldHaveValidJSONContent_whenLoaded(t *testing.T) {
 	}
 }
 
-func Test_DefaultSeeds_shouldReturnNonEmpty_andHaveUniqueSeedKeys(t *testing.T) {
+func Test_DefaultSeeds_shouldReturnNonEmpty(t *testing.T) {
 	t.Parallel()
 
 	// when
@@ -35,8 +35,17 @@ func Test_DefaultSeeds_shouldReturnNonEmpty_andHaveUniqueSeedKeys(t *testing.T) 
 
 	// then
 	require.NoError(t, err)
-	require.NotEmpty(t, seeds, "default seeds must not be empty")
+	assert.NotEmpty(t, seeds, "default seeds must not be empty")
+}
 
+func Test_DefaultSeeds_shouldReturnUniqueAndCompleteSeeds(t *testing.T) {
+	t.Parallel()
+
+	// when
+	seeds, err := seed.DefaultSeeds()
+
+	// then
+	require.NoError(t, err)
 	keys := make(map[string]bool, len(seeds))
 	for _, s := range seeds {
 		assert.NotEmptyf(t, s.SeedKey, "seedKey must be non-empty for %q", s.Title)

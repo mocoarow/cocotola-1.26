@@ -11,7 +11,7 @@ import (
 	studyservice "github.com/mocoarow/cocotola-1.26/cocotola-question/service/study"
 )
 
-func Test_GetDashboardInput_DaysValidatorTagMatchesConstants(t *testing.T) {
+func Test_GetDashboardInput_shouldMirrorConstantsInDaysValidateTag(t *testing.T) {
 	t.Parallel()
 
 	// given

@@ -45,7 +45,7 @@ func Test_expandEnvWithDefaults_shouldReturnDefault_whenVarEmpty(t *testing.T) {
 	assert.Equal(t, "fallback", got)
 }
 
-func Test_expandEnvWithDefaults_shouldReturnEnvValue_withoutDefault(t *testing.T) {
+func Test_expandEnvWithDefaults_shouldReturnEnvValue_whenNoDefaultIsGiven(t *testing.T) {
 	// given
 	t.Setenv("TEST_INIT_EXPAND_PLAIN", "plainval")
 

@@ -12,7 +12,7 @@ import (
 	questionservice "github.com/mocoarow/cocotola-1.26/cocotola-question/service/question"
 )
 
-func Test_ListPendingAndReclaimStaleAudioInput_LimitValidatorTagMatchesMaxBatchLimit(t *testing.T) {
+func Test_ListPendingAndReclaimStaleAudioInput_shouldMirrorMaxBatchLimitInLimitValidateTag(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {

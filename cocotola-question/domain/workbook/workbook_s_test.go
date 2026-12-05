@@ -175,7 +175,7 @@ func Test_NewWorkbook_shouldReturnError_whenLanguageIsZeroValue(t *testing.T) {
 	require.ErrorIs(t, err, domain.ErrInvalidArgument)
 }
 
-func Test_ReconstructWorkbook_shouldReturnWorkbook_withoutValidation(t *testing.T) {
+func Test_ReconstructWorkbook_shouldReturnWorkbook(t *testing.T) {
 	t.Parallel()
 
 	// given

@@ -177,7 +177,7 @@ func Test_NewSpace_shouldReturnError_whenSpaceTypeIsZeroValue(t *testing.T) {
 	require.ErrorIs(t, err, domain.ErrInvalidArgument)
 }
 
-func Test_ReconstructSpace_shouldReturnSpace_withoutValidation(t *testing.T) {
+func Test_ReconstructSpace_shouldReturnSpace(t *testing.T) {
 	t.Parallel()
 
 	// given
