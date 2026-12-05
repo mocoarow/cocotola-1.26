@@ -2,6 +2,7 @@ package user_test
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -66,6 +67,22 @@ func Test_AppUser_ChangePassword_shouldReturnError_whenHasherFails(t *testing.T)
 
 	// then
 	require.ErrorIs(t, err, hashErr)
+}
+
+func Test_HashPassword_shouldReturnHash_whenPasswordHasMinLength(t *testing.T) {
+	t.Parallel()
+
+	// given
+	password := strings.Repeat("a", user.MinPasswordLength)
+	hasher := NewMockPasswordHasher(t)
+	hasher.EXPECT().Hash(password).Return("$2a$10$minhash", nil)
+
+	// when
+	hashed, err := user.HashPassword(password, hasher)
+
+	// then
+	require.NoError(t, err)
+	assert.Equal(t, "$2a$10$minhash", hashed)
 }
 
 func Test_AppUser_VerifyPassword_shouldReturnNil_whenPasswordMatches(t *testing.T) {
