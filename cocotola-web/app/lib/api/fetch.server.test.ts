@@ -1,16 +1,21 @@
 import { SpanStatusCode, trace } from "@opentelemetry/api";
-import { tracing } from "@opentelemetry/sdk-node";
+import {
+  InMemorySpanExporter,
+  type ReadableSpan,
+  SimpleSpanProcessor,
+  TracerProvider,
+} from "@opentelemetry/sdk-trace";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { fetchWithIdToken } from "./fetch.server";
 
 const AUDIENCE = "http://localhost:8090";
 const BACKEND_URL = `${AUDIENCE}/api/v1/workbook`;
 
-const exporter = new tracing.InMemorySpanExporter();
+const exporter = new InMemorySpanExporter();
 const fetchMock = vi.fn();
 vi.stubGlobal("fetch", fetchMock);
 
-function finishedSpan(): tracing.ReadableSpan {
+function finishedSpan(): ReadableSpan {
   const spans = exporter.getFinishedSpans();
   expect(spans).toHaveLength(1);
   return spans[0];
@@ -19,8 +24,8 @@ function finishedSpan(): tracing.ReadableSpan {
 describe("fetchWithIdToken", () => {
   beforeAll(() => {
     trace.setGlobalTracerProvider(
-      new tracing.BasicTracerProvider({
-        spanProcessors: [new tracing.SimpleSpanProcessor(exporter)],
+      new TracerProvider({
+        spanProcessors: [new SimpleSpanProcessor({ exporter })],
       }),
     );
   });
