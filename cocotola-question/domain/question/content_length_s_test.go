@@ -54,7 +54,7 @@ func Test_WordFillContent_Validate_shouldSucceed_whenMultibyteTextIsAtMaxLength(
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			// when
+			// given, when
 			err := tt.content.Validate()
 
 			// then
@@ -71,7 +71,7 @@ func Test_WordFillContent_Validate_shouldReturnError_whenMultibyteTextExceedsMax
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			// when
+			// given, when
 			err := tt.content.Validate()
 
 			// then
@@ -107,7 +107,7 @@ func Test_MultipleChoiceContent_Validate_shouldSucceed_whenMultibyteTextIsAtMaxL
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			// when
+			// given, when
 			err := tt.content.Validate()
 
 			// then
@@ -124,7 +124,7 @@ func Test_MultipleChoiceContent_Validate_shouldReturnError_whenMultibyteTextExce
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			// when
+			// given, when
 			err := tt.content.Validate()
 
 			// then

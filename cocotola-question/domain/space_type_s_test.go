@@ -24,7 +24,7 @@ func Test_NewSpaceType_shouldReturnSpaceType_whenValueIsKnown(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			// when
+			// given, when
 			got, err := domain.NewSpaceType(tt.value)
 
 			// then
@@ -49,7 +49,7 @@ func Test_NewSpaceType_shouldReturnErrInvalidSpaceType_whenValueIsUnknown(t *tes
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			// when
+			// given, when
 			_, err := domain.NewSpaceType(tt.value)
 
 			// then

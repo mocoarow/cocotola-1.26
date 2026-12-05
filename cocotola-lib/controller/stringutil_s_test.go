@@ -51,7 +51,10 @@ func Test_SplitCommaSeparated_shouldReturnExpectedSlice(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
+			// given, when
 			got := controller.SplitCommaSeparated(tt.input)
+
+			// then
 			if !reflect.DeepEqual(got, tt.want) {
 				t.Fatalf("SplitCommaSeparated(%q) = %#v, want %#v", tt.input, got, tt.want)
 			}

@@ -15,7 +15,7 @@ import (
 func Test_DefaultSeeds_shouldHaveValidJSONContent_whenLoaded(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	seeds, err := seed.DefaultSeeds()
 
 	// then
@@ -30,7 +30,7 @@ func Test_DefaultSeeds_shouldHaveValidJSONContent_whenLoaded(t *testing.T) {
 func Test_DefaultSeeds_shouldReturnNonEmpty(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	seeds, err := seed.DefaultSeeds()
 
 	// then
@@ -41,7 +41,7 @@ func Test_DefaultSeeds_shouldReturnNonEmpty(t *testing.T) {
 func Test_DefaultSeeds_shouldReturnUniqueAndCompleteSeeds(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	seeds, err := seed.DefaultSeeds()
 
 	// then
@@ -74,7 +74,7 @@ func findDefaultSeed(t *testing.T, seedKey string) seed.PublicWorkbookSeed {
 func Test_DefaultSeeds_shouldContain30Questions_whenOrderingWorkbookIsLoaded(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	wb := findDefaultSeed(t, orderingWorkbookSeedKey)
 
 	// then
@@ -84,7 +84,7 @@ func Test_DefaultSeeds_shouldContain30Questions_whenOrderingWorkbookIsLoaded(t *
 func Test_DefaultSeeds_shouldHaveOrderingQuestionType_whenOrderingWorkbookIsLoaded(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	wb := findDefaultSeed(t, orderingWorkbookSeedKey)
 
 	// then

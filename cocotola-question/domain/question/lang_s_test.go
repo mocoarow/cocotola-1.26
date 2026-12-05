@@ -31,7 +31,7 @@ func Test_NewLang_shouldReturnLang_whenCodeIsValid(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			// when
+			// given, when
 			lang, err := question.NewLang(tt.code)
 
 			// then
@@ -56,7 +56,7 @@ func Test_NewLang_shouldReturnError_whenCodeIsInvalid(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			// when
+			// given, when
 			_, err := question.NewLang(tt.code)
 
 			// then

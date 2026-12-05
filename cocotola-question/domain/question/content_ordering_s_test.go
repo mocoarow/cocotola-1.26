@@ -107,7 +107,7 @@ func Test_OrderingContent_Validate_shouldSucceed_whenContentIsValid(t *testing.T
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			// when
+			// given, when
 			err := tt.content.Validate()
 
 			// then
@@ -163,7 +163,7 @@ func Test_OrderingContent_Validate_shouldReturnErrInvalidArgument_whenContentIsI
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			// when
+			// given, when
 			err := tt.content.Validate()
 
 			// then

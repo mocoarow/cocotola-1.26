@@ -13,7 +13,7 @@ import (
 func Test_NewLanguage_shouldReturnLanguage_whenValueIsJa(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	l, err := workbook.NewLanguage("ja")
 
 	// then
@@ -25,7 +25,7 @@ func Test_NewLanguage_shouldReturnLanguage_whenValueIsJa(t *testing.T) {
 func Test_NewLanguage_shouldReturnLanguage_whenValueIsEn(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	l, err := workbook.NewLanguage("en")
 
 	// then
@@ -52,7 +52,7 @@ func Test_NewLanguage_shouldReturnError_whenValueIsInvalid(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			// when
+			// given, when
 			_, err := workbook.NewLanguage(tt.value)
 
 			// then
@@ -64,7 +64,7 @@ func Test_NewLanguage_shouldReturnError_whenValueIsInvalid(t *testing.T) {
 func Test_LanguageJa_shouldReturnJa(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	l := workbook.LanguageJa()
 
 	// then
@@ -75,7 +75,7 @@ func Test_LanguageJa_shouldReturnJa(t *testing.T) {
 func Test_LanguageEn_shouldReturnEn(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	l := workbook.LanguageEn()
 
 	// then

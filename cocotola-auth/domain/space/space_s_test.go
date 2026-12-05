@@ -225,7 +225,7 @@ func Test_Space_Restore_shouldSetDeletedFalse(t *testing.T) {
 func Test_PublicSpaceKeyName_shouldReturnPrefixedOrgName(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	keyName := space.PublicSpaceKeyName("cocotola")
 
 	// then
@@ -235,7 +235,7 @@ func Test_PublicSpaceKeyName_shouldReturnPrefixedOrgName(t *testing.T) {
 func Test_PrivateSpaceKeyName_shouldReturnPrefixedLoginID(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	keyName := space.PrivateSpaceKeyName("user@example.com")
 
 	// then

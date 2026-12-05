@@ -167,7 +167,7 @@ func Test_initTraceSampler_shouldReturnExpectedSampler(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			// when
+			// given, when
 			sampler := gateway.InitTraceSampler(tt.percentage)
 
 			// then

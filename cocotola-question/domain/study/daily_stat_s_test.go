@@ -13,7 +13,7 @@ import (
 func Test_NewDailyStat_shouldReturnDailyStat_whenValid(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	stat, err := study.NewDailyStat("2026-06-14", 10, 7)
 
 	// then
@@ -41,7 +41,7 @@ func Test_NewDailyStat_shouldReturnError_whenDateIsMalformed(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			// when
+			// given, when
 			_, err := study.NewDailyStat(tt.date, 1, 0)
 
 			// then
@@ -53,7 +53,7 @@ func Test_NewDailyStat_shouldReturnError_whenDateIsMalformed(t *testing.T) {
 func Test_NewDailyStat_shouldReturnError_whenAnsweredCountIsNegative(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	_, err := study.NewDailyStat("2026-06-14", -1, 0)
 
 	// then
@@ -63,7 +63,7 @@ func Test_NewDailyStat_shouldReturnError_whenAnsweredCountIsNegative(t *testing.
 func Test_NewDailyStat_shouldReturnError_whenCorrectCountIsNegative(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	_, err := study.NewDailyStat("2026-06-14", 5, -1)
 
 	// then
@@ -73,7 +73,7 @@ func Test_NewDailyStat_shouldReturnError_whenCorrectCountIsNegative(t *testing.T
 func Test_NewDailyStat_shouldReturnError_whenCorrectExceedsAnswered(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	_, err := study.NewDailyStat("2026-06-14", 5, 6)
 
 	// then
@@ -83,7 +83,7 @@ func Test_NewDailyStat_shouldReturnError_whenCorrectExceedsAnswered(t *testing.T
 func Test_IsValidDateKey_shouldReturnTrue_whenCanonical(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	got := study.IsValidDateKey("2026-06-14")
 
 	// then
@@ -105,7 +105,7 @@ func Test_IsValidDateKey_shouldReturnFalse_whenMalformed(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			// when
+			// given, when
 			got := study.IsValidDateKey(tt.v)
 
 			// then

@@ -143,7 +143,11 @@ func Test_RBACRepository_AssignGroupToUser_shouldInheritPolicies_whenGroupHasPol
 	for _, tt := range tests {
 		t.Run(fmt.Sprintf("user:%s,%s,%s,want:%v", tt.userID.String(), tt.action.Value(), tt.resource.Value(), tt.want), func(t *testing.T) {
 			t.Parallel()
+
+			// when
 			ok, err := rbacRepo.Enforce(orgID, tt.userID, tt.action, tt.resource)
+
+			// then
 			require.NoError(t, err)
 			assert.Equal(t, tt.want, ok)
 		})

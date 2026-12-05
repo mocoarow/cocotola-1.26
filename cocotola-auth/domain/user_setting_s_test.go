@@ -31,7 +31,7 @@ func Test_NewUserSetting_shouldReturnUserSetting_whenValid(t *testing.T) {
 func Test_NewUserSetting_shouldReturnError_whenAppUserIDIsZero(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	_, err := domain.NewUserSetting(domain.AppUserID{}, 5, "ja", 10, "Asia/Tokyo")
 
 	// then
@@ -259,7 +259,7 @@ func Test_NewDefaultUserSetting_shouldSetTimezoneToAsiaTokyo(t *testing.T) {
 func Test_DefaultLanguage_shouldReturnEn(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	lang := domain.DefaultLanguage()
 
 	// then
@@ -269,7 +269,7 @@ func Test_DefaultLanguage_shouldReturnEn(t *testing.T) {
 func Test_DefaultDailyGoal_shouldReturn10(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	goal := domain.DefaultDailyGoal()
 
 	// then
@@ -279,7 +279,7 @@ func Test_DefaultDailyGoal_shouldReturn10(t *testing.T) {
 func Test_DefaultTimezone_shouldReturnAsiaTokyo(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	tz := domain.DefaultTimezone()
 
 	// then

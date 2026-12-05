@@ -62,6 +62,8 @@ func findActiveUserList(ctx context.Context, t *testing.T) *domain.ActiveUserLis
 
 func Test_Initialize_shouldCreateGuestUser_whenRun(t *testing.T) {
 	t.Parallel()
+
+	// given
 	ctx := context.Background()
 
 	// when
@@ -74,6 +76,8 @@ func Test_Initialize_shouldCreateGuestUser_whenRun(t *testing.T) {
 
 func Test_Initialize_shouldAddOwnerToActiveUserList_whenRun(t *testing.T) {
 	t.Parallel()
+
+	// given
 	ctx := context.Background()
 
 	// when
@@ -86,6 +90,8 @@ func Test_Initialize_shouldAddOwnerToActiveUserList_whenRun(t *testing.T) {
 
 func Test_Initialize_shouldAddGuestToActiveUserList_whenRun(t *testing.T) {
 	t.Parallel()
+
+	// given
 	ctx := context.Background()
 
 	// when
@@ -98,6 +104,8 @@ func Test_Initialize_shouldAddGuestToActiveUserList_whenRun(t *testing.T) {
 
 func Test_Initialize_shouldAllowAdminActionToOwner_whenRun(t *testing.T) {
 	t.Parallel()
+
+	// given
 	ctx := context.Background()
 
 	// when
@@ -126,6 +134,8 @@ func Test_Initialize_shouldSucceed_whenRunAgain(t *testing.T) {
 
 func Test_Initialize_shouldAssignAdminGroupToOwner_whenRun(t *testing.T) {
 	t.Parallel()
+
+	// given
 	ctx := context.Background()
 
 	// when
@@ -141,6 +151,8 @@ func Test_Initialize_shouldAssignAdminGroupToOwner_whenRun(t *testing.T) {
 
 func Test_Initialize_shouldAssignSystemOwnerGroupToSystemAppUser_whenRun(t *testing.T) {
 	t.Parallel()
+
+	// given
 	ctx := context.Background()
 
 	// when
