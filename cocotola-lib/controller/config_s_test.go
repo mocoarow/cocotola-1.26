@@ -4,6 +4,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/mocoarow/cocotola-1.26/cocotola-lib/controller"
 )
 
@@ -30,7 +32,5 @@ func Test_ServerConfig_HTTPServerTimeouts_shouldConvertSecondsToDurations_whenCa
 		Idle:       13 * time.Second,
 		Shutdown:   7 * time.Second,
 	}
-	if got != want {
-		t.Fatalf("expected %+v, got %+v", want, got)
-	}
+	require.Equal(t, want, got)
 }

@@ -17,6 +17,7 @@ smart_go_test(
     srcs = ["telemetry_s_test.go"],
     deps = [
         ":telemetry",
+        "@com_github_stretchr_testify//require",
         "@io_opentelemetry_go_otel//baggage",
     ],
 )

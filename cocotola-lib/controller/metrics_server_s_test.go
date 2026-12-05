@@ -2,7 +2,6 @@ package controller_test
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -11,6 +10,8 @@ import (
 	"strconv"
 	"testing"
 	"time"
+
+	"github.com/stretchr/testify/require"
 
 	"github.com/mocoarow/cocotola-1.26/cocotola-lib/controller"
 )
@@ -168,9 +169,7 @@ func Test_MetricsServerProcess_shouldServeHealthcheck_whenStarted(t *testing.T) 
 	statusCode := getStatusCode(t, port, "/healthcheck")
 
 	// then
-	if statusCode != http.StatusOK {
-		t.Fatalf("expected status 200, got %d", statusCode)
-	}
+	require.Equal(t, http.StatusOK, statusCode)
 
 	// cleanup
 	cancel()
@@ -198,9 +197,7 @@ func Test_MetricsServerProcess_shouldShutdownGracefully_whenContextCanceled(t *t
 	err := <-errCh
 
 	// then
-	if err != nil {
-		t.Fatalf("expected nil error after graceful shutdown, got %v", err)
-	}
+	require.NoError(t, err, "expected nil error after graceful shutdown")
 }
 
 func Test_MetricsServerProcess_shouldCloseIdleConnection_whenIdleTimeoutElapses(t *testing.T) {
@@ -230,9 +227,8 @@ func Test_MetricsServerProcess_shouldCloseIdleConnection_whenIdleTimeoutElapses(
 	_, err := sendRawRequest(t, port, "GET /healthcheck HTTP/1.1\r\nHost: localhost\r\n\r\n")
 
 	// then
-	if errors.Is(err, os.ErrDeadlineExceeded) {
-		t.Fatalf("expected the server to close the idle keep-alive connection within %v", clientWaitTimeout)
-	}
+	require.NotErrorIs(t, err, os.ErrDeadlineExceeded,
+		"expected the server to close the idle keep-alive connection within %v", clientWaitTimeout)
 
 	// cleanup
 	cancel()

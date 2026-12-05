@@ -1,8 +1,9 @@
 package controller_test
 
 import (
-	"errors"
 	"testing"
+
+	"github.com/stretchr/testify/require"
 
 	"github.com/mocoarow/cocotola-1.26/cocotola-lib/controller"
 )
@@ -22,15 +23,9 @@ func Test_InitCORS_shouldReturnAllowAllOrigins_whenWildcardWithoutCredentials(t 
 	result, err := controller.InitCORS(cfg)
 
 	// then
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if !result.AllowAllOrigins {
-		t.Fatal("expected AllowAllOrigins to be true")
-	}
-	if len(result.AllowOrigins) != 0 {
-		t.Fatalf("expected empty AllowOrigins, got %v", result.AllowOrigins)
-	}
+	require.NoError(t, err)
+	require.True(t, result.AllowAllOrigins, "expected AllowAllOrigins to be true")
+	require.Empty(t, result.AllowOrigins)
 }
 
 func Test_InitCORS_shouldReturnError_whenWildcardWithCredentials(t *testing.T) {
@@ -48,9 +43,7 @@ func Test_InitCORS_shouldReturnError_whenWildcardWithCredentials(t *testing.T) {
 	_, err := controller.InitCORS(cfg)
 
 	// then
-	if !errors.Is(err, controller.ErrCORSCredentialsWithWildcard) {
-		t.Fatalf("expected ErrCORSCredentialsWithWildcard, got %v", err)
-	}
+	require.ErrorIs(t, err, controller.ErrCORSCredentialsWithWildcard)
 }
 
 func Test_InitCORS_shouldReturnError_whenWildcardMixedWithOtherOrigins(t *testing.T) {
@@ -82,9 +75,7 @@ func Test_InitCORS_shouldReturnError_whenWildcardMixedWithOtherOrigins(t *testin
 			_, err := controller.InitCORS(cfg)
 
 			// then
-			if !errors.Is(err, controller.ErrCORSWildcardMixedWithOrigins) {
-				t.Fatalf("expected ErrCORSWildcardMixedWithOrigins, got %v", err)
-			}
+			require.ErrorIs(t, err, controller.ErrCORSWildcardMixedWithOrigins)
 		})
 	}
 }
@@ -104,28 +95,10 @@ func Test_InitCORS_shouldReturnSpecificOrigins_whenNotWildcard(t *testing.T) {
 	result, err := controller.InitCORS(cfg)
 
 	// then
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if result.AllowAllOrigins {
-		t.Fatal("expected AllowAllOrigins to be false")
-	}
-	if len(result.AllowOrigins) != 2 {
-		t.Fatalf("expected 2 origins, got %d", len(result.AllowOrigins))
-	}
-	if result.AllowOrigins[0] != "http://localhost:3000" {
-		t.Fatalf("expected first origin to be http://localhost:3000, got %s", result.AllowOrigins[0])
-	}
-	if result.AllowOrigins[1] != "http://example.com" {
-		t.Fatalf("expected second origin to be http://example.com, got %s", result.AllowOrigins[1])
-	}
-	if !result.AllowCredentials {
-		t.Fatal("expected AllowCredentials to be true")
-	}
-	if len(result.AllowMethods) != 3 {
-		t.Fatalf("expected 3 methods, got %d", len(result.AllowMethods))
-	}
-	if len(result.AllowHeaders) != 2 {
-		t.Fatalf("expected 2 headers, got %d", len(result.AllowHeaders))
-	}
+	require.NoError(t, err)
+	require.False(t, result.AllowAllOrigins, "expected AllowAllOrigins to be false")
+	require.Equal(t, []string{"http://localhost:3000", "http://example.com"}, result.AllowOrigins)
+	require.True(t, result.AllowCredentials, "expected AllowCredentials to be true")
+	require.Len(t, result.AllowMethods, 3)
+	require.Len(t, result.AllowHeaders, 2)
 }
