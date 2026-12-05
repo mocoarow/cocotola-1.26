@@ -42,3 +42,4 @@ ratchet:
   coverageFloor: 80
   coverageExempt: ["cocotola-*"]
   approvers: [mocoarow]
+  testWeakening: true

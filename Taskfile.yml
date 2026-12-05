@@ -23,7 +23,7 @@ vars:
   COMMENTRATIO: github.com/mocoarow/commentratio/cmd/commentratio@v0.1.2
   TESTSTYLE: github.com/mocoarow/teststyle/cmd/teststyle@v0.0.0-20261205073842-23643dce69e1
   GOVULNCHECK: golang.org/x/vuln/cmd/govulncheck@v1.10.0
-  REPOHEALTH: github.com/mocoarow/repohealth/cmd/repohealth@v2026-12-01
+  REPOHEALTH: github.com/mocoarow/repohealth/cmd/repohealth@v2026-12-05
   GREMLINS: github.com/go-gremlins/gremlins/cmd/gremlins@v0.7.0
 
 tasks:
