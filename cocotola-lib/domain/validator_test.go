@@ -3,7 +3,7 @@ package domain_test
 import (
 	"testing"
 
-	"github.com/stretchr/testify/assert"
+	"github.com/go-playground/validator/v10"
 	"github.com/stretchr/testify/require"
 
 	"github.com/mocoarow/cocotola-1.26/cocotola-lib/domain"
@@ -45,7 +45,8 @@ func Test_ValidateStruct_shouldReturnError_whenRequiredFieldIsEmpty(t *testing.T
 	err := domain.ValidateStruct(s)
 
 	// then
-	assert.Error(t, err)
+	var verrs validator.ValidationErrors
+	require.ErrorAs(t, err, &verrs)
 }
 
 func Test_ValidateStruct_shouldReturnError_whenFieldFailsValidationTag(t *testing.T) {
@@ -58,5 +59,6 @@ func Test_ValidateStruct_shouldReturnError_whenFieldFailsValidationTag(t *testin
 	err := domain.ValidateStruct(s)
 
 	// then
-	assert.Error(t, err)
+	var verrs validator.ValidationErrors
+	require.ErrorAs(t, err, &verrs)
 }
