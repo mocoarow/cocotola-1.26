@@ -1,0 +1,1 @@
+[{"unit":"u","packages":["u"],"status":"ok","error":null,"report":{"files":[{"file_name":"x.go","mutations":[{"type":"ARITHMETIC_BASE","status":"LIVED","line":12,"column":34}]}]}}]

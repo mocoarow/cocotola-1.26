@@ -23,6 +23,7 @@ vars:
   COMMENTRATIO: github.com/mocoarow/commentratio/cmd/commentratio@v0.1.2
   GOVULNCHECK: golang.org/x/vuln/cmd/govulncheck@v1.10.0
   REPOHEALTH: github.com/mocoarow/repohealth/cmd/repohealth@v2026-12-01
+  GREMLINS: github.com/go-gremlins/gremlins/cmd/gremlins@v0.7.0
 
 tasks:
   init:
@@ -90,6 +91,13 @@ tasks:
         done
         exit "${status}"
 
+  mutation-go:
+    desc: "Run gremlins on domain/ and usecase/ of every cocotola module and write .mutation/summary.json"
+    env:
+      GREMLINS: "{{ .GREMLINS }}"
+    cmds:
+      - bash tools/mutation/run.sh
+
   lint:
     cmds:
       - for:
@@ -113,6 +121,7 @@ tasks:
           -not -path '*/node_modules/*' \
           -not -path '*/.git/*' \
           -not -path './.claude/*' \
+          -not -path './.mutation/*' \
           -not -path '*/build/*' \
           -not -path '*/.react-router/*' \
           -not -name 'pnpm-lock.yaml' \
@@ -231,6 +240,11 @@ tasks:
     cmds:
       - pnpm run test
 
+  test-mutation-tools:
+    desc: "Run tests for the mutation testing aggregation (jq)"
+    cmds:
+      - bash tools/mutation/test.sh
+
   e2e-runn:
     desc: "Run runn scenario tests against local stack"
     dir: cocotola-test/runn
@@ -287,10 +301,11 @@ tasks:
         cp "${OUTPUT_PATH}/_coverage/_coverage_report.dat" ./coverage.lcov
 
   test:
-    desc: "Run all tests (Go + Web)"
+    desc: "Run all tests (Go + Web + mutation tools)"
     cmds:
       - task: test-go
       - task: test-web
+      - task: test-mutation-tools
 
   health:
     desc: "Refresh coverage.lcov, record a repohealth snapshot and write the Markdown report"

@@ -1,0 +1,1 @@
+[{"unit":"u","packages":["u"],"status":"ok","error":null,"report":{"files":[{"file_name":"a/x.go","mutations":[{"type":"CONDITIONALS_NEGATION","status":"NOT VIABLE","line":1,"column":1}]},{"file_name":"b/x.go","mutations":[{"type":"CONDITIONALS_NEGATION","status":"LIVED","line":1,"column":1}]}]}}]

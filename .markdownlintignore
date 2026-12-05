@@ -4,3 +4,4 @@ cocotola-web/node_modules/
 .serena/
 .claude/
 docs/superpowers/
+.mutation/
