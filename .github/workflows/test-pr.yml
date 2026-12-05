@@ -151,3 +151,55 @@ jobs:
       - run: pnpm run check:biome
 
       - run: pnpm run typecheck
+
+  smoke_web_container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      IMAGE: cocotola-web:smoke
+      CONTAINER: cocotola-web-smoke
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - run: docker build -t "${IMAGE}" cocotola-web
+
+      - name: Start container
+        env:
+          PORT: "8080"
+          # kics-scan ignore-line
+          SESSION_SECRET: ci-test-session-secret-please-rotate-32
+        run: |
+          docker run -d --name "${CONTAINER}" -p 8080:8080 \
+            -e PORT -e SESSION_SECRET \
+            "${IMAGE}"
+
+      - name: Wait for HTTP response
+        run: |
+          for _ in $(seq 1 30); do
+            if [ "$(docker inspect -f '{{.State.Running}}' "${CONTAINER}")" != "true" ]; then
+              echo "::error::cocotola-web container exited during startup"
+              docker logs "${CONTAINER}"
+              exit 1
+            fi
+            code=$(curl -s --max-time 5 -o /dev/null -w '%{http_code}' http://localhost:8080/ || true)
+            case "${code}" in
+              000) ;;
+              [23]??)
+                echo "cocotola-web responded with HTTP ${code}"
+                exit 0
+                ;;
+              *)
+                echo "::error::cocotola-web responded with HTTP ${code}"
+                docker logs "${CONTAINER}"
+                exit 1
+                ;;
+            esac
+            sleep 2
+          done
+          echo "::error::cocotola-web did not respond on port 8080"
+          docker logs "${CONTAINER}"
+          exit 1
