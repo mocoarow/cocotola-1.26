@@ -33,8 +33,8 @@ const appEnv = process.env.APP_ENV ?? "local";
 
 async function createTraceExporter(type) {
   if (type === "console") {
-    const { tracing } = await import("@opentelemetry/sdk-node");
-    return new tracing.ConsoleSpanExporter();
+    const { ConsoleSpanExporter } = await import("@opentelemetry/sdk-trace");
+    return new ConsoleSpanExporter();
   }
 
   // Default to the OTLP exporter. The endpoint and headers are read from the
