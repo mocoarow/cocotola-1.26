@@ -41,12 +41,8 @@ func Test_InitRootRouterGroup_shouldReturnRouter_whenValidConfig(t *testing.T) {
 	router, err := handler.InitRootRouterGroup(context.Background(), config, "test-app")
 
 	// then
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if router == nil {
-		t.Fatal("expected non-nil router")
-	}
+	require.NoError(t, err)
+	require.NotNil(t, router, "expected non-nil router")
 }
 
 func Test_InitRootRouterGroup_shouldReturnError_whenCORSCredentialsWithWildcard(t *testing.T) {
@@ -75,9 +71,7 @@ func Test_InitRootRouterGroup_shouldReturnError_whenCORSCredentialsWithWildcard(
 	_, err := handler.InitRootRouterGroup(context.Background(), config, "test-app")
 
 	// then
-	if err == nil {
-		t.Fatal("expected error for CORS credentials with wildcard, got nil")
-	}
+	require.ErrorIs(t, err, controller.ErrCORSCredentialsWithWildcard)
 }
 
 func panicRouter(t *testing.T, path string) http.Handler {
@@ -173,10 +167,6 @@ func Test_InitRootRouterGroup_shouldEnableAccessLog_whenAccessLogEnabled(t *test
 	router, err := handler.InitRootRouterGroup(context.Background(), config, "test-app")
 
 	// then
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if router == nil {
-		t.Fatal("expected non-nil router")
-	}
+	require.NoError(t, err)
+	require.NotNil(t, router, "expected non-nil router")
 }

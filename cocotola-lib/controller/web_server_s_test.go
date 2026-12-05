@@ -2,13 +2,14 @@ package controller_test
 
 import (
 	"context"
-	"errors"
 	"io"
 	"net/http"
 	"os"
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/stretchr/testify/require"
 
 	"github.com/mocoarow/cocotola-1.26/cocotola-lib/controller"
 )
@@ -38,9 +39,7 @@ func Test_WebServerProcess_shouldServeRequests_whenStarted(t *testing.T) {
 	statusCode := getStatusCode(t, port, "/ping")
 
 	// then
-	if statusCode != http.StatusOK {
-		t.Fatalf("expected status 200, got %d", statusCode)
-	}
+	require.Equal(t, http.StatusOK, statusCode)
 
 	// cleanup
 	cancel()
@@ -70,9 +69,7 @@ func Test_WebServerProcess_shouldShutdownGracefully_whenContextCanceled(t *testi
 	err := <-errCh
 
 	// then
-	if err != nil {
-		t.Fatalf("expected nil error after graceful shutdown, got %v", err)
-	}
+	require.NoError(t, err, "expected nil error after graceful shutdown")
 }
 
 func Test_WebServerProcess_shouldReturnError_whenPortInUse(t *testing.T) {
@@ -89,9 +86,7 @@ func Test_WebServerProcess_shouldReturnError_whenPortInUse(t *testing.T) {
 	err := controller.WebServerProcess(ctx, http.NewServeMux(), port, testServerTimeouts)
 
 	// then
-	if !errors.Is(err, syscall.EADDRINUSE) {
-		t.Fatalf("expected EADDRINUSE, got %v", err)
-	}
+	require.ErrorIs(t, err, syscall.EADDRINUSE)
 }
 
 func Test_WebServerProcess_shouldCloseConnection_whenRequestBodyIsNotSentWithinReadTimeout(t *testing.T) {
@@ -129,9 +124,8 @@ func Test_WebServerProcess_shouldCloseConnection_whenRequestBodyIsNotSentWithinR
 		"POST /upload HTTP/1.1\r\nHost: localhost\r\nContent-Length: 10\r\nConnection: close\r\n\r\nabc")
 
 	// then
-	if errors.Is(err, os.ErrDeadlineExceeded) {
-		t.Fatalf("expected the server to close the connection within %v", clientWaitTimeout)
-	}
+	require.NotErrorIs(t, err, os.ErrDeadlineExceeded,
+		"expected the server to close the connection within %v", clientWaitTimeout)
 
 	// cleanup
 	cancel()
@@ -174,9 +168,7 @@ func Test_WebServerProcess_shouldNotDeliverResponse_whenHandlerWritesAfterWriteT
 	resp, err := sendRawRequest(t, port, "GET /slow HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")
 
 	// then
-	if len(resp) != 0 {
-		t.Fatalf("expected no response after the write timeout, got %q (err: %v)", resp, err)
-	}
+	require.Empty(t, resp, "expected no response after the write timeout (err: %v)", err)
 
 	// cleanup
 	cancel()
@@ -197,15 +189,10 @@ func Test_WebServerProcess_shouldReturnError_whenPortInUseAndContextAlreadyCance
 
 	// when
 	// An implementation that races the startup error against ctx.Done passes a single attempt by chance.
-	errs := make([]error, 0, canceledStartAttempts)
-	for range canceledStartAttempts {
-		errs = append(errs, controller.WebServerProcess(ctx, http.NewServeMux(), port, testServerTimeouts))
-	}
+	errs := repeatErrors(canceledStartAttempts, func() error {
+		return controller.WebServerProcess(ctx, http.NewServeMux(), port, testServerTimeouts)
+	})
 
 	// then
-	for _, err := range errs {
-		if !errors.Is(err, syscall.EADDRINUSE) {
-			t.Fatalf("expected EADDRINUSE, got %v", err)
-		}
-	}
+	requireEachErrorIs(t, errs, syscall.EADDRINUSE)
 }

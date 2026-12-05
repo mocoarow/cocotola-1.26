@@ -129,16 +129,20 @@ func Test_TraceConfig_shouldPassValidation_whenExporterIsGoogle(t *testing.T) {
 	require.NoError(t, err)
 }
 
+func applyBatchSpanProcessorOptions(applies []sdktrace.BatchSpanProcessorOption) sdktrace.BatchSpanProcessorOptions {
+	var opts sdktrace.BatchSpanProcessorOptions
+	for _, apply := range applies {
+		apply(&opts)
+	}
+
+	return opts
+}
+
 func Test_traceBatchSpanProcessorOptions_shouldConfigureQueueBatchIntervalAndTimeout(t *testing.T) {
 	t.Parallel()
 
-	// given
-	var opts sdktrace.BatchSpanProcessorOptions
-
-	// when
-	for _, apply := range gateway.TraceBatchSpanProcessorOptions() {
-		apply(&opts)
-	}
+	// given, when
+	opts := applyBatchSpanProcessorOptions(gateway.TraceBatchSpanProcessorOptions())
 
 	// then
 	expected := sdktrace.BatchSpanProcessorOptions{
@@ -171,9 +175,7 @@ func Test_initTraceSampler_shouldReturnExpectedSampler(t *testing.T) {
 			sampler := gateway.InitTraceSampler(tt.percentage)
 
 			// then
-			if sampler.Description() != tt.expectedDesc {
-				t.Fatalf("expected %s, got %s", tt.expectedDesc, sampler.Description())
-			}
+			require.Equal(t, tt.expectedDesc, sampler.Description())
 		})
 	}
 }
@@ -189,7 +191,6 @@ func Test_initTraceSampler_shouldReturnParentBasedSampler_whenPercentageIs50(t *
 
 	// then
 	desc := sampler.Description()
-	if desc == sdktrace.AlwaysSample().Description() || desc == sdktrace.NeverSample().Description() {
-		t.Fatalf("expected ParentBased sampler, got %s", desc)
-	}
+	require.NotEqual(t, sdktrace.AlwaysSample().Description(), desc, "expected ParentBased sampler")
+	require.NotEqual(t, sdktrace.NeverSample().Description(), desc, "expected ParentBased sampler")
 }

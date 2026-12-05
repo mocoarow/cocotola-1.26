@@ -76,9 +76,7 @@ func Test_stringToLogLevel_shouldReturnExpectedLevel(t *testing.T) {
 			level := gateway.StringToLogLevel(tt.input)
 
 			// then
-			if level != tt.expected {
-				t.Fatalf("expected %v, got %v", tt.expected, level)
-			}
+			require.Equal(t, tt.expected, level)
 		})
 	}
 }

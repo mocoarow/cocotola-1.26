@@ -7,6 +7,8 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/mocoarow/cocotola-1.26/cocotola-lib/process"
 )
 
@@ -24,9 +26,7 @@ func Test_Run_shouldReturnZero_whenAllProcessesSucceed(t *testing.T) {
 	code := process.Run(context.Background(), successFunc, successFunc)
 
 	// then
-	if code != 0 {
-		t.Fatalf("expected exit code 0, got %d", code)
-	}
+	require.Equal(t, 0, code, "expected exit code 0")
 }
 
 func Test_Run_shouldReturnZero_whenProcessReturnsCanceled(t *testing.T) {
@@ -43,9 +43,7 @@ func Test_Run_shouldReturnZero_whenProcessReturnsCanceled(t *testing.T) {
 	code := process.Run(context.Background(), cancelFunc)
 
 	// then
-	if code != 0 {
-		t.Fatalf("expected exit code 0, got %d", code)
-	}
+	require.Equal(t, 0, code, "expected exit code 0")
 }
 
 func Test_Run_shouldReturnZero_whenProcessReturnsGracefulShutdown(t *testing.T) {
@@ -62,9 +60,7 @@ func Test_Run_shouldReturnZero_whenProcessReturnsGracefulShutdown(t *testing.T) 
 	code := process.Run(context.Background(), shutdownFunc)
 
 	// then
-	if code != 0 {
-		t.Fatalf("expected exit code 0, got %d", code)
-	}
+	require.Equal(t, 0, code, "expected exit code 0")
 }
 
 func Test_Run_shouldReturnZero_whenGracefulShutdownCancelsOtherProcesses(t *testing.T) {
@@ -87,9 +83,7 @@ func Test_Run_shouldReturnZero_whenGracefulShutdownCancelsOtherProcesses(t *test
 	code := process.Run(context.Background(), waitCancelFunc, shutdownFunc)
 
 	// then
-	if code != 0 {
-		t.Fatalf("expected exit code 0, got %d", code)
-	}
+	require.Equal(t, 0, code, "expected exit code 0")
 }
 
 func Test_Run_shouldReturnOne_whenProcessReturnsError(t *testing.T) {
@@ -106,9 +100,7 @@ func Test_Run_shouldReturnOne_whenProcessReturnsError(t *testing.T) {
 	code := process.Run(context.Background(), errFunc)
 
 	// then
-	if code != 1 {
-		t.Fatalf("expected exit code 1, got %d", code)
-	}
+	require.Equal(t, 1, code, "expected exit code 1")
 }
 
 func Test_Run_shouldReturnOne_whenCanceledAndRealErrorAreMixed(t *testing.T) {
@@ -143,9 +135,7 @@ func Test_Run_shouldReturnOne_whenCanceledAndRealErrorAreMixed(t *testing.T) {
 	code := process.Run(context.Background(), cancelFunc, errFunc)
 
 	// then
-	if code != 1 {
-		t.Fatalf("expected exit code 1, got %d", code)
-	}
+	require.Equal(t, 1, code, "expected exit code 1")
 }
 
 func Test_Run_shouldReturnOne_whenMultipleGoroutinesReturnErrorsConcurrently(t *testing.T) {
@@ -180,7 +170,5 @@ func Test_Run_shouldReturnOne_whenMultipleGoroutinesReturnErrorsConcurrently(t *
 	)
 
 	// then
-	if code != 1 {
-		t.Fatalf("expected exit code 1, got %d", code)
-	}
+	require.Equal(t, 1, code, "expected exit code 1")
 }

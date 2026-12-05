@@ -84,9 +84,15 @@ func Test_SignalWatchProcess_shouldKeepOtherSignalSubscriptions_whenReturned(t *
 	require.NoError(t, syscall.Kill(syscall.Getpid(), syscall.SIGINT))
 
 	// then
+	requireSignalDelivered(t, other, "SIGINT was not delivered to the other subscription")
+}
+
+func requireSignalDelivered(t *testing.T, ch <-chan os.Signal, msg string) {
+	t.Helper()
+
 	select {
-	case <-other:
+	case <-ch:
 	case <-time.After(signalDeliveryTimeout):
-		t.Fatal("SIGINT was not delivered to the other subscription")
+		require.FailNow(t, msg)
 	}
 }

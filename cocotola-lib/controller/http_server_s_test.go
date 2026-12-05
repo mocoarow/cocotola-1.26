@@ -2,13 +2,14 @@ package controller_test
 
 import (
 	"context"
-	"errors"
 	"io"
 	"log/slog"
 	"net"
 	"net/http"
 	"testing"
 	"time"
+
+	"github.com/stretchr/testify/require"
 
 	"github.com/mocoarow/cocotola-1.26/cocotola-lib/controller"
 )
@@ -40,6 +41,25 @@ func cancelOnFirstLog(t *testing.T, cancel context.CancelFunc) *slog.Logger {
 	return slog.New(slog.NewTextHandler(pw, nil))
 }
 
+// repeatErrors calls f n times and returns every error it returned.
+func repeatErrors(n int, f func() error) []error {
+	errs := make([]error, 0, n)
+	for range n {
+		errs = append(errs, f())
+	}
+
+	return errs
+}
+
+// requireEachErrorIs fails the test unless every element of errs matches target.
+func requireEachErrorIs(t *testing.T, errs []error, target error) {
+	t.Helper()
+
+	for _, err := range errs {
+		require.ErrorIs(t, err, target)
+	}
+}
+
 func Test_ServeUntilDone_shouldReturnServeError_whenContextIsCanceledAfterServeFails(t *testing.T) {
 	t.Parallel()
 
@@ -57,15 +77,8 @@ func Test_ServeUntilDone_shouldReturnServeError_whenContextIsCanceledAfterServeF
 
 	// when
 	// An implementation that races the serve error against ctx.Done passes a single attempt by chance.
-	errs := make([]error, 0, serveFailureAttempts)
-	for range serveFailureAttempts {
-		errs = append(errs, attempt())
-	}
+	errs := repeatErrors(serveFailureAttempts, attempt)
 
 	// then
-	for _, err := range errs {
-		if !errors.Is(err, net.ErrClosed) {
-			t.Fatalf("expected net.ErrClosed, got %v", err)
-		}
-	}
+	requireEachErrorIs(t, errs, net.ErrClosed)
 }
