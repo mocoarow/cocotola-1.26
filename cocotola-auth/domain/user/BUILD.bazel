@@ -18,7 +18,10 @@ go_library(
 smart_go_test(
     name = "user_test",
     srcs = [
+        "app_user_provider_s_test.go",
         "app_user_s_test.go",
+        "guest_s_test.go",
+        "mocks_test.go",
         "password_hasher_s_test.go",
         "provisioning_s_test.go",
     ],
@@ -26,6 +29,7 @@ smart_go_test(
         ":user",
         "//cocotola-auth/domain",
         "@com_github_stretchr_testify//assert",
+        "@com_github_stretchr_testify//mock",
         "@com_github_stretchr_testify//require",
     ],
 )

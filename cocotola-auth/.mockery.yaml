@@ -15,6 +15,9 @@ packages:
   github.com/mocoarow/cocotola-1.26/cocotola-auth/domain:
     interfaces:
       UserSettingFinder:
+  github.com/mocoarow/cocotola-1.26/cocotola-auth/domain/user:
+    config:
+      all: true
   github.com/mocoarow/cocotola-1.26/cocotola-auth/controller/middleware:
     config:
       all: true
