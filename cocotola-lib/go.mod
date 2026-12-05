@@ -3,7 +3,7 @@ module github.com/mocoarow/cocotola-1.26/cocotola-lib
 go 1.26.11
 
 require (
-	cloud.google.com/go/firestore v1.22.0
+	cloud.google.com/go/firestore v1.29.2
 	github.com/gin-contrib/cors v1.7.11
 	github.com/gin-gonic/gin v1.12.0
 	github.com/go-playground/validator/v10 v10.30.6

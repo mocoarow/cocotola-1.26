@@ -3,7 +3,7 @@ module github.com/mocoarow/cocotola-1.26/cocotola-question
 go 1.26.11
 
 require (
-	cloud.google.com/go/firestore v1.22.0
+	cloud.google.com/go/firestore v1.29.2
 	github.com/gin-gonic/gin v1.12.0
 	github.com/go-playground/validator/v10 v10.30.6
 	github.com/google/uuid v1.6.0

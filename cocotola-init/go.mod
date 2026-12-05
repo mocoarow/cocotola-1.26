@@ -5,7 +5,7 @@ go 1.26.11
 require (
 	cloud.google.com/go/storage v1.71.0
 	github.com/mocoarow/cocotola-1.26/cocotola-auth v0.0.0-20260530145707-fdb29b8b59c1
-	github.com/mocoarow/cocotola-1.26/cocotola-lib v0.0.0-20261126160911-2fb5e0488076
+	github.com/mocoarow/cocotola-1.26/cocotola-lib v0.0.0-20261202134242-a8e39dd7bee0
 	github.com/stretchr/testify v1.12.1
 	go.opentelemetry.io/otel v1.47.0
 	go.opentelemetry.io/otel/trace v1.47.0

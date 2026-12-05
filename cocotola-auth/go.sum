@@ -188,8 +188,8 @@ github.com/mattn/go-sqlite3 v1.14.22/go.mod h1:Uh1q+B4BYcTPb+yiD3kU8Ct7aC0hY9fxU
 github.com/microsoft/go-mssqldb v1.8.2/go.mod h1:vp38dT33FGfVotRiTmDo3bFyaHq+p3LektQrjTULowo=
 github.com/microsoft/go-mssqldb v1.10.0 h1:pHEt+Qz6YFPWqREq10mqSE524QQo+/QremwTCQht7TY=
 github.com/microsoft/go-mssqldb v1.10.0/go.mod h1:mnG7lGa9iYJbzJqGCXyuQCegStKMr3kogDLD6+bmggg=
-github.com/mocoarow/cocotola-1.26/cocotola-lib v0.0.0-20261126160911-2fb5e0488076 h1:yKIqWTW+EPES9rrr9qpTc6VX3S+qDfi3EKJUZopakeM=
-github.com/mocoarow/cocotola-1.26/cocotola-lib v0.0.0-20261126160911-2fb5e0488076/go.mod h1:rOnWv4soj03IrzZCLUwGQv3QOCvY/7qe4x6OEZxAM5o=
+github.com/mocoarow/cocotola-1.26/cocotola-lib v0.0.0-20261202134242-a8e39dd7bee0 h1:Wut4MGLsrMO61NbwdazKpvmopviNz8Lk0RnWYrE6rDw=
+github.com/mocoarow/cocotola-1.26/cocotola-lib v0.0.0-20261202134242-a8e39dd7bee0/go.mod h1:KaluL803NyuiVlKbi1pwTchUlcQlN1MIuNSxnqZzwSw=
 github.com/mocoarow/slogotel v0.1.0 h1:zR2CyWvvlBvwGGoULLXAZDdvMVktLKdQyJdHTQx4WvQ=
 github.com/mocoarow/slogotel v0.1.0/go.mod h1:pbLR7ldJzrwEfzF0DYawkOUFpfldLm78SMtw5yx4cgI=
 github.com/modern-go/concurrent v0.0.0-20180228061459-e0a39a4cb421/go.mod h1:6dJC0mAP4ikYIbvyc7fijjWJddQyLn8Ig3JB5CqoB9Q=
