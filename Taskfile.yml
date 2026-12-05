@@ -231,6 +231,11 @@ tasks:
     cmds:
       - pnpm run test
 
+  test-mutation-tools:
+    desc: "Run tests for the mutation testing aggregation (jq)"
+    cmds:
+      - bash tools/mutation/test.sh
+
   e2e-runn:
     desc: "Run runn scenario tests against local stack"
     dir: cocotola-test/runn
@@ -287,10 +292,11 @@ tasks:
         cp "${OUTPUT_PATH}/_coverage/_coverage_report.dat" ./coverage.lcov
 
   test:
-    desc: "Run all tests (Go + Web)"
+    desc: "Run all tests (Go + Web + mutation tools)"
     cmds:
       - task: test-go
       - task: test-web
+      - task: test-mutation-tools
 
   health:
     desc: "Refresh coverage.lcov, record a repohealth snapshot and write the Markdown report"

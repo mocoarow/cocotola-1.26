@@ -1,0 +1,1 @@
+[{"unit":"cocotola-question/usecase/study","packages":["cocotola-question/usecase/study"],"status":"ok","error":null,"report":{"files":[{"file_name":"x.go","mutations":[{"type":"CONDITIONALS_NEGATION","status":"KILLED","line":1,"column":1}]}]}}]
