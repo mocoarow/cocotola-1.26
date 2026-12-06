@@ -78,7 +78,7 @@ tasks:
     env:
       GOFLAGS: -tags=small,medium,large
     cmds:
-      - go run {{ .TESTSTYLE }} -nobranch.enabled=false ./...
+      - go run {{ .TESTSTYLE }} ./...
     requires:
       vars: [GO_PROJECT]
 
