@@ -28,6 +28,32 @@ func newQuestion(t *testing.T, workbookID string, orderIndex int) *domainquestio
 	return q
 }
 
+// newQuestions builds count questions whose orderIndex runs from 0.
+func newQuestions(t *testing.T, workbookID string, count int) []*domainquestion.Question {
+	t.Helper()
+	questions := make([]*domainquestion.Question, 0, count)
+	for i := range count {
+		questions = append(questions, newQuestion(t, workbookID, i))
+	}
+	return questions
+}
+
+// saveQuestions saves every question in the given order.
+func saveQuestions(ctx context.Context, t *testing.T, repo *gateway.QuestionRepository, questions ...*domainquestion.Question) {
+	t.Helper()
+	for _, q := range questions {
+		require.NoError(t, repo.Save(ctx, q))
+	}
+}
+
+// saveNewQuestionsWithOrderIndexes saves one new question per orderIndex, in the given order.
+func saveNewQuestionsWithOrderIndexes(ctx context.Context, t *testing.T, repo *gateway.QuestionRepository, workbookID string, orderIndexes ...int) {
+	t.Helper()
+	for _, idx := range orderIndexes {
+		require.NoError(t, repo.Save(ctx, newQuestion(t, workbookID, idx)))
+	}
+}
+
 func questionIDs(questions []domainquestion.Question) []string {
 	ids := make([]string, len(questions))
 	for i := range questions {
@@ -141,9 +167,7 @@ func Test_QuestionRepository_FindByWorkbookID_shouldReturnQuestionsInOrderIndexO
 	client := setupFirestoreClient(t)
 	repo := gateway.NewQuestionRepository(client)
 	workbookID := "test-wb-order-" + t.Name()
-	for _, idx := range []int{2, 0, 1} {
-		require.NoError(t, repo.Save(ctx, newQuestion(t, workbookID, idx)))
-	}
+	saveNewQuestionsWithOrderIndexes(ctx, t, repo, workbookID, 2, 0, 1)
 
 	// when
 	got, err := repo.FindByWorkbookID(ctx, workbookID)
@@ -182,9 +206,7 @@ func Test_QuestionRepository_FindByIDs_shouldReturnQuestionsInRequestedOrder_whe
 	q0 := newQuestion(t, workbookID, 0)
 	q1 := newQuestion(t, workbookID, 1)
 	q2 := newQuestion(t, workbookID, 2)
-	for _, q := range []*domainquestion.Question{q0, q1, q2} {
-		require.NoError(t, repo.Save(ctx, q))
-	}
+	saveQuestions(ctx, t, repo, q0, q1, q2)
 	requested := []string{q2.ID(), q0.ID(), q1.ID()}
 
 	// when
