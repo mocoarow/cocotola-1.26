@@ -23,7 +23,7 @@ jobs:
           echo "words=${IGNORE}" >> "$GITHUB_OUTPUT"
 
       - name: misspell
-        uses: reviewdog/action-misspell@ce198e1db0d029be165f2d3e809c1a42353446b0 # v1.30.2
+        uses: reviewdog/action-misspell@ebdfc4655a67997a255a63b9e4b71abf32c98e6b # v1.31.1
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           reporter: github-pr-review
@@ -60,3 +60,13 @@ jobs:
           level: warning
           fail_level: any
           markdownlint_flags: "--config .markdownlint.yaml ."
+
+  check-others-result:
+    if: always()
+    needs: [others]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1

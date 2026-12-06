@@ -36,6 +36,8 @@ jobs:
         id: changed-files-specific
         uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
         with:
+          fail_on_initial_diff_error: true
+          output_renamed_files_as_deleted_and_added: true
           files: |
             ${{ matrix.workdir }}/**
             pkgforbid.yml
@@ -46,6 +48,8 @@ jobs:
         id: changed-files-archfit
         uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
         with:
+          fail_on_initial_diff_error: true
+          output_renamed_files_as_deleted_and_added: true
           files: |
             ${{ matrix.workdir }}/**
             archfit.yml
@@ -55,7 +59,7 @@ jobs:
             .github/workflows/check-golang.yml
 
       - name: golangci-lint
-        if: steps.changed-files-specific.outputs.any_changed == 'true'
+        if: steps.changed-files-specific.outputs.any_modified == 'true'
         uses: reviewdog/action-golangci-lint@c76cceaaab89abe74e649d2e34c6c9adc26662d2 # v2.10.0
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
@@ -68,37 +72,37 @@ jobs:
           go_version: ${{ env.GO_VERSION }}
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        if: steps.changed-files-specific.outputs.any_changed == 'true' || steps.changed-files-archfit.outputs.any_changed == 'true'
+        if: steps.changed-files-specific.outputs.any_modified == 'true' || steps.changed-files-archfit.outputs.any_modified == 'true'
         with:
           go-version: ${{ env.GO_VERSION }}
           cache-dependency-path: "**/go.sum"
 
       # The golangci-lint action exports GOROOT for its own Go; setup-go only prepends PATH.
       - name: Align GOROOT with go on PATH
-        if: steps.changed-files-specific.outputs.any_changed == 'true' || steps.changed-files-archfit.outputs.any_changed == 'true'
+        if: steps.changed-files-specific.outputs.any_modified == 'true' || steps.changed-files-archfit.outputs.any_modified == 'true'
         run: |
           goroot="$(env -u GOROOT go env GOROOT)"
           echo "GOROOT=${goroot}" >> "$GITHUB_ENV"
 
       - uses: arduino/setup-task@c0bc642852239c2689f73f4ea6459c29405f3c52 # v3.0.0
-        if: steps.changed-files-specific.outputs.any_changed == 'true' || steps.changed-files-archfit.outputs.any_changed == 'true'
+        if: steps.changed-files-specific.outputs.any_modified == 'true' || steps.changed-files-archfit.outputs.any_modified == 'true'
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: pkgforbid
-        if: steps.changed-files-specific.outputs.any_changed == 'true'
+        if: steps.changed-files-specific.outputs.any_modified == 'true'
         run: task pkgforbid-go-project GO_PROJECT=${{ matrix.workdir }}
 
       - name: commentratio
-        if: steps.changed-files-specific.outputs.any_changed == 'true'
+        if: steps.changed-files-specific.outputs.any_modified == 'true'
         run: task commentratio-go-project GO_PROJECT=${{ matrix.workdir }}
 
       - name: teststyle
-        if: steps.changed-files-specific.outputs.any_changed == 'true'
+        if: steps.changed-files-specific.outputs.any_modified == 'true'
         run: task teststyle-go-project GO_PROJECT=${{ matrix.workdir }}
 
       - name: archfit
-        if: steps.changed-files-archfit.outputs.any_changed == 'true'
+        if: steps.changed-files-archfit.outputs.any_modified == 'true'
         run: task archfit-go-project GO_PROJECT=${{ matrix.workdir }}
 
   archfit-tool:
@@ -119,13 +123,15 @@ jobs:
         id: changed-files-specific
         uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
         with:
+          fail_on_initial_diff_error: true
+          output_renamed_files_as_deleted_and_added: true
           files: |
             tools/archfit/**
             Taskfile.yml
             .github/workflows/check-golang.yml
 
       - name: golangci-lint
-        if: steps.changed-files-specific.outputs.any_changed == 'true'
+        if: steps.changed-files-specific.outputs.any_modified == 'true'
         uses: reviewdog/action-golangci-lint@c76cceaaab89abe74e649d2e34c6c9adc26662d2 # v2.10.0
         env:
           GOWORK: "off"
@@ -140,23 +146,33 @@ jobs:
           go_version: ${{ env.GO_VERSION }}
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        if: steps.changed-files-specific.outputs.any_changed == 'true'
+        if: steps.changed-files-specific.outputs.any_modified == 'true'
         with:
           go-version: ${{ env.GO_VERSION }}
           cache-dependency-path: tools/archfit/go.sum
 
       # The golangci-lint action exports GOROOT for its own Go; setup-go only prepends PATH.
       - name: Align GOROOT with go on PATH
-        if: steps.changed-files-specific.outputs.any_changed == 'true'
+        if: steps.changed-files-specific.outputs.any_modified == 'true'
         run: |
           goroot="$(env -u GOROOT go env GOROOT)"
           echo "GOROOT=${goroot}" >> "$GITHUB_ENV"
 
       - uses: arduino/setup-task@c0bc642852239c2689f73f4ea6459c29405f3c52 # v3.0.0
-        if: steps.changed-files-specific.outputs.any_changed == 'true'
+        if: steps.changed-files-specific.outputs.any_modified == 'true'
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: test
-        if: steps.changed-files-specific.outputs.any_changed == 'true'
+        if: steps.changed-files-specific.outputs.any_modified == 'true'
         run: task test-archfit
+
+  check-golang-result:
+    if: always()
+    needs: [golang, archfit-tool]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
