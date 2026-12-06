@@ -43,3 +43,13 @@ jobs:
 
       - name: govulncheck
         run: task govulncheck
+
+  check-security-result:
+    if: always()
+    needs: [trivy_scan, govulncheck]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
