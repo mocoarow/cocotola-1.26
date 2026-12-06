@@ -158,6 +158,25 @@ func requestPath(pattern string) string {
 	return strings.Join(segments, "/")
 }
 
+func testedRoutes() []route {
+	routes := make([]route, 0, 2+len(externalRoutes)+len(internalRoutes)+len(publicAuthRoutes))
+	routes = append(routes, healthRoute, logoutRoute)
+	routes = append(routes, externalRoutes...)
+	routes = append(routes, internalRoutes...)
+	for _, r := range publicAuthRoutes {
+		routes = append(routes, r.route)
+	}
+	return routes
+}
+
+func routesOf(infos gin.RoutesInfo) []route {
+	routes := make([]route, 0, len(infos))
+	for _, info := range infos {
+		routes = append(routes, route{method: info.Method, pattern: info.Path})
+	}
+	return routes
+}
+
 func serve(t *testing.T, router *gin.Engine, r route) *httptest.ResponseRecorder {
 	t.Helper()
 
@@ -266,21 +285,11 @@ func Test_Initialize_shouldRegisterOnlyTheTestedRoutes_whenInitialized(t *testin
 
 	// given
 	router := setupRouter(t)
-	expected := make([]route, 0, 2+len(externalRoutes)+len(internalRoutes)+len(publicAuthRoutes))
-	expected = append(expected, healthRoute, logoutRoute)
-	expected = append(expected, externalRoutes...)
-	expected = append(expected, internalRoutes...)
-	for _, r := range publicAuthRoutes {
-		expected = append(expected, r.route)
-	}
+	expected := testedRoutes()
 
 	// when
 	registered := router.Routes()
 
 	// then
-	actual := make([]route, 0, len(registered))
-	for _, r := range registered {
-		actual = append(actual, route{method: r.Method, pattern: r.Path})
-	}
-	assert.ElementsMatch(t, expected, actual)
+	assert.ElementsMatch(t, expected, routesOf(registered))
 }
