@@ -26,3 +26,27 @@ jobs:
       expected_project_id: mocoarow-cocotola-stg
       ref: ${{ inputs.ref }}
     secrets: inherit
+
+  notify-failure:
+    needs: deploy
+    if: failure()
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions: {}
+    steps:
+      - name: Notify Slack
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          REF: ${{ inputs.ref || github.sha }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SLACK_WEBHOOK_URL:-}" ]; then
+            echo "::warning::SLACK_WEBHOOK_URL is not set — skipping Slack notify"
+            exit 0
+          fi
+          TEXT=$(printf ':x: *Deploy Staging* — failed\nref: `%s`\n<%s|Run log>' \
+            "${REF}" "${RUN_URL}")
+          PAYLOAD=$(jq -n --arg text "${TEXT}" '{text: $text}')
+          curl -sSf -X POST -H 'Content-Type: application/json' \
+            --data "${PAYLOAD}" "${SLACK_WEBHOOK_URL}"
