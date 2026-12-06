@@ -30,6 +30,14 @@ func newWorkbook(t *testing.T, id, spaceID, ownerID, orgID string) *domainworkbo
 	return wb
 }
 
+func workbookIDs(workbooks []domainworkbook.Workbook) []string {
+	ids := make([]string, len(workbooks))
+	for i := range workbooks {
+		ids[i] = workbooks[i].ID()
+	}
+	return ids
+}
+
 func Test_WorkbookRepository_Save_shouldInsertAndIncrementVersion_whenVersionIsZero(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -176,11 +184,7 @@ func Test_WorkbookRepository_FindByIDs_shouldReturnWorkbooks_whenAllIDsExist(t *
 
 	// then
 	require.NoError(t, err)
-	ids := make([]string, len(got))
-	for i, wb := range got {
-		ids[i] = wb.ID()
-	}
-	assert.ElementsMatch(t, []string{wb1.ID(), wb2.ID()}, ids)
+	assert.ElementsMatch(t, []string{wb1.ID(), wb2.ID()}, workbookIDs(got))
 }
 
 func Test_WorkbookRepository_FindByIDs_shouldSkipMissingIDs_whenSomeIDsDoNotExist(t *testing.T) {

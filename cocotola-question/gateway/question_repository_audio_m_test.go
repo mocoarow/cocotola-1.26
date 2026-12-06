@@ -2,6 +2,7 @@ package gateway_test
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -43,6 +44,37 @@ func newQuestionWithAudioAttempts(t *testing.T, repo *gateway.QuestionRepository
 	return q
 }
 
+// newPendingQuestionsWithAudio saves count pending questions whose audio updatedAt rises by one second each.
+func newPendingQuestionsWithAudio(t *testing.T, repo *gateway.QuestionRepository, workbookID string, count int, base time.Time) {
+	t.Helper()
+
+	for i := range count {
+		_ = newQuestionWithAudio(t, repo, workbookID, domainquestion.AudioGenerationStatusPending(), fixtureAudioInputHashA, base.Add(time.Duration(i)*time.Second))
+	}
+}
+
+// questionsInWorkbook keeps only the questions of workbookID; the collection-group queries return every workbook.
+func questionsInWorkbook(questions []domainquestion.Question, workbookID string) []domainquestion.Question {
+	var inWorkbook []domainquestion.Question
+	for _, q := range questions {
+		if q.WorkbookID() == workbookID {
+			inWorkbook = append(inWorkbook, q)
+		}
+	}
+
+	return inWorkbook
+}
+
+// workbookIDsByQuestionID maps each question ID to its workbook ID.
+func workbookIDsByQuestionID(questions []domainquestion.Question) map[string]string {
+	ids := make(map[string]string, len(questions))
+	for _, q := range questions {
+		ids[q.ID()] = q.WorkbookID()
+	}
+
+	return ids
+}
+
 func Test_QuestionRepository_FindPendingAudio_shouldReturnOnlyPendingItems(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -63,13 +95,7 @@ func Test_QuestionRepository_FindPendingAudio_shouldReturnOnlyPendingItems(t *te
 	// then
 	require.NoError(t, err)
 
-	// Filter to this test's workbook (the collection-group query is global).
-	var inWorkbook []domainquestion.Question
-	for _, q := range got {
-		if q.WorkbookID() == workbookID {
-			inWorkbook = append(inWorkbook, q)
-		}
-	}
+	inWorkbook := questionsInWorkbook(got, workbookID)
 	require.Len(t, inWorkbook, 1)
 	assert.Equal(t, pending.ID(), inWorkbook[0].ID())
 	assert.Equal(t, workbookID, inWorkbook[0].WorkbookID())
@@ -95,17 +121,10 @@ func Test_QuestionRepository_FindPendingAudio_shouldOrderByUpdatedAtAscending(t 
 
 	// then
 	require.NoError(t, err)
-	indexOf := func(qs []domainquestion.Question, id string) int {
-		for i, q := range qs {
-			if q.ID() == id {
-				return i
-			}
-		}
-		return -1
-	}
-	iOld := indexOf(got, oldest.ID())
-	iMid := indexOf(got, middle.ID())
-	iNew := indexOf(got, newest.ID())
+	ids := questionIDs(got)
+	iOld := slices.Index(ids, oldest.ID())
+	iMid := slices.Index(ids, middle.ID())
+	iNew := slices.Index(ids, newest.ID())
 	require.NotEqual(t, -1, iOld)
 	require.NotEqual(t, -1, iMid)
 	require.NotEqual(t, -1, iNew)
@@ -121,10 +140,7 @@ func Test_QuestionRepository_FindPendingAudio_shouldRespectLimit(t *testing.T) {
 	client := setupFirestoreClient(t)
 	repo := gateway.NewQuestionRepository(client)
 	workbookID := "test-wb-pending-limit-" + uuid.NewString()
-	now := time.Now()
-	for i := range 3 {
-		_ = newQuestionWithAudio(t, repo, workbookID, domainquestion.AudioGenerationStatusPending(), fixtureAudioInputHashA, now.Add(time.Duration(i)*time.Second))
-	}
+	newPendingQuestionsWithAudio(t, repo, workbookID, 3, time.Now())
 
 	// when
 	got, err := repo.FindPendingAudio(ctx, 2)
@@ -168,19 +184,11 @@ func Test_QuestionRepository_FindPendingAudio_shouldSpanMultipleWorkbooks(t *tes
 
 	// then
 	require.NoError(t, err)
-	foundA, foundB := false, false
-	for _, q := range got {
-		if q.ID() == qa.ID() {
-			foundA = true
-			assert.Equal(t, workbookA, q.WorkbookID(), "workbookID must be reconstructed from parent path")
-		}
-		if q.ID() == qb.ID() {
-			foundB = true
-			assert.Equal(t, workbookB, q.WorkbookID(), "workbookID must be reconstructed from parent path")
-		}
-	}
-	assert.True(t, foundA, "expected pending question from workbook A in result")
-	assert.True(t, foundB, "expected pending question from workbook B in result")
+	workbookIDByQuestionID := workbookIDsByQuestionID(got)
+	require.Contains(t, workbookIDByQuestionID, qa.ID(), "expected pending question from workbook A in result")
+	require.Contains(t, workbookIDByQuestionID, qb.ID(), "expected pending question from workbook B in result")
+	assert.Equal(t, workbookA, workbookIDByQuestionID[qa.ID()], "workbookID must be reconstructed from parent path")
+	assert.Equal(t, workbookB, workbookIDByQuestionID[qb.ID()], "workbookID must be reconstructed from parent path")
 }
 
 func Test_QuestionRepository_FindStaleGenerating_shouldReturnOnlyGeneratingItemsOlderThanStaleBefore(t *testing.T) {
@@ -203,12 +211,7 @@ func Test_QuestionRepository_FindStaleGenerating_shouldReturnOnlyGeneratingItems
 
 	// then
 	require.NoError(t, err)
-	var inWorkbook []domainquestion.Question
-	for _, q := range got {
-		if q.WorkbookID() == workbookID {
-			inWorkbook = append(inWorkbook, q)
-		}
-	}
+	inWorkbook := questionsInWorkbook(got, workbookID)
 	require.Len(t, inWorkbook, 1)
 	assert.Equal(t, stale.ID(), inWorkbook[0].ID())
 }
@@ -294,12 +297,7 @@ func Test_QuestionRepository_FindFailedAudio_shouldReturnOnlyDueItems_whenMixedS
 
 	// then
 	require.NoError(t, err)
-	var inWorkbook []domainquestion.Question
-	for _, q := range got {
-		if q.WorkbookID() == workbookID {
-			inWorkbook = append(inWorkbook, q)
-		}
-	}
+	inWorkbook := questionsInWorkbook(got, workbookID)
 	require.Len(t, inWorkbook, 1)
 	assert.Equal(t, due.ID(), inWorkbook[0].ID())
 }

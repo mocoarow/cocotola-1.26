@@ -40,6 +40,21 @@ func savedQuestionAsNew(t *testing.T, repo *gateway.QuestionRepository, workbook
 	return q
 }
 
+// createConcurrently creates every question in its own goroutine and waits for all of them.
+func createConcurrently(ctx context.Context, t *testing.T, repo *gateway.QuestionRepository, questions []*domainquestion.Question) {
+	t.Helper()
+
+	var wg sync.WaitGroup
+	for _, q := range questions {
+		wg.Go(func() {
+			if err := repo.Create(ctx, q); err != nil {
+				t.Logf("create question %s: %v", q.ID(), err)
+			}
+		})
+	}
+	wg.Wait()
+}
+
 func Test_QuestionRepository_Create_shouldAddQuestionIDToActiveList_whenListExists(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -217,21 +232,10 @@ func Test_QuestionRepository_Create_shouldKeepActiveListMatchingQuestions_whenCr
 	repo := gateway.NewQuestionRepository(client)
 	listRepo := gateway.NewActiveQuestionListRepository(client)
 	workbookID := "test-wb-create-concurrent-" + t.Name()
-	questions := make([]*domainquestion.Question, concurrency)
-	for i := range questions {
-		questions[i] = newQuestion(t, workbookID, i)
-	}
+	questions := newQuestions(t, workbookID, concurrency)
 
 	// when
-	var wg sync.WaitGroup
-	for _, q := range questions {
-		wg.Go(func() {
-			if err := repo.Create(ctx, q); err != nil {
-				t.Logf("create question %s: %v", q.ID(), err)
-			}
-		})
-	}
-	wg.Wait()
+	createConcurrently(ctx, t, repo, questions)
 
 	// then
 	stored, err := repo.FindByWorkbookID(ctx, workbookID)
