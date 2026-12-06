@@ -169,3 +169,65 @@ func Test_NewAnalyzer_shouldNotReportDomainOp_whenRuleIsDisabled(t *testing.T) {
 	// when, then
 	runAnalyzer(t, a, "domainopdisabled/gateway")
 }
+
+func enableVersionedSave(s *archfit.Settings) { s.VersionedSave.Enabled = true }
+
+func Test_NewAnalyzer_shouldReportVersionedSave_whenSaveTakesNonAggregate(t *testing.T) {
+	t.Parallel()
+
+	// given
+	a := archfit.NewAnalyzer(only(enableVersionedSave))
+
+	// when, then
+	runAnalyzer(t, a, "versionedsavenonagg/gateway")
+}
+
+func Test_NewAnalyzer_shouldReportVersionedSave_whenSaveDoesNotReachSaveVersioned(t *testing.T) {
+	t.Parallel()
+
+	// given
+	a := archfit.NewAnalyzer(only(enableVersionedSave))
+
+	// when, then
+	runAnalyzer(t, a, "versionedsavemissing/gateway")
+}
+
+func Test_NewAnalyzer_shouldNotReportVersionedSave_whenSaveCallsSaveVersioned(t *testing.T) {
+	t.Parallel()
+
+	// given
+	a := archfit.NewAnalyzer(only(enableVersionedSave))
+
+	// when, then
+	runAnalyzer(t, a, "versionedsavedirect/gateway")
+}
+
+func Test_NewAnalyzer_shouldNotReportVersionedSave_whenGenericHelperCallsSaveVersioned(t *testing.T) {
+	t.Parallel()
+
+	// given
+	a := archfit.NewAnalyzer(only(enableVersionedSave))
+
+	// when, then
+	runAnalyzer(t, a, "versionedsavehelper/gateway")
+}
+
+func Test_NewAnalyzer_shouldTerminate_whenHelpersRecurse(t *testing.T) {
+	t.Parallel()
+
+	// given
+	a := archfit.NewAnalyzer(only(enableVersionedSave))
+
+	// when, then
+	runAnalyzer(t, a, "versionedsaverecursive/gateway")
+}
+
+func Test_NewAnalyzer_shouldNotReportVersionedSave_whenRuleIsDisabled(t *testing.T) {
+	t.Parallel()
+
+	// given
+	a := archfit.NewAnalyzer(disabled())
+
+	// when, then
+	runAnalyzer(t, a, "versionedsavedisabled/gateway")
+}

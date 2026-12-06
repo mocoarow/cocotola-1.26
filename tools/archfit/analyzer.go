@@ -48,5 +48,9 @@ func (r *runner) run(pass *analysis.Pass) (any, error) {
 		checkDomainOp(pass)
 	}
 
+	if r.settings.VersionedSave.Enabled {
+		checkVersionedSave(pass)
+	}
+
 	return struct{}{}, nil
 }
