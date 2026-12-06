@@ -2,6 +2,7 @@ package question_test
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -349,10 +350,7 @@ func Test_NewQuestion_shouldReturnError_whenTagsExceedMax(t *testing.T) {
 
 	// given
 	a := validQuestionArgs()
-	tags := make([]string, 21)
-	for i := range tags {
-		tags[i] = "key:value"
-	}
+	tags := slices.Repeat([]string{"key:value"}, 21)
 
 	// when
 	_, err := question.NewQuestion(contentjson.Parser{}, a.id, a.workbookID, a.qt, a.content, tags, a.orderIndex, a.createdAt, a.updatedAt)

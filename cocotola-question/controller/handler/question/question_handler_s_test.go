@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -16,10 +17,7 @@ func invalidTagsTests() []struct {
 	name string
 	tags []string
 } {
-	tooMany := make([]string, 21)
-	for i := range tooMany {
-		tooMany[i] = "tag"
-	}
+	tooMany := slices.Repeat([]string{"tag"}, 21)
 	return []struct {
 		name string
 		tags []string
