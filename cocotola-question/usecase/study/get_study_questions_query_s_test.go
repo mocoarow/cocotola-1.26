@@ -17,6 +17,23 @@ import (
 	studyusecase "github.com/mocoarow/cocotola-1.26/cocotola-question/usecase/study"
 )
 
+// newWordFillQuestionsWithDueRecords builds total word-fill questions, giving a due study record to the first dueCount of them.
+func newWordFillQuestionsWithDueRecords(total, dueCount int, now, pastDue time.Time) ([]string, []domainquestion.Question, []domainstudy.Record) {
+	activeIDs := make([]string, 0, total)
+	questions := make([]domainquestion.Question, 0, total)
+	var records []domainstudy.Record
+	for i := range total {
+		qID := "q-" + string(rune('a'+i))
+		activeIDs = append(activeIDs, qID)
+		questions = append(questions, *domainquestion.ReconstructQuestion(qID, fixtureWorkbookID, domainquestion.TypeWordFill(), `{"source":"a","target":"b","sourceLang":"en","targetLang":"ja","blanks":["a"]}`, nil, i, 1, now, now))
+		if i < dueCount {
+			records = append(records, *domainstudy.ReconstructRecord(fixtureWorkbookID, qID, 1, pastDue, pastDue, 1, 0))
+		}
+	}
+
+	return activeIDs, questions, records
+}
+
 func newGetStudyQuestionsInput(t *testing.T, limit int) *studyservice.GetStudyQuestionsInput {
 	t.Helper()
 	input, err := studyservice.NewGetStudyQuestionsInput(studyservice.GetStudyQuestionsInputParams{
@@ -274,18 +291,7 @@ func Test_GetStudyQuestionsQuery_shouldMix90PercentReviewAnd10PercentNew(t *test
 	pastDue := fixtureClock.Add(-24 * time.Hour)
 
 	// 10 review questions + 10 new questions
-	activeIDs := make([]string, 0, 20)
-	allQuestions := make([]domainquestion.Question, 0, 20)
-	var records []domainstudy.Record
-	for i := range 20 {
-		qID := "q-" + string(rune('a'+i))
-		activeIDs = append(activeIDs, qID)
-		allQuestions = append(allQuestions, *domainquestion.ReconstructQuestion(qID, fixtureWorkbookID, domainquestion.TypeWordFill(), `{"source":"a","target":"b","sourceLang":"en","targetLang":"ja","blanks":["a"]}`, nil, i, 1, now, now))
-		if i < 10 {
-			// First 10 have study records (due)
-			records = append(records, *domainstudy.ReconstructRecord(fixtureWorkbookID, qID, 1, pastDue, pastDue, 1, 0))
-		}
-	}
+	activeIDs, allQuestions, records := newWordFillQuestionsWithDueRecords(20, 10, now, pastDue)
 
 	activeListRepo := newMockactiveQuestionListFinder(t)
 	activeListRepo.On("FindByWorkbookID", mock.Anything, fixtureWorkbookID).Return(fixtureActiveQuestionList(t, activeIDs...), nil)
@@ -328,17 +334,7 @@ func Test_GetStudyQuestionsQuery_shouldFillWithNew_whenNotEnoughReview(t *testin
 	pastDue := fixtureClock.Add(-24 * time.Hour)
 
 	// 2 review questions + 10 new questions
-	activeIDs := make([]string, 0, 12)
-	allQuestions := make([]domainquestion.Question, 0, 12)
-	var records []domainstudy.Record
-	for i := range 12 {
-		qID := "q-" + string(rune('a'+i))
-		activeIDs = append(activeIDs, qID)
-		allQuestions = append(allQuestions, *domainquestion.ReconstructQuestion(qID, fixtureWorkbookID, domainquestion.TypeWordFill(), `{"source":"a","target":"b","sourceLang":"en","targetLang":"ja","blanks":["a"]}`, nil, i, 1, now, now))
-		if i < 2 {
-			records = append(records, *domainstudy.ReconstructRecord(fixtureWorkbookID, qID, 1, pastDue, pastDue, 1, 0))
-		}
-	}
+	activeIDs, allQuestions, records := newWordFillQuestionsWithDueRecords(12, 2, now, pastDue)
 
 	activeListRepo := newMockactiveQuestionListFinder(t)
 	activeListRepo.On("FindByWorkbookID", mock.Anything, fixtureWorkbookID).Return(fixtureActiveQuestionList(t, activeIDs...), nil)
