@@ -80,6 +80,22 @@ func (f checkerFixture) isAllowed(ctx context.Context, userID domain.AppUserID) 
 	return ok, nil
 }
 
+func (f checkerFixture) isAllowedConcurrently(ctx context.Context, requests int) error {
+	g, gctx := errgroup.WithContext(ctx)
+	for range requests {
+		g.Go(func() error {
+			if _, err := f.isAllowed(gctx, f.userID); err != nil {
+				return fmt.Errorf("is allowed: %w", err)
+			}
+			return nil
+		})
+	}
+	if err := g.Wait(); err != nil {
+		return fmt.Errorf("wait concurrent checks: %w", err)
+	}
+	return nil
+}
+
 func (f checkerFixture) addUserPolicy(t *testing.T, userID domain.AppUserID, effect domainrbac.Effect) {
 	t.Helper()
 	require.NoError(t, f.writer.AddPolicyForUser(context.Background(), f.orgID, userID, f.action, f.resource, effect))
@@ -224,16 +240,7 @@ func Test_CasbinAuthorizationChecker_IsAllowed_shouldLoadPolicyOnce_whenRequests
 	before := gateway.PolicyLoadCount(f.checker)
 
 	// when
-	g, gctx := errgroup.WithContext(context.Background())
-	for range requests {
-		g.Go(func() error {
-			if _, err := f.isAllowed(gctx, f.userID); err != nil {
-				return fmt.Errorf("is allowed: %w", err)
-			}
-			return nil
-		})
-	}
-	require.NoError(t, g.Wait())
+	require.NoError(t, f.isAllowedConcurrently(context.Background(), requests))
 
 	// then
 	assert.Equal(t, before+1, gateway.PolicyLoadCount(f.checker))
@@ -328,6 +335,40 @@ func grantAndCheck(ctx context.Context, writer *gateway.RBACRepository, checker 
 	return nil
 }
 
+func randUserAndSpaceIDs(t *testing.T, n int) ([]domain.AppUserID, []domain.SpaceID) {
+	t.Helper()
+
+	userIDs := make([]domain.AppUserID, n)
+	spaceIDs := make([]domain.SpaceID, n)
+	for i := range userIDs {
+		userIDs[i] = randAppUserID(t)
+		spaceIDs[i] = randSpaceID(t)
+	}
+	return userIDs, spaceIDs
+}
+
+// grantConcurrently splits the users evenly across workers; worker w writes through writers[w%len(writers)].
+func grantConcurrently(ctx context.Context, writers []*gateway.RBACRepository, checker *gateway.CasbinAuthorizationChecker, orgID domain.OrganizationID, userIDs []domain.AppUserID, spaceIDs []domain.SpaceID, workers int) error {
+	iterations := len(userIDs) / workers
+	g, gctx := errgroup.WithContext(ctx)
+	for w := range workers {
+		writer := writers[w%len(writers)]
+		g.Go(func() error {
+			for i := range iterations {
+				idx := w*iterations + i
+				if err := grantAndCheck(gctx, writer, checker, orgID, userIDs[idx], spaceIDs[idx]); err != nil {
+					return err
+				}
+			}
+			return nil
+		})
+	}
+	if err := g.Wait(); err != nil {
+		return fmt.Errorf("wait concurrent grants: %w", err)
+	}
+	return nil
+}
+
 func Test_CasbinAuthorizationChecker_IsAllowed_shouldAllowRightAfterGrant_whenGrantsRaceWithReloads(t *testing.T) {
 	t.Parallel()
 	// given
@@ -340,31 +381,10 @@ func Test_CasbinAuthorizationChecker_IsAllowed_shouldAllowRightAfterGrant_whenGr
 	require.NoError(t, err)
 	checker := gateway.NewCasbinAuthorizationChecker(reader, time.Millisecond)
 	orgID := randOrgID(t)
-	userIDs := make([]domain.AppUserID, workers*iterations)
-	spaceIDs := make([]domain.SpaceID, workers*iterations)
-	for i := range userIDs {
-		userIDs[i] = randAppUserID(t)
-		spaceIDs[i] = randSpaceID(t)
-	}
+	userIDs, spaceIDs := randUserAndSpaceIDs(t, workers*iterations)
 
 	// when
-	g, gctx := errgroup.WithContext(ctx)
-	for w := range workers {
-		writer := reader
-		if w%2 == 1 {
-			writer = otherWriter
-		}
-		g.Go(func() error {
-			for i := range iterations {
-				idx := w*iterations + i
-				if err := grantAndCheck(gctx, writer, checker, orgID, userIDs[idx], spaceIDs[idx]); err != nil {
-					return err
-				}
-			}
-			return nil
-		})
-	}
-	err = g.Wait()
+	err = grantConcurrently(ctx, []*gateway.RBACRepository{reader, otherWriter}, checker, orgID, userIDs, spaceIDs, workers)
 
 	// then
 	assert.NoError(t, err)
