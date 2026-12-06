@@ -11,7 +11,8 @@ jobs:
     permissions:
       contents: read
     outputs:
-      go: ${{ steps.go-files.outputs.any_changed }}
+      go: ${{ steps.go-files.outputs.any_modified == 'true' || steps.self.outputs.any_modified == 'true' }}
+      web: ${{ steps.web-files.outputs.any_modified == 'true' || steps.web-extra.outputs.any_modified == 'true' }}
       db: ${{ steps.db-files.outputs.any_modified }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -19,18 +20,71 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Get changed files outside cocotola-web
+      - name: Get changed Go-relevant files
         id: go-files
         uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
         with:
+          fail_on_initial_diff_error: true
+          # Report the source path of a move too, so moving files out of a gated path still triggers it.
+          output_renamed_files_as_deleted_and_added: true
           files: "**"
-          files_ignore: cocotola-web/**
+          files_ignore: |
+            cocotola-web/**
+            .github/**
+            **/*.md
+
+      - name: Get changes to this workflow
+        id: self
+        uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
+        with:
+          fail_on_initial_diff_error: true
+          output_renamed_files_as_deleted_and_added: true
+          files: .github/workflows/test-pr.yml
+
+      # Exclusion list: a missed path only causes an extra run, never a silent skip.
+      - name: Get changed web-relevant files
+        id: web-files
+        uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
+        with:
+          fail_on_initial_diff_error: true
+          output_renamed_files_as_deleted_and_added: true
+          files: "**"
+          files_ignore: |
+            bazel/**
+            cocotola-app/**
+            cocotola-audio-generator/**
+            cocotola-auth/**
+            cocotola-empty/**
+            cocotola-init/**
+            cocotola-lib/**
+            cocotola-question/**
+            cocotola-test/**
+            hello-world/**
+            init-mysql/**
+            init-postgres/**
+            supabase/**
+            third-party-library/**
+            tools/**
+            .github/**
+            **/*.md
+
+      - name: Get changed files web reads from ignored paths
+        id: web-extra
+        uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
+        with:
+          fail_on_initial_diff_error: true
+          output_renamed_files_as_deleted_and_added: true
+          files: |
+            .github/workflows/test-pr.yml
+            cocotola-question/domain/question/testdata/**
 
       # Bazel does not see these files, so cached DB test results would hide a broken schema.
       - name: Get changed test database files
         id: db-files
         uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
         with:
+          fail_on_initial_diff_error: true
+          output_renamed_files_as_deleted_and_added: true
           files: |
             init-postgres/**
             compose.test.yml
@@ -155,6 +209,8 @@ jobs:
           task ratchet
 
   test_web:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -187,6 +243,8 @@ jobs:
       - run: pnpm run typecheck
 
   smoke_web_container:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -237,3 +295,14 @@ jobs:
           echo "::error::cocotola-web did not respond on port 8080"
           docker logs "${CONTAINER}"
           exit 1
+
+  test-pr-result:
+    if: always()
+    # ratchet is report-only until its thresholds are reviewed.
+    needs: [changes, test_go, test_web, smoke_web_container]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1

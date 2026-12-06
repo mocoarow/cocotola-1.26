@@ -11,31 +11,6 @@
       "algorithm": "sha256"
     },
     {
-      "id": "github_release/github.com/k1LoW/calver/v1.0.1/calver_v1.0.1_darwin_amd64.zip",
-      "checksum": "16F7872F844F08E4F9F0D29979104E38CBF081BEDF192EDEF5F3DF5BD1B9EE8B",
-      "algorithm": "sha256"
-    },
-    {
-      "id": "github_release/github.com/k1LoW/calver/v1.0.1/calver_v1.0.1_darwin_arm64.zip",
-      "checksum": "1505B96C0AA6A4D7BC1C598BFF899FFA4F1B85CF0828FEA8ECA30B1A1A960D08",
-      "algorithm": "sha256"
-    },
-    {
-      "id": "github_release/github.com/k1LoW/calver/v1.0.1/calver_v1.0.1_linux_amd64.tar.gz",
-      "checksum": "1112AB8F0058FB2C8F0E211B0D666255B48E9BAD90027B2FCA1DE5EC308851C9",
-      "algorithm": "sha256"
-    },
-    {
-      "id": "github_release/github.com/k1LoW/calver/v1.0.1/calver_v1.0.1_linux_arm64.tar.gz",
-      "checksum": "06A8067B3D81F4432AF2C495D103EFA6CF49A8AC76B59EC860C438B9A03C2491",
-      "algorithm": "sha256"
-    },
-    {
-      "id": "github_release/github.com/k1LoW/calver/v1.0.1/calver_v1.0.1_windows_amd64.tar.gz",
-      "checksum": "55462B6B457187427D2C997DEE78EE799B8B4BAC1009A64A585B5D136D3CA715",
-      "algorithm": "sha256"
-    },
-    {
       "id": "github_release/github.com/pnpm/pnpm/v10.33.0/pnpm-linux-arm64",
       "checksum": "06755AD2817548B84317D857D5C8003DC6E9E28416A3EA7467256C49AB400D48",
       "algorithm": "sha256"
