@@ -13,6 +13,10 @@ updates:
     directory: "/hello-world"
     schedule:
       interval: "weekly"
+  - package-ecosystem: "gomod"
+    directory: "/tools/archfit"
+    schedule:
+      interval: "weekly"
   - package-ecosystem: "npm"
     directories:
       - "/cocotola-test/playwright"
