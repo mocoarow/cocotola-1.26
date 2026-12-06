@@ -367,7 +367,11 @@ tasks:
         if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then set -- "$@" -summary "$GITHUB_STEP_SUMMARY"; fi
         go run "$RH" compare "$@"
 
-  test-go-remote:
+  test-go-ci:
+    desc: "Run Go tests with coverage on the default ports so CI runs share cached test results (vars: REMOTE_CACHE, NO_TEST_CACHE)"
+    vars:
+      BAZEL_CONFIG: '{{ if eq (.REMOTE_CACHE | default "false") "true" }}--config=remote{{ end }}'
+      TEST_CACHE_FLAG: '{{ if eq (.NO_TEST_CACHE | default "false") "true" }}--cache_test_results=no{{ end }}'
     cmds:
       - docker compose -f compose.test.yml up -d --wait test-postgres
       - docker compose -f compose.test.yml up -d --wait --force-recreate test-firestore
@@ -379,7 +383,7 @@ tasks:
           echo "could not resolve test-firestore host port" >&2
           exit 1
         fi
-        bazelisk coverage --config=remote //... --combined_report=lcov --test_output=errors --test_timeout=60 --test_size_filters=small,medium --test_env=FIRESTORE_EMULATOR_HOST="127.0.0.1:${FIRESTORE_PORT}"
+        bazelisk coverage {{ .BAZEL_CONFIG }} //... --combined_report=lcov --test_output=errors --test_timeout=60 --test_size_filters=small,medium {{ .TEST_CACHE_FLAG }} --test_env=FIRESTORE_EMULATOR_HOST="127.0.0.1:${FIRESTORE_PORT}"
       - |
         OUTPUT_PATH=$(bazelisk info output_path)
         cp "${OUTPUT_PATH}/_coverage/_coverage_report.dat" ./coverage.lcov
