@@ -58,6 +58,24 @@ func newTestCookie(name, value string) *http.Cookie {
 	}
 }
 
+// findCookie returns the first cookie with the given name, or nil when absent.
+func findCookie(cookies []*http.Cookie, name string) *http.Cookie {
+	for _, c := range cookies {
+		if c.Name == name {
+			return c
+		}
+	}
+	return nil
+}
+
+func cookieNamesOf(cookies []*http.Cookie) []string {
+	names := make([]string, 0, len(cookies))
+	for _, c := range cookies {
+		names = append(names, c.Name)
+	}
+	return names
+}
+
 func Test_AuthMiddleware_shouldReturn200AndSetUserID_whenValidBearerToken(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -224,14 +242,7 @@ func Test_AuthMiddleware_shouldSetNewCookie_whenSessionTokenExtended(t *testing.
 	assert.Equal(t, http.StatusOK, w.Code)
 
 	// verify cookie is refreshed with sliding window
-	cookies := w.Result().Cookies()
-	var sessionCookie *http.Cookie
-	for _, c := range cookies {
-		if c.Name == "session_token" {
-			sessionCookie = c
-			break
-		}
-	}
+	sessionCookie := findCookie(w.Result().Cookies(), "session_token")
 	require.NotNil(t, sessionCookie, "session_token cookie should be set with extended expiry")
 	assert.Equal(t, "session-token-value", sessionCookie.Value)
 	assert.True(t, sessionCookie.HttpOnly)
@@ -261,10 +272,7 @@ func Test_AuthMiddleware_shouldPreferBearerOverCookie(t *testing.T) {
 	// then
 	assert.Equal(t, http.StatusOK, w.Code)
 
-	cookies := w.Result().Cookies()
-	for _, c := range cookies {
-		assert.NotEqual(t, "session_token", c.Name)
-	}
+	assert.NotContains(t, cookieNamesOf(w.Result().Cookies()), "session_token")
 }
 
 func Test_AuthMiddleware_shouldReturn401_whenValidateSessionTokenRejectsToken(t *testing.T) {
