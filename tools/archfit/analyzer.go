@@ -44,5 +44,9 @@ func (r *runner) run(pass *analysis.Pass) (any, error) {
 		checkRepoMethods(pass)
 	}
 
+	if r.settings.DomainOp.Enabled {
+		checkDomainOp(pass)
+	}
+
 	return struct{}{}, nil
 }

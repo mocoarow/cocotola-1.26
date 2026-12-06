@@ -117,3 +117,55 @@ func Test_NewAnalyzer_shouldDisableRule_whenFlagIsFalse(t *testing.T) {
 	// when, then
 	runAnalyzer(t, a, "repomethodsdisabled/gateway")
 }
+
+func enableDomainOp(s *archfit.Settings) { s.DomainOp.Enabled = true }
+
+func Test_NewAnalyzer_shouldReportDomainOp_whenGatewayCallsDomainMutator(t *testing.T) {
+	t.Parallel()
+
+	// given
+	a := archfit.NewAnalyzer(only(enableDomainOp))
+
+	// when, then
+	runAnalyzer(t, a, "domainopbad/gateway")
+}
+
+func Test_NewAnalyzer_shouldNotReportDomainOp_whenMethodIsNotMutator(t *testing.T) {
+	t.Parallel()
+
+	// given
+	a := archfit.NewAnalyzer(only(enableDomainOp))
+
+	// when, then
+	runAnalyzer(t, a, "domainopok/gateway")
+}
+
+func Test_NewAnalyzer_shouldNotReportDomainOp_whenCalleeIsNotDomain(t *testing.T) {
+	t.Parallel()
+
+	// given
+	a := archfit.NewAnalyzer(only(enableDomainOp))
+
+	// when, then
+	runAnalyzer(t, a, "domainopnotdomain/gateway")
+}
+
+func Test_NewAnalyzer_shouldNotReportDomainOp_whenPackageIsNotGateway(t *testing.T) {
+	t.Parallel()
+
+	// given
+	a := archfit.NewAnalyzer(only(enableDomainOp))
+
+	// when, then
+	runAnalyzer(t, a, "domainopusecase/usecase")
+}
+
+func Test_NewAnalyzer_shouldNotReportDomainOp_whenRuleIsDisabled(t *testing.T) {
+	t.Parallel()
+
+	// given
+	a := archfit.NewAnalyzer(disabled())
+
+	// when, then
+	runAnalyzer(t, a, "domainopdisabled/gateway")
+}
