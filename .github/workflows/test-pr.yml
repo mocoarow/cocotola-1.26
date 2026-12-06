@@ -97,14 +97,15 @@ jobs:
       - uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab # 0.19.2
         with:
           bazelisk-version: 1.x
-          # Shared, stable key (NOT ${{ github.workflow }}) so PRs restore the
-          # disk cache populated by the Test Push run on main. GitHub Actions
-          # only lets a PR restore caches created on its base branch, and the
-          # per-workflow-name key meant the "Test PR" cache was never written on
-          # main -> every PR rebuilt the Go toolchain/stdlib from cold (~11 min).
-          disk-cache: go-bazel
+          bazelrc: build --disk_cache=~/.cache/bazel-disk
           repository-cache: true
           cache-save: false
+
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/bazel-disk
+          key: go-bazel-disk-${{ github.sha }}
+          restore-keys: go-bazel-disk-
 
       - run: bazel info
 
