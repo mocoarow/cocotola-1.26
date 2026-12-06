@@ -6,7 +6,28 @@ on:
       - main
 permissions: {}
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      go: ${{ steps.go-files.outputs.any_changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Get changed files outside cocotola-web
+        id: go-files
+        uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
+        with:
+          files: "**"
+          files_ignore: cocotola-web/**
+
   test_go:
+    needs: changes
+    if: needs.changes.outputs.go == 'true'
     strategy:
       matrix:
         go-version: [1.26.x]
