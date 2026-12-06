@@ -363,3 +363,105 @@ func Test_NewAnalyzer_shouldNotReportOccRetry_whenGenericRepositoryIsInstantiate
 	// when, then
 	runAnalyzer(t, a, "occretrygenericotheragg/usecase")
 }
+
+func enableLimitErr(s *archfit.Settings) { s.LimitErr.Enabled = true }
+
+func Test_NewAnalyzer_shouldReportLimitErr_whenUsecaseReturnsLimitSentinel(t *testing.T) {
+	t.Parallel()
+
+	// given
+	a := archfit.NewAnalyzer(only(enableLimitErr))
+
+	// when, then
+	runAnalyzer(t, a, "limiterrbad/usecase")
+}
+
+func Test_NewAnalyzer_shouldReportLimitErr_whenUsecaseWrapsDuplicateSentinel(t *testing.T) {
+	t.Parallel()
+
+	// given
+	a := archfit.NewAnalyzer(only(enableLimitErr))
+
+	// when, then
+	runAnalyzer(t, a, "limiterrwrapped/usecase")
+}
+
+func Test_NewAnalyzer_shouldNotReportLimitErr_whenSentinelIsNotLimit(t *testing.T) {
+	t.Parallel()
+
+	// given
+	a := archfit.NewAnalyzer(only(enableLimitErr))
+
+	// when, then
+	runAnalyzer(t, a, "limiterrok/usecase")
+}
+
+func Test_NewAnalyzer_shouldNotReportLimitErr_whenErrorComesFromAggregate(t *testing.T) {
+	t.Parallel()
+
+	// given
+	a := archfit.NewAnalyzer(only(enableLimitErr))
+
+	// when, then
+	runAnalyzer(t, a, "limiterraggregate/usecase")
+}
+
+func Test_NewAnalyzer_shouldNotReportLimitErr_whenSentinelIsNotDomain(t *testing.T) {
+	t.Parallel()
+
+	// given
+	a := archfit.NewAnalyzer(only(enableLimitErr))
+
+	// when, then
+	runAnalyzer(t, a, "limiterrnotdomain/usecase")
+}
+
+func Test_NewAnalyzer_shouldNotReportLimitErr_whenPackageIsNotUsecase(t *testing.T) {
+	t.Parallel()
+
+	// given
+	a := archfit.NewAnalyzer(only(enableLimitErr))
+
+	// when, then
+	runAnalyzer(t, a, "limiterrnotusecase/gateway")
+}
+
+func Test_NewAnalyzer_shouldNotReportLimitErr_whenRuleIsDisabled(t *testing.T) {
+	t.Parallel()
+
+	// given
+	a := archfit.NewAnalyzer(disabled())
+
+	// when, then
+	runAnalyzer(t, a, "limiterrdisabled/usecase")
+}
+
+func Test_NewAnalyzer_shouldNotReportLimitErr_whenNameDoesNotStartWithErr(t *testing.T) {
+	t.Parallel()
+
+	// given
+	a := archfit.NewAnalyzer(only(enableLimitErr))
+
+	// when, then
+	runAnalyzer(t, a, "limiterrnoprefix/usecase")
+}
+
+func Test_NewAnalyzer_shouldReportLimitErr_whenUsecaseReturnsExceedSentinel(t *testing.T) {
+	t.Parallel()
+
+	// given
+	a := archfit.NewAnalyzer(only(enableLimitErr))
+
+	// when, then
+	runAnalyzer(t, a, "limiterrexceed/usecase")
+}
+
+func Test_NewAnalyzer_shouldNotReportLimitErr_whenSentinelIsField(t *testing.T) {
+	t.Parallel()
+
+	// given
+	a := archfit.NewAnalyzer(only(enableLimitErr))
+
+	// when, then
+	runAnalyzer(t, a, "limiterrfield/usecase")
+}

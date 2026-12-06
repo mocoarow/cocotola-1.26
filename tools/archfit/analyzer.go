@@ -56,5 +56,9 @@ func (r *runner) run(pass *analysis.Pass) (any, error) {
 		checkOccRetry(pass)
 	}
 
+	if r.settings.LimitErr.Enabled {
+		checkLimitErr(pass)
+	}
+
 	return struct{}{}, nil
 }
