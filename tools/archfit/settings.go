@@ -23,6 +23,23 @@ type Settings struct {
 	LimitErr      Rule
 }
 
+func (s Settings) ruleEnabled(name string) (enabled, known bool) {
+	switch name {
+	case RuleRepoMethods:
+		return s.RepoMethods.Enabled, true
+	case RuleDomainOp:
+		return s.DomainOp.Enabled, true
+	case RuleVersionedSave:
+		return s.VersionedSave.Enabled, true
+	case RuleOccRetry:
+		return s.OccRetry.Enabled, true
+	case RuleLimitErr:
+		return s.LimitErr.Enabled, true
+	default:
+		return false, false
+	}
+}
+
 // DefaultSettings returns the settings used when nothing is configured.
 func DefaultSettings() Settings {
 	return Settings{

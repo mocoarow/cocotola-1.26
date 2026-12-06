@@ -7,6 +7,9 @@ import (
 	"golang.org/x/tools/go/analysis"
 )
 
+// subjectSep separates the subject from the description in a diagnostic message.
+const subjectSep = ": "
+
 // subject names obj as <package path>.<type>[.<method>] or <package path>.<name>.
 func subject(obj types.Object) string {
 	if fn, ok := obj.(*types.Func); ok {
@@ -33,7 +36,7 @@ func report(pass *analysis.Pass, rule string, pos token.Pos, subj, msg string) {
 		Pos:            pos,
 		End:            token.NoPos,
 		Category:       rule,
-		Message:        subj + ": " + msg,
+		Message:        subj + subjectSep + msg,
 		URL:            "",
 		SuggestedFixes: nil,
 		Related:        nil,
