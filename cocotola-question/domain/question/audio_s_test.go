@@ -29,7 +29,7 @@ func Test_NewAudioGenerationStatus_shouldReturnStatus_whenValueIsKnown(t *testin
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			// when
+			// given, when
 			s, err := question.NewAudioGenerationStatus(tt.value)
 
 			// then
@@ -42,7 +42,7 @@ func Test_NewAudioGenerationStatus_shouldReturnStatus_whenValueIsKnown(t *testin
 func Test_NewAudioGenerationStatus_shouldReturnError_whenValueIsUnknown(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	_, err := question.NewAudioGenerationStatus("done")
 
 	// then
@@ -55,7 +55,7 @@ func Test_AudioGenerationStatus_IsPending_shouldReturnTrue_whenPending(t *testin
 	// given
 	s := question.AudioGenerationStatusPending()
 
-	// then
+	// when, then
 	assert.True(t, s.IsPending())
 	assert.False(t, s.IsReady())
 }
@@ -66,7 +66,7 @@ func Test_AudioGenerationStatus_IsReady_shouldReturnTrue_whenReady(t *testing.T)
 	// given
 	s := question.AudioGenerationStatusReady()
 
-	// then
+	// when, then
 	assert.True(t, s.IsReady())
 	assert.False(t, s.IsPending())
 }
@@ -74,7 +74,7 @@ func Test_AudioGenerationStatus_IsReady_shouldReturnTrue_whenReady(t *testing.T)
 func Test_NewAudioRef_shouldReturnRef_whenAllFieldsAreValid(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	r, err := question.NewAudioRef("audio/questions/q1/source.opus", 5.2, 24000)
 
 	// then
@@ -87,7 +87,7 @@ func Test_NewAudioRef_shouldReturnRef_whenAllFieldsAreValid(t *testing.T) {
 func Test_NewAudioRef_shouldReturnError_whenPathIsEmpty(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	_, err := question.NewAudioRef("", 1.0, 100)
 
 	// then
@@ -97,7 +97,7 @@ func Test_NewAudioRef_shouldReturnError_whenPathIsEmpty(t *testing.T) {
 func Test_NewAudioRef_shouldReturnError_whenDurationIsNegative(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	_, err := question.NewAudioRef("path", -0.1, 100)
 
 	// then
@@ -107,7 +107,7 @@ func Test_NewAudioRef_shouldReturnError_whenDurationIsNegative(t *testing.T) {
 func Test_NewAudioRef_shouldReturnError_whenSizeIsNegative(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	_, err := question.NewAudioRef("path", 1.0, -1)
 
 	// then
@@ -147,7 +147,7 @@ func Test_NewAudioGeneration_shouldReturnAggregate_whenAllFieldsAreValid(t *test
 func Test_NewAudioGeneration_shouldReturnError_whenStatusIsZero(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	_, err := question.NewAudioGeneration(
 		question.AudioGenerationStatus{},
 		"hash",
@@ -164,7 +164,7 @@ func Test_NewAudioGeneration_shouldReturnError_whenStatusIsZero(t *testing.T) {
 func Test_NewAudioGeneration_shouldReturnError_whenInputHashIsEmpty(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	_, err := question.NewAudioGeneration(
 		question.AudioGenerationStatusPending(),
 		"",
@@ -181,7 +181,7 @@ func Test_NewAudioGeneration_shouldReturnError_whenInputHashIsEmpty(t *testing.T
 func Test_NewAudioGeneration_shouldReturnError_whenFailedAttemptsIsNegative(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	_, err := question.NewAudioGeneration(
 		question.AudioGenerationStatusFailed(),
 		"hash",
@@ -277,7 +277,7 @@ func Test_FillWordFillBlanks_shouldReplaceBracesWithInnerWord(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			// when
+			// given, when
 			got := question.FillWordFillBlanks(tt.input)
 
 			// then

@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"testing"
 
+	"github.com/stretchr/testify/require"
 	"go.opentelemetry.io/otel/baggage"
 
 	"github.com/mocoarow/cocotola-1.26/cocotola-lib/telemetry"
@@ -24,9 +25,7 @@ func Test_AddBaggageMembers_shouldAddMember_whenSingleValueProvided(t *testing.T
 	// then
 	bag := baggage.FromContext(ctx)
 	member := bag.Member("key1")
-	if member.Value() != "value1" {
-		t.Fatalf("expected baggage member key1=value1, got %s", member.Value())
-	}
+	require.Equal(t, "value1", member.Value())
 }
 
 func Test_AddBaggageMembers_shouldAddAllMembers_whenMultipleValuesProvided(t *testing.T) {
@@ -42,12 +41,8 @@ func Test_AddBaggageMembers_shouldAddAllMembers_whenMultipleValuesProvided(t *te
 
 	// then
 	bag := baggage.FromContext(ctx)
-	if bag.Member("k1").Value() != "v1" {
-		t.Fatalf("expected k1=v1, got %s", bag.Member("k1").Value())
-	}
-	if bag.Member("k2").Value() != "v2" {
-		t.Fatalf("expected k2=v2, got %s", bag.Member("k2").Value())
-	}
+	require.Equal(t, "v1", bag.Member("k1").Value())
+	require.Equal(t, "v2", bag.Member("k2").Value())
 }
 
 func Test_AddBaggageMembers_shouldSkipInvalidKey_whenKeyContainsInvalidChars(t *testing.T) {
@@ -66,12 +61,8 @@ func Test_AddBaggageMembers_shouldSkipInvalidKey_whenKeyContainsInvalidChars(t *
 
 	// then
 	bag := baggage.FromContext(ctx)
-	if bag.Member("valid-key").Value() != "value1" {
-		t.Fatalf("expected valid-key=value1, got %s", bag.Member("valid-key").Value())
-	}
-	if bag.Member("invalid key").Value() != "" {
-		t.Fatalf("expected invalid key to be skipped, got %s", bag.Member("invalid key").Value())
-	}
+	require.Equal(t, "value1", bag.Member("valid-key").Value())
+	require.Empty(t, bag.Member("invalid key").Value(), "expected invalid key to be skipped")
 }
 
 func Test_AddBaggageMembers_shouldReturnOriginalContext_whenEmptyValues(t *testing.T) {
@@ -87,7 +78,5 @@ func Test_AddBaggageMembers_shouldReturnOriginalContext_whenEmptyValues(t *testi
 
 	// then
 	bag := baggage.FromContext(newCtx)
-	if len(bag.Members()) != 0 {
-		t.Fatalf("expected no baggage members, got %d", len(bag.Members()))
-	}
+	require.Empty(t, bag.Members(), "expected no baggage members")
 }

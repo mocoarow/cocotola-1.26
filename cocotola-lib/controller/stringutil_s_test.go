@@ -1,8 +1,9 @@
 package controller_test
 
 import (
-	"reflect"
 	"testing"
+
+	"github.com/stretchr/testify/require"
 
 	"github.com/mocoarow/cocotola-1.26/cocotola-lib/controller"
 )
@@ -51,10 +52,11 @@ func Test_SplitCommaSeparated_shouldReturnExpectedSlice(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
+			// given, when
 			got := controller.SplitCommaSeparated(tt.input)
-			if !reflect.DeepEqual(got, tt.want) {
-				t.Fatalf("SplitCommaSeparated(%q) = %#v, want %#v", tt.input, got, tt.want)
-			}
+
+			// then
+			require.Equal(t, tt.want, got)
 		})
 	}
 }

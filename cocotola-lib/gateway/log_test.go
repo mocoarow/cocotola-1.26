@@ -72,13 +72,11 @@ func Test_stringToLogLevel_shouldReturnExpectedLevel(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			// when
+			// given, when
 			level := gateway.StringToLogLevel(tt.input)
 
 			// then
-			if level != tt.expected {
-				t.Fatalf("expected %v, got %v", tt.expected, level)
-			}
+			require.Equal(t, tt.expected, level)
 		})
 	}
 }

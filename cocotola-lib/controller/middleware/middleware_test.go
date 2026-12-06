@@ -11,6 +11,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/mocoarow/cocotola-1.26/cocotola-lib/controller/middleware"
 )
@@ -31,9 +32,7 @@ func Test_NewWaitMiddleware_shouldNotDelay_whenDurationIsZero(t *testing.T) {
 	elapsed := time.Since(start)
 
 	// then
-	if elapsed > 100*time.Millisecond {
-		t.Fatalf("expected no delay, but took %v", elapsed)
-	}
+	require.LessOrEqual(t, elapsed, 100*time.Millisecond, "expected no delay")
 }
 
 func Test_NewWaitMiddleware_shouldDelay_whenDurationIsPositive(t *testing.T) {
@@ -52,9 +51,7 @@ func Test_NewWaitMiddleware_shouldDelay_whenDurationIsPositive(t *testing.T) {
 	elapsed := time.Since(start)
 
 	// then
-	if elapsed < 150*time.Millisecond {
-		t.Fatalf("expected delay of ~200ms, but only took %v", elapsed)
-	}
+	require.GreaterOrEqual(t, elapsed, 150*time.Millisecond, "expected delay of ~200ms")
 }
 
 func Test_NewWaitMiddleware_shouldStopWaiting_whenContextCanceled(t *testing.T) {
@@ -78,9 +75,7 @@ func Test_NewWaitMiddleware_shouldStopWaiting_whenContextCanceled(t *testing.T) 
 	elapsed := time.Since(start)
 
 	// then
-	if elapsed > time.Second {
-		t.Fatalf("expected cancellation to stop waiting, but took %v", elapsed)
-	}
+	require.LessOrEqual(t, elapsed, time.Second, "expected cancellation to stop waiting")
 }
 
 func Test_PrometheusMiddleware_shouldProcessRequest_whenCalled(t *testing.T) {
@@ -100,9 +95,7 @@ func Test_PrometheusMiddleware_shouldProcessRequest_whenCalled(t *testing.T) {
 	router.ServeHTTP(w, req)
 
 	// then
-	if w.Code != http.StatusOK {
-		t.Fatalf("expected status 200, got %d", w.Code)
-	}
+	require.Equal(t, http.StatusOK, w.Code)
 }
 
 func newMetricsRouter(t *testing.T, reg *prometheus.Registry) *gin.Engine {

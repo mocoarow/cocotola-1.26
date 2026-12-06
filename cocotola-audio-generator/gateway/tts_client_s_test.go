@@ -13,7 +13,7 @@ import (
 func Test_ParseAudioEncoding_shouldReturnOggOpus_whenOggOpusIsGiven(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	enc, err := gateway.ParseAudioEncoding("OGG_OPUS")
 
 	// then
@@ -27,7 +27,7 @@ func Test_ParseAudioEncoding_shouldReturnOggOpus_whenOggOpusIsGiven(t *testing.T
 func Test_ParseAudioEncoding_shouldReturnMP3_whenMP3Given(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	enc, err := gateway.ParseAudioEncoding("MP3")
 
 	// then
@@ -41,7 +41,7 @@ func Test_ParseAudioEncoding_shouldReturnMP3_whenMP3Given(t *testing.T) {
 func Test_ParseAudioEncoding_shouldReturnError_whenUnknownEncodingGiven(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	enc, err := gateway.ParseAudioEncoding("FLAC")
 
 	// then
@@ -52,7 +52,7 @@ func Test_ParseAudioEncoding_shouldReturnError_whenUnknownEncodingGiven(t *testi
 func Test_NewTTSClient_shouldReturnErrUnspecifiedAudioEncoding_whenEncodingIsZeroValue(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	client, err := gateway.NewTTSClient(t.Context(), gateway.AudioEncoding{}, 0)
 
 	// then

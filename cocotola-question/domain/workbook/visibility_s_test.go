@@ -13,7 +13,7 @@ import (
 func Test_NewVisibility_shouldReturnPrivate_whenValueIsPrivate(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	v, err := workbook.NewVisibility("private")
 
 	// then
@@ -26,7 +26,7 @@ func Test_NewVisibility_shouldReturnPrivate_whenValueIsPrivate(t *testing.T) {
 func Test_NewVisibility_shouldReturnPublic_whenValueIsPublic(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	v, err := workbook.NewVisibility("public")
 
 	// then
@@ -51,7 +51,7 @@ func Test_NewVisibility_shouldReturnError_whenValueIsInvalid(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			// when
+			// given, when
 			_, err := workbook.NewVisibility(tt.value)
 
 			// then
@@ -75,7 +75,7 @@ func Test_VisibilityFromSpaceType_shouldReturnMatchingVisibility_whenSpaceTypeIs
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			// when
+			// given, when
 			got, err := workbook.VisibilityFromSpaceType(tt.spaceType)
 
 			// then
@@ -88,7 +88,7 @@ func Test_VisibilityFromSpaceType_shouldReturnMatchingVisibility_whenSpaceTypeIs
 func Test_VisibilityFromSpaceType_shouldReturnErrInvalidSpaceType_whenSpaceTypeIsZero(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	_, err := workbook.VisibilityFromSpaceType(domain.SpaceType{})
 
 	// then
@@ -98,7 +98,7 @@ func Test_VisibilityFromSpaceType_shouldReturnErrInvalidSpaceType_whenSpaceTypeI
 func Test_VisibilityPrivate_shouldReturnPrivateType(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	v := workbook.VisibilityPrivate()
 
 	// then
@@ -109,7 +109,7 @@ func Test_VisibilityPrivate_shouldReturnPrivateType(t *testing.T) {
 func Test_VisibilityPublic_shouldReturnPublicType(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	v := workbook.VisibilityPublic()
 
 	// then

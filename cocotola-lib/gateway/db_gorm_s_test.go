@@ -108,6 +108,17 @@ func errorSpanStatusDescription(t *testing.T, recorder *tracetest.SpanRecorder) 
 	return ""
 }
 
+func spanQueryText(span sdktrace.ReadOnlySpan) string {
+	var queryText string
+	for _, attr := range span.Attributes() {
+		if attr.Key == semconv.DBQueryTextKey {
+			queryText = attr.Value.AsString()
+		}
+	}
+
+	return queryText
+}
+
 func Test_openGormDBWithObservers_shouldNotLogBoundValues_whenQueryFails(t *testing.T) {
 	t.Parallel()
 
@@ -223,12 +234,7 @@ func Test_openGormDBWithObservers_shouldNotRecordBoundValuesInSpanQueryText_when
 	// then
 	spans := recorder.Ended()
 	require.Len(t, spans, 1)
-	var queryText string
-	for _, attr := range spans[0].Attributes() {
-		if attr.Key == semconv.DBQueryTextKey {
-			queryText = attr.Value.AsString()
-		}
-	}
+	queryText := spanQueryText(spans[0])
 	require.Contains(t, queryText, "login_id = ?")
 	assert.NotContains(t, queryText, testLoginID)
 }

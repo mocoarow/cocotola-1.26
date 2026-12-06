@@ -36,4 +36,5 @@ smart_go_test(
         "web_server_s_test.go",
     ],
     embed = [":controller"],
+    deps = ["@com_github_stretchr_testify//require"],
 )

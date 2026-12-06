@@ -4,6 +4,8 @@ import (
 	"context"
 	"testing"
 
+	"github.com/stretchr/testify/require"
+
 	"github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway"
 )
 
@@ -17,9 +19,7 @@ func Test_DialectMySQL_Name_shouldReturnMySQL(t *testing.T) {
 	name := dialect.Name()
 
 	// then
-	if name != "mysql" {
-		t.Fatalf("expected 'mysql', got %q", name)
-	}
+	require.Equal(t, "mysql", name)
 }
 
 func Test_DialectMySQL_BoolDefaultValue_shouldReturnZero(t *testing.T) {
@@ -32,9 +32,7 @@ func Test_DialectMySQL_BoolDefaultValue_shouldReturnZero(t *testing.T) {
 	value := dialect.BoolDefaultValue()
 
 	// then
-	if value != "0" {
-		t.Fatalf("expected '0', got %q", value)
-	}
+	require.Equal(t, "0", value)
 }
 
 func Test_DialectPostgres_Name_shouldReturnPostgres(t *testing.T) {
@@ -47,9 +45,7 @@ func Test_DialectPostgres_Name_shouldReturnPostgres(t *testing.T) {
 	name := dialect.Name()
 
 	// then
-	if name != "postgres" {
-		t.Fatalf("expected 'postgres', got %q", name)
-	}
+	require.Equal(t, "postgres", name)
 }
 
 func Test_DialectPostgres_BoolDefaultValue_shouldReturnFalse(t *testing.T) {
@@ -62,9 +58,7 @@ func Test_DialectPostgres_BoolDefaultValue_shouldReturnFalse(t *testing.T) {
 	value := dialect.BoolDefaultValue()
 
 	// then
-	if value != "false" {
-		t.Fatalf("expected 'false', got %q", value)
-	}
+	require.Equal(t, "false", value)
 }
 
 func Test_InitDB_shouldReturnError_whenDriverNameIsInvalid(t *testing.T) {
@@ -86,7 +80,5 @@ func Test_InitDB_shouldReturnError_whenDriverNameIsInvalid(t *testing.T) {
 	_, _, err := gateway.InitDB(context.Background(), dbConfig, logConfig, "test-app")
 
 	// then
-	if err == nil {
-		t.Fatal("expected error for invalid driver name, got nil")
-	}
+	require.ErrorContains(t, err, "invalid database driver")
 }

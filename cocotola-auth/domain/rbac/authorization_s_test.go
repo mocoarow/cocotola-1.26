@@ -27,7 +27,7 @@ func Test_NewRBACAction_shouldReturnAction_whenValueIsValid(t *testing.T) {
 func Test_NewRBACAction_shouldReturnError_whenValueIsEmpty(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	_, err := rbac.NewAction("")
 
 	// then
@@ -51,7 +51,7 @@ func Test_NewRBACResource_shouldReturnResource_whenValueIsValid(t *testing.T) {
 func Test_NewRBACResource_shouldReturnError_whenValueIsEmpty(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	_, err := rbac.NewResource("")
 
 	// then
@@ -100,7 +100,7 @@ func Test_ResourceSpace_shouldFormatWithSpacePrefix(t *testing.T) {
 func Test_ResourceWorkbook_shouldFormatWithWorkbookPrefix(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	resource, err := rbac.ResourceWorkbook("abc123")
 
 	// then
@@ -111,7 +111,7 @@ func Test_ResourceWorkbook_shouldFormatWithWorkbookPrefix(t *testing.T) {
 func Test_ResourceWorkbook_shouldReturnError_whenIDIsEmpty(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	_, err := rbac.ResourceWorkbook("")
 
 	// then
@@ -121,7 +121,7 @@ func Test_ResourceWorkbook_shouldReturnError_whenIDIsEmpty(t *testing.T) {
 func Test_ResourceQuestion_shouldFormatWithQuestionPrefix(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	resource, err := rbac.ResourceQuestion("q456")
 
 	// then
@@ -132,7 +132,7 @@ func Test_ResourceQuestion_shouldFormatWithQuestionPrefix(t *testing.T) {
 func Test_ResourceQuestion_shouldReturnError_whenIDIsEmpty(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	_, err := rbac.ResourceQuestion("")
 
 	// then
@@ -142,7 +142,7 @@ func Test_ResourceQuestion_shouldReturnError_whenIDIsEmpty(t *testing.T) {
 func Test_ResourceAny_shouldReturnWildcard(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	resource := rbac.ResourceAny()
 
 	// then
@@ -166,7 +166,7 @@ func Test_NewRBACGroup_shouldReturnGroup_whenValueIsValid(t *testing.T) {
 func Test_NewRBACGroup_shouldReturnError_whenValueIsEmpty(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	_, err := rbac.NewGroup("")
 
 	// then
@@ -188,7 +188,7 @@ func Test_PredefinedGroups_shouldHaveCorrectValues(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			// then
+			// given, when, then
 			assert.Equal(t, tt.want, tt.group.Value())
 		})
 	}
@@ -208,7 +208,7 @@ func Test_IsLoginDenied_shouldReturnTrue_whenGroupIsSystemGroup(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			// when
+			// given, when
 			denied := rbac.IsLoginDenied(tt.group)
 
 			// then
@@ -220,7 +220,7 @@ func Test_IsLoginDenied_shouldReturnTrue_whenGroupIsSystemGroup(t *testing.T) {
 func Test_IsLoginDenied_shouldReturnFalse_whenGroupIsAdmin(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	denied := rbac.IsLoginDenied("admin")
 
 	// then
@@ -230,14 +230,14 @@ func Test_IsLoginDenied_shouldReturnFalse_whenGroupIsAdmin(t *testing.T) {
 func Test_EffectAllow_shouldReturnAllow(t *testing.T) {
 	t.Parallel()
 
-	// then
+	// given, when, then
 	assert.Equal(t, "allow", rbac.EffectAllow().Value())
 }
 
 func Test_EffectDeny_shouldReturnDeny(t *testing.T) {
 	t.Parallel()
 
-	// then
+	// given, when, then
 	assert.Equal(t, "deny", rbac.EffectDeny().Value())
 }
 
@@ -276,6 +276,8 @@ func Test_PredefinedActions_shouldHaveCorrectValues(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
+
+			// given, when, then
 			assert.Equal(t, tt.want, tt.action.Value())
 		})
 	}

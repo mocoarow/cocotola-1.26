@@ -13,7 +13,7 @@ import (
 func Test_NewQuestionType_shouldReturnWordFill_whenValueIsWordFill(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	qt, err := question.NewType("word_fill")
 
 	// then
@@ -24,7 +24,7 @@ func Test_NewQuestionType_shouldReturnWordFill_whenValueIsWordFill(t *testing.T)
 func Test_NewQuestionType_shouldReturnMultipleChoice_whenValueIsMultipleChoice(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	qt, err := question.NewType("multiple_choice")
 
 	// then
@@ -35,7 +35,7 @@ func Test_NewQuestionType_shouldReturnMultipleChoice_whenValueIsMultipleChoice(t
 func Test_NewQuestionType_shouldReturnOrdering_whenValueIsOrdering(t *testing.T) {
 	t.Parallel()
 
-	// when
+	// given, when
 	qt, err := question.NewType("ordering")
 
 	// then
@@ -59,7 +59,7 @@ func Test_NewQuestionType_shouldReturnError_whenValueIsInvalid(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			// when
+			// given, when
 			_, err := question.NewType(tt.value)
 
 			// then

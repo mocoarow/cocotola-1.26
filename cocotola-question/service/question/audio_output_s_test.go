@@ -24,7 +24,7 @@ func Test_AudioOutputFromRefs_shouldReturnNil_whenNoSlotHasRef(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			// when
+			// given, when
 			out := question.AudioOutputFromRefs(tt.refs)
 
 			// then

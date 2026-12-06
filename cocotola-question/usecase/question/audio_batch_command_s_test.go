@@ -440,6 +440,13 @@ func Test_AudioBatchCommand_ReclaimStaleAudio_shouldSkipItem_whenAudioGeneration
 	assert.Equal(t, 0, output.Reclaimed)
 }
 
+// expectFindFailedAudioFromAttempt expects one empty FindFailedAudio call for each retryable attempt count from fromAttempt.
+func expectFindFailedAudioFromAttempt(failed *mockfailedAudioFinder, fromAttempt, limit int, before func(attempts int) any) {
+	for attempts := fromAttempt; attempts < domainquestion.MaxAudioFailedAttempts; attempts++ {
+		failed.On("FindFailedAudio", mock.Anything, attempts, before(attempts), limit).Return(nil, nil).Once()
+	}
+}
+
 func newEmptyFailedAudioFinder(t *testing.T) *mockfailedAudioFinder {
 	t.Helper()
 	failed := newMockfailedAudioFinder(t)
@@ -485,10 +492,9 @@ func Test_AudioBatchCommand_ReclaimStaleAudio_shouldQueryEachRetryableAttemptCou
 	stale := newMockstaleGeneratingAudioFinder(t)
 	stale.On("FindStaleGenerating", mock.Anything, mock.Anything, 50).Return(nil, nil)
 	failed := newMockfailedAudioFinder(t)
-
-	for attempts := 1; attempts < domainquestion.MaxAudioFailedAttempts; attempts++ {
-		failed.On("FindFailedAudio", mock.Anything, attempts, fixedNow.Add(-domainquestion.AudioRetryBackoff(attempts)), 50).Return(nil, nil).Once()
-	}
+	expectFindFailedAudioFromAttempt(failed, 1, 50, func(attempts int) any {
+		return fixedNow.Add(-domainquestion.AudioRetryBackoff(attempts))
+	})
 	cmd := questionusecase.NewAudioBatchCommand(nil, nil, stale, failed, nil, contentjson.Parser{}, cfg)
 	input, err := questionservice.NewReclaimStaleAudioInput(time.Minute, 50)
 	require.NoError(t, err)
@@ -537,10 +543,7 @@ func Test_AudioBatchCommand_ReclaimStaleAudio_shouldQueryRemainingLimit_whenEarl
 	stale.On("FindStaleGenerating", mock.Anything, mock.Anything, 2).Return(nil, nil)
 	failed := newMockfailedAudioFinder(t)
 	failed.On("FindFailedAudio", mock.Anything, 1, mock.Anything, 2).Return([]domainquestion.Question{q}, nil).Once()
-
-	for attempts := 2; attempts < domainquestion.MaxAudioFailedAttempts; attempts++ {
-		failed.On("FindFailedAudio", mock.Anything, attempts, mock.Anything, 1).Return(nil, nil).Once()
-	}
+	expectFindFailedAudioFromAttempt(failed, 2, 1, func(int) any { return mock.Anything })
 	saver := newMockquestionSaver(t)
 	saver.On("Save", mock.Anything, mock.Anything).Return(nil).Once()
 	cmd := questionusecase.NewAudioBatchCommand(nil, nil, stale, failed, saver, contentjson.Parser{}, questionusecase.UsecaseConfig{})

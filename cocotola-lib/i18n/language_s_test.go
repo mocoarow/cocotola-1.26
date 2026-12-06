@@ -23,7 +23,7 @@ func Test_IsValidISO6391_shouldReturnTrue_whenValueIsLowercaseTwoLetters(t *test
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			// when
+			// given, when
 			ok := i18n.IsValidISO6391(tt.value)
 
 			// then
@@ -52,7 +52,7 @@ func Test_IsValidISO6391_shouldReturnFalse_whenValueIsInvalid(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			// when
+			// given, when
 			ok := i18n.IsValidISO6391(tt.value)
 
 			// then
