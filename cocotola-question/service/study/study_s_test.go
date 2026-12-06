@@ -31,10 +31,7 @@ func Test_NewGetStudyQuestionsInput_shouldSucceed_whenExcludeIDsCountIsAtLimit(t
 	t.Parallel()
 
 	// given: an excludeIDs slice exactly at the maximum allowed size.
-	excludeIDs := make([]string, studyservice.MaxExcludeIDsCount)
-	for i := range excludeIDs {
-		excludeIDs[i] = "q"
-	}
+	excludeIDs := slices.Repeat([]string{"q"}, studyservice.MaxExcludeIDsCount)
 
 	// when
 	input, err := studyservice.NewGetStudyQuestionsInput(studyservice.GetStudyQuestionsInputParams{
@@ -56,10 +53,7 @@ func Test_NewGetStudyQuestionsInput_shouldReturnError_whenExcludeIDsCountExceeds
 	t.Parallel()
 
 	// given: an excludeIDs slice one item past the maximum.
-	excludeIDs := make([]string, studyservice.MaxExcludeIDsCount+1)
-	for i := range excludeIDs {
-		excludeIDs[i] = "q"
-	}
+	excludeIDs := slices.Repeat([]string{"q"}, studyservice.MaxExcludeIDsCount+1)
 
 	// when
 	_, err := studyservice.NewGetStudyQuestionsInput(studyservice.GetStudyQuestionsInputParams{
