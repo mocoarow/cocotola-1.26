@@ -3,6 +3,8 @@ package main_test
 import (
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+
 	main "github.com/mocoarow/cocotola-1.26/hello-world"
 )
 
@@ -16,7 +18,5 @@ func Test_Message_shouldReturnHelloWorld(t *testing.T) {
 	got := main.Message()
 
 	// then
-	if got != expected {
-		t.Errorf("Message() = %q, want %q", got, expected)
-	}
+	assert.Equal(t, expected, got)
 }
