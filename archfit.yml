@@ -1,0 +1,67 @@
+---
+cocotola-auth:
+  - rule: repomethods
+    target: github.com/mocoarow/cocotola-1.26/cocotola-auth/gateway.HealthRepository
+    reason: 疎通確認。集約を持たない
+  - rule: repomethods
+    target: github.com/mocoarow/cocotola-1.26/cocotola-auth/gateway.RBACRepository
+    reason: casbin のポリシー保存口。集約のリポジトリではない
+  - rule: versionedsave
+    target: github.com/mocoarow/cocotola-1.26/cocotola-auth/gateway.AccessTokenRepository.Save
+    reason: 作ったら変えないトークン
+  - rule: versionedsave
+    target: github.com/mocoarow/cocotola-1.26/cocotola-auth/gateway.SessionTokenRepository.Save
+    reason: 作ったら変えないトークン
+  - rule: occretry
+    target: github.com/mocoarow/cocotola-1.26/cocotola-auth/usecase/user.ChangePasswordCommand.ChangePassword
+    reason: 未修正。Retry で包む
+
+cocotola-question:
+  - rule: repomethods
+    target: github.com/mocoarow/cocotola-1.26/cocotola-question/gateway.HealthRepository
+    reason: 疎通確認。集約を持たない
+  - rule: repomethods
+    target: github.com/mocoarow/cocotola-1.26/cocotola-question/gateway.StudyDailyStatsRepository.IncrementToday
+    reason: Firestore の原子的な加算で競合を避ける集計値
+  - rule: repomethods
+    target: github.com/mocoarow/cocotola-1.26/cocotola-question/gateway.StudyRecordRepository.DeleteByWorkbookID
+    reason: 利用者がワークブックの学習履歴を消す操作
+  - rule: repomethods
+    target: github.com/mocoarow/cocotola-1.26/cocotola-question/gateway.QuestionRepository.Create
+    reason: 未修正。question の Save と updateActiveList に戻す
+  - rule: domainop
+    target: github.com/mocoarow/cocotola-1.26/cocotola-question/gateway.QuestionRepository.Create
+    reason: 未修正。question の Save と updateActiveList に戻す
+  - rule: versionedsave
+    target: github.com/mocoarow/cocotola-1.26/cocotola-question/gateway.ReferenceRepository.Save
+    reason: 文書の Create で重複を防ぐ。更新しない
+  - rule: occretry
+    target: github.com/mocoarow/cocotola-1.26/cocotola-question/usecase/question.AudioBatchCommand.ClaimAudio
+    reason: 音声生成のバッチ。競合は次の実行で拾う
+  - rule: occretry
+    target: github.com/mocoarow/cocotola-1.26/cocotola-question/usecase/question.AudioBatchCommand.CompleteAudio
+    reason: 音声生成のバッチ。競合は次の実行で拾う
+  - rule: occretry
+    target: github.com/mocoarow/cocotola-1.26/cocotola-question/usecase/question.AudioBatchCommand.FailAudio
+    reason: 音声生成のバッチ。競合は次の実行で拾う
+  - rule: occretry
+    target: github.com/mocoarow/cocotola-1.26/cocotola-question/usecase/question.AudioBatchCommand.ReclaimStaleAudio
+    reason: 音声生成のバッチ。競合は次の実行で拾う
+  - rule: occretry
+    target: github.com/mocoarow/cocotola-1.26/cocotola-question/usecase/question.UpdateQuestionCommand.UpdateQuestion
+    reason: 未修正。Retry で包む
+  - rule: occretry
+    target: github.com/mocoarow/cocotola-1.26/cocotola-question/usecase/study.RecordAnswerCommand.RecordAnswer
+    reason: 未修正。Retry で包む
+  - rule: occretry
+    target: github.com/mocoarow/cocotola-1.26/cocotola-question/usecase/workbook.CreateWorkbookCommand.CreateWorkbook
+    reason: 未修正。Retry で包む
+  - rule: occretry
+    target: github.com/mocoarow/cocotola-1.26/cocotola-question/usecase/workbook.DeleteWorkbookCommand.DeleteWorkbook
+    reason: 未修正。Retry で包む
+  - rule: occretry
+    target: github.com/mocoarow/cocotola-1.26/cocotola-question/usecase/workbook.UpdateWorkbookCommand.UpdateWorkbook
+    reason: 未修正。Retry で包む
+  - rule: limiterr
+    target: github.com/mocoarow/cocotola-1.26/cocotola-question/usecase/workbook.CreateWorkbookCommand.loadOwnedListWithLimit
+    reason: 未修正。上限の判定は OwnedWorkbookList.Add に任せる

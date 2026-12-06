@@ -54,6 +54,17 @@ tasks:
       - task: teststyle-go-project
         vars:
           GO_PROJECT: "{{ .GO_PROJECT }}"
+      - task: archfit-go-project
+        vars:
+          GO_PROJECT: "{{ .GO_PROJECT }}"
+    requires:
+      vars: [GO_PROJECT]
+
+  archfit-go-project:
+    dir: "{{ .GO_PROJECT }}"
+    cmds:
+      - GOWORK=off go -C {{ .ROOT_DIR }}/tools/archfit build -o bin/archfit ./cmd/archfit
+      - "{{ .ROOT_DIR }}/tools/archfit/bin/archfit -config={{ .ROOT_DIR }}/archfit.yml -module={{ .GO_PROJECT }} ./..."
     requires:
       vars: [GO_PROJECT]
 
@@ -106,6 +117,14 @@ tasks:
     cmds:
       - bash tools/mutation/run.sh
 
+  lint-archfit:
+    desc: "Run golangci-lint for tools/archfit"
+    dir: tools/archfit
+    env:
+      GOWORK: "off"
+    cmds:
+      - golangci-lint run --config ../../.golangci.yml --timeout=5m
+
   lint:
     cmds:
       - for:
@@ -113,6 +132,7 @@ tasks:
         task: lint-go-project
         vars:
           GO_PROJECT: "{{ .ITEM }}"
+      - task: lint-archfit
 
   kics:
     cmds:
@@ -308,12 +328,20 @@ tasks:
         OUTPUT_PATH=$(bazelisk info output_path)
         cp "${OUTPUT_PATH}/_coverage/_coverage_report.dat" ./coverage.lcov
 
+  test-archfit:
+    desc: "Run tests for tools/archfit"
+    env:
+      GOWORK: "off"
+    cmds:
+      - go -C tools/archfit test ./...
+
   test:
-    desc: "Run all tests (Go + Web + mutation tools)"
+    desc: "Run all tests (Go + Web + mutation tools + archfit)"
     cmds:
       - task: test-go
       - task: test-web
       - task: test-mutation-tools
+      - task: test-archfit
 
   health:
     desc: "Refresh coverage.lcov, record a repohealth snapshot and write the Markdown report"
