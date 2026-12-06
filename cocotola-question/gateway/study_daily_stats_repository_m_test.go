@@ -12,6 +12,14 @@ import (
 	"github.com/mocoarow/cocotola-1.26/cocotola-question/gateway"
 )
 
+// incrementDays records one correct answer on each date key.
+func incrementDays(ctx context.Context, t *testing.T, repo *gateway.StudyDailyStatsRepository, userID string, now time.Time, dateKeys ...string) {
+	t.Helper()
+	for _, d := range dateKeys {
+		require.NoError(t, repo.IncrementToday(ctx, userID, d, "Asia/Tokyo", true, now))
+	}
+}
+
 func Test_StudyDailyStatsRepository_IncrementToday_shouldCreateBucket_whenFirstWrite(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -146,9 +154,7 @@ func Test_StudyDailyStatsRepository_FindRange_shouldReturnOnlyBucketsInRange(t *
 	userID := "test-user-range-" + t.Name()
 	now := time.Now()
 
-	for _, d := range []string{"2026-06-12", "2026-06-13", "2026-06-14", "2026-06-15"} {
-		require.NoError(t, repo.IncrementToday(ctx, userID, d, "Asia/Tokyo", true, now))
-	}
+	incrementDays(ctx, t, repo, userID, now, "2026-06-12", "2026-06-13", "2026-06-14", "2026-06-15")
 
 	// when
 	stats, err := repo.FindRange(ctx, userID, "2026-06-13", "2026-06-14")

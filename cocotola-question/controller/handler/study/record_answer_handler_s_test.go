@@ -289,10 +289,7 @@ func Test_RecordAnswerHandler_shouldReturn200_whenMultipleChoiceSelectedChoiceId
 func Test_RecordAnswerHandler_shouldReturn400WithGenericMessage_whenSelectedChoiceIDsExceedLimit(t *testing.T) {
 	t.Parallel()
 
-	tooMany := make([]string, studyservice.MaxSelectedChoiceIDsCount+1)
-	for i := range tooMany {
-		tooMany[i] = "c"
-	}
+	tooMany := slices.Repeat([]string{"c"}, studyservice.MaxSelectedChoiceIDsCount+1)
 	tests := []struct {
 		name string
 		ids  []string
