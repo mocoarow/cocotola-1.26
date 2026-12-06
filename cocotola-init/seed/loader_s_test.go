@@ -4,6 +4,7 @@ package seed_test
 
 import (
 	"encoding/json"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -11,6 +12,36 @@ import (
 
 	"github.com/mocoarow/cocotola-1.26/cocotola-init/seed"
 )
+
+func assertQuestionContentsAreValidJSON(t *testing.T, seeds []seed.PublicWorkbookSeed) {
+	t.Helper()
+
+	for _, s := range seeds {
+		for _, q := range s.Questions {
+			assert.Truef(t, json.Valid([]byte(q.Content)), "workbook %q question %q content must be valid JSON", s.SeedKey, q.SeedKey)
+		}
+	}
+}
+
+func assertSeedsAreUniqueAndComplete(t *testing.T, seeds []seed.PublicWorkbookSeed) {
+	t.Helper()
+
+	keys := make(map[string]bool, len(seeds))
+	for _, s := range seeds {
+		assert.NotEmptyf(t, s.SeedKey, "seedKey must be non-empty for %q", s.Title)
+		assert.NotEmptyf(t, s.Title, "title must be non-empty for %q", s.SeedKey)
+		assert.Falsef(t, keys[s.SeedKey], "duplicate seedKey %q", s.SeedKey)
+		keys[s.SeedKey] = true
+	}
+}
+
+func questionTypesOf(questions []seed.QuestionSeed) []string {
+	types := make([]string, 0, len(questions))
+	for _, q := range questions {
+		types = append(types, q.QuestionType)
+	}
+	return types
+}
 
 func Test_DefaultSeeds_shouldHaveValidJSONContent_whenLoaded(t *testing.T) {
 	t.Parallel()
@@ -20,11 +51,7 @@ func Test_DefaultSeeds_shouldHaveValidJSONContent_whenLoaded(t *testing.T) {
 
 	// then
 	require.NoError(t, err)
-	for _, s := range seeds {
-		for _, q := range s.Questions {
-			assert.Truef(t, json.Valid([]byte(q.Content)), "workbook %q question %q content must be valid JSON", s.SeedKey, q.SeedKey)
-		}
-	}
+	assertQuestionContentsAreValidJSON(t, seeds)
 }
 
 func Test_DefaultSeeds_shouldReturnNonEmpty(t *testing.T) {
@@ -46,13 +73,7 @@ func Test_DefaultSeeds_shouldReturnUniqueAndCompleteSeeds(t *testing.T) {
 
 	// then
 	require.NoError(t, err)
-	keys := make(map[string]bool, len(seeds))
-	for _, s := range seeds {
-		assert.NotEmptyf(t, s.SeedKey, "seedKey must be non-empty for %q", s.Title)
-		assert.NotEmptyf(t, s.Title, "title must be non-empty for %q", s.SeedKey)
-		assert.Falsef(t, keys[s.SeedKey], "duplicate seedKey %q", s.SeedKey)
-		keys[s.SeedKey] = true
-	}
+	assertSeedsAreUniqueAndComplete(t, seeds)
 }
 
 const orderingWorkbookSeedKey = "ordering-en-jp-v1"
@@ -88,9 +109,7 @@ func Test_DefaultSeeds_shouldHaveOrderingQuestionType_whenOrderingWorkbookIsLoad
 	wb := findDefaultSeed(t, orderingWorkbookSeedKey)
 
 	// then
-	for _, q := range wb.Questions {
-		assert.Equalf(t, "ordering", q.QuestionType, "question %q", q.SeedKey)
-	}
+	assert.Equal(t, slices.Repeat([]string{"ordering"}, len(wb.Questions)), questionTypesOf(wb.Questions))
 }
 
 func Test_validateSeeds_shouldReturnNil_whenLanguageIsISO6391(t *testing.T) {
