@@ -34,6 +34,18 @@ func discardLogger() *slog.Logger {
 	return slog.New(slog.DiscardHandler)
 }
 
+func assertTagsMatchQuestionPattern(t *testing.T, inputs []seed.AddQuestionInput) {
+	t.Helper()
+
+	for _, input := range inputs {
+		assert.NotEmpty(t, input.Tags, "seeder must prepend the seed identity tag")
+		for _, tag := range input.Tags {
+			assert.Regexp(t, questionTagPattern, tag,
+				"every emitted tag must satisfy cocotola-question's tag pattern")
+		}
+	}
+}
+
 func sampleSeeds() []seed.PublicWorkbookSeed {
 	return []seed.PublicWorkbookSeed{
 		{
@@ -488,13 +500,7 @@ func Test_PublicWorkbookSeeder_SeedPublicWorkbooks_shouldEmitQuestionTagsMatchin
 	// then
 	require.NoError(t, err)
 	require.Len(t, captured, 2)
-	for _, input := range captured {
-		assert.NotEmpty(t, input.Tags, "seeder must prepend the seed identity tag")
-		for _, tag := range input.Tags {
-			assert.Regexp(t, questionTagPattern, tag,
-				"every emitted tag must satisfy cocotola-question's tag pattern")
-		}
-	}
+	assertTagsMatchQuestionPattern(t, captured)
 }
 
 func Test_PublicWorkbookSeeder_SeedPublicWorkbooks_shouldSendDescriptionAsIs_whenCreatingWorkbook(t *testing.T) {

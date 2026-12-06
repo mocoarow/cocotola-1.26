@@ -11,17 +11,11 @@ import (
 	"github.com/mocoarow/cocotola-1.26/cocotola-init/seed"
 )
 
-func Test_DefaultCSVManifest_shouldReturnUniqueAndCompleteEntries(t *testing.T) {
-	t.Parallel()
+func assertEntriesAreUniqueAndComplete(t *testing.T, entries []seed.CSVWorkbookEntry) {
+	t.Helper()
 
-	// given, when
-	manifest, err := seed.DefaultCSVManifest()
-
-	// then
-	require.NoError(t, err)
-
-	keys := make(map[string]bool, len(manifest.Workbooks))
-	for _, e := range manifest.Workbooks {
+	keys := make(map[string]bool, len(entries))
+	for _, e := range entries {
 		assert.NotEmptyf(t, e.SeedKey, "seedKey must be non-empty for %q", e.Title)
 		assert.NotEmptyf(t, e.Title, "title must be non-empty for %q", e.SeedKey)
 		assert.NotEmptyf(t, e.Format, "format must be non-empty for %q", e.SeedKey)
@@ -30,6 +24,40 @@ func Test_DefaultCSVManifest_shouldReturnUniqueAndCompleteEntries(t *testing.T) 
 		assert.Falsef(t, keys[e.SeedKey], "duplicate seedKey %q", e.SeedKey)
 		keys[e.SeedKey] = true
 	}
+}
+
+// sharedSeedKeys returns the seedKeys that appear in both the YAML seeds and the CSV entries.
+func sharedSeedKeys(seeds []seed.PublicWorkbookSeed, entries []seed.CSVWorkbookEntry) []string {
+	yamlKeys := make(map[string]bool, len(seeds))
+	for _, s := range seeds {
+		yamlKeys[s.SeedKey] = true
+	}
+	var shared []string
+	for _, e := range entries {
+		if yamlKeys[e.SeedKey] {
+			shared = append(shared, e.SeedKey)
+		}
+	}
+	return shared
+}
+
+func entriesBySeedKey(entries []seed.CSVWorkbookEntry) map[string]seed.CSVWorkbookEntry {
+	bySeedKey := make(map[string]seed.CSVWorkbookEntry, len(entries))
+	for _, e := range entries {
+		bySeedKey[e.SeedKey] = e
+	}
+	return bySeedKey
+}
+
+func Test_DefaultCSVManifest_shouldReturnUniqueAndCompleteEntries(t *testing.T) {
+	t.Parallel()
+
+	// given, when
+	manifest, err := seed.DefaultCSVManifest()
+
+	// then
+	require.NoError(t, err)
+	assertEntriesAreUniqueAndComplete(t, manifest.Workbooks)
 }
 
 func Test_CSVWorkbookManifest_validate_shouldReturnNil_whenLanguagesAreISO6391(t *testing.T) {
@@ -132,23 +160,13 @@ func Test_DefaultCSVManifest_shouldNotShareSeedKeyWithDefaultSeeds_whenBothEmbed
 	// given: both kinds of workbooks live in the same public space, keyed by seedKey
 	seeds, err := seed.DefaultSeeds()
 	require.NoError(t, err)
-	yamlKeys := make(map[string]bool, len(seeds))
-	for _, s := range seeds {
-		yamlKeys[s.SeedKey] = true
-	}
 
 	// when
 	manifest, err := seed.DefaultCSVManifest()
 
 	// then
 	require.NoError(t, err)
-	var shared []string
-	for _, e := range manifest.Workbooks {
-		if yamlKeys[e.SeedKey] {
-			shared = append(shared, e.SeedKey)
-		}
-	}
-	assert.Empty(t, shared)
+	assert.Empty(t, sharedSeedKeys(seeds, manifest.Workbooks))
 }
 
 func Test_DefaultCSVManifest_shouldMapCEFRB1WorkbookToGeneratedCSV(t *testing.T) {
@@ -159,11 +177,7 @@ func Test_DefaultCSVManifest_shouldMapCEFRB1WorkbookToGeneratedCSV(t *testing.T)
 
 	// then
 	require.NoError(t, err)
-	gcsObjects := make(map[string]string, len(manifest.Workbooks))
-	for _, e := range manifest.Workbooks {
-		gcsObjects[e.SeedKey] = e.GCSObject
-	}
-	assert.Equal(t, "cefr_b1_questions.csv", gcsObjects["cefr-b1-wordfill-v1"])
+	assert.Equal(t, "cefr_b1_questions.csv", entriesBySeedKey(manifest.Workbooks)["cefr-b1-wordfill-v1"].GCSObject)
 }
 
 func Test_DefaultCSVManifest_shouldMapCEFRB1OrderingWorkbookToGeneratedCSV(t *testing.T) {
@@ -174,10 +188,6 @@ func Test_DefaultCSVManifest_shouldMapCEFRB1OrderingWorkbookToGeneratedCSV(t *te
 
 	// then
 	require.NoError(t, err)
-	entries := make(map[string]seed.CSVWorkbookEntry, len(manifest.Workbooks))
-	for _, e := range manifest.Workbooks {
-		entries[e.SeedKey] = e
-	}
 	assert.Equal(t, seed.CSVWorkbookEntry{
 		SeedKey:     "cefr-b1-ordering-v1",
 		Title:       "並べ替え問題: CEFR B1 構文",
@@ -187,5 +197,5 @@ func Test_DefaultCSVManifest_shouldMapCEFRB1OrderingWorkbookToGeneratedCSV(t *te
 		SourceLang:  "ja",
 		TargetLang:  "en",
 		GCSObject:   "ordering_b1_questions.csv",
-	}, entries["cefr-b1-ordering-v1"])
+	}, entriesBySeedKey(manifest.Workbooks)["cefr-b1-ordering-v1"])
 }
