@@ -13,6 +13,7 @@ jobs:
     outputs:
       go: ${{ steps.go-files.outputs.any_modified == 'true' || steps.self.outputs.any_modified == 'true' }}
       web: ${{ steps.web-files.outputs.any_modified == 'true' || steps.web-extra.outputs.any_modified == 'true' }}
+      db: ${{ steps.db-files.outputs.any_modified }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -77,6 +78,17 @@ jobs:
             .github/workflows/test-pr.yml
             cocotola-question/domain/question/testdata/**
 
+      # Bazel does not see these files, so cached DB test results would hide a broken schema.
+      - name: Get changed test database files
+        id: db-files
+        uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
+        with:
+          fail_on_initial_diff_error: true
+          output_renamed_files_as_deleted_and_added: true
+          files: |
+            init-postgres/**
+            compose.test.yml
+
   test_go:
     needs: changes
     if: needs.changes.outputs.go == 'true'
@@ -125,7 +137,10 @@ jobs:
           test -s "${RUNNER_TEMP}/image_targets.txt"
           bazelisk build --nobuild --target_pattern_file="${RUNNER_TEMP}/image_targets.txt"
 
-      - run: task test-go
+      # Same task as Test Push, so test results cached on main are reused.
+      - run: task test-go-ci NO_TEST_CACHE="${DB_CHANGED}"
+        env:
+          DB_CHANGED: ${{ needs.changes.outputs.db }}
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

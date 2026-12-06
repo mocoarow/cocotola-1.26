@@ -1,4 +1,5 @@
 common --enable_bzlmod
+# Keep the runner's PATH out of action keys so main and PR runs share cached test results.
 common --incompatible_strict_action_env
 
 # Default builds run locally. Add `--config=remote` when you explicitly want the remote cache.
