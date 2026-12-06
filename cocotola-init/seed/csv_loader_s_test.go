@@ -39,6 +39,27 @@ func parseWordFillContent(t *testing.T, content string) wordFillContent {
 	return c
 }
 
+// wordFillSourceTexts returns the source text of every question whose seedKey matches.
+func wordFillSourceTexts(t *testing.T, questions []seed.QuestionSeed, seedKey string) []string {
+	t.Helper()
+
+	var texts []string
+	for _, q := range questions {
+		if q.SeedKey == seedKey {
+			texts = append(texts, parseWordFillContent(t, q.Content).Source.Text)
+		}
+	}
+	return texts
+}
+
+func orderIndexesOf(questions []seed.QuestionSeed) []int32 {
+	indexes := make([]int32, 0, len(questions))
+	for _, q := range questions {
+		indexes = append(indexes, q.OrderIndex)
+	}
+	return indexes
+}
+
 // tatoebaAttr builds the expected attribution string for a ja/en sentence pair
 // where both authors are known.
 func tatoebaAttr(jaNumber, jaAuthor, enNumber, enAuthor string) string {
@@ -298,14 +319,7 @@ func Test_LoadCSVWorkbookSeed_shouldKeepFirstRow_whenIDDuplicated(t *testing.T) 
 
 	// then
 	require.NoError(t, err)
-	var srcTextsForID1 []string
-	for _, q := range got.Seed.Questions {
-		if q.SeedKey == "1" {
-			srcTextsForID1 = append(srcTextsForID1, parseWordFillContent(t, q.Content).Source.Text)
-		}
-	}
-
-	assert.Equal(t, []string{"日本語1"}, srcTextsForID1)
+	assert.Equal(t, []string{"日本語1"}, wordFillSourceTexts(t, got.Seed.Questions, "1"))
 }
 
 func Test_LoadCSVWorkbookSeed_shouldDeduplicateLevelTags_whenTagsRepeat(t *testing.T) {
@@ -369,13 +383,8 @@ func Test_LoadCSVWorkbookSeed_shouldKeepRowPositionAsOrderIndex_whenRowSkipped(t
 
 	// then
 	require.NoError(t, err)
-	orderIndexes := make([]int32, 0, len(got.Seed.Questions))
-	for _, q := range got.Seed.Questions {
-		orderIndexes = append(orderIndexes, q.OrderIndex)
-	}
-
 	wantOrderIndexes := []int32{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21}
-	assert.Equal(t, wantOrderIndexes, orderIndexes)
+	assert.Equal(t, wantOrderIndexes, orderIndexesOf(got.Seed.Questions))
 }
 
 func Test_LoadCSVWorkbookSeed_shouldReturnError_whenRequiredColumnMissing(t *testing.T) {

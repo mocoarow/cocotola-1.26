@@ -238,19 +238,23 @@ func Test_QuestionAPIClient_AddQuestion_shouldHitWorkbookScopedPath(t *testing.T
 	assert.Equal(t, "/api/v1/internal/workbook/wb-1/question", c.Path)
 }
 
-func Test_QuestionAPIClient_ListQuestions_shouldDecodeAllQuestions_whenResponseExceedsOneMiB(t *testing.T) {
-	t.Parallel()
-
-	// given: enough questions that the JSON body is larger than 1 MiB
-	const questionCount = 20000
-	questions := make([]map[string]any, questionCount)
+func newQuestionResponses(count int) []map[string]any {
+	questions := make([]map[string]any, count)
 	for i := range questions {
 		questions[i] = map[string]any{
 			"questionId": fmt.Sprintf("01900000-0000-7000-8000-%012d", i),
 			"tags":       []string{fmt.Sprintf("seed-cefr-b1-wordfill-v1:%d", i), "level:b1", "source:tatoeba"},
 		}
 	}
-	body, err := json.Marshal(map[string]any{"questions": questions})
+	return questions
+}
+
+func Test_QuestionAPIClient_ListQuestions_shouldDecodeAllQuestions_whenResponseExceedsOneMiB(t *testing.T) {
+	t.Parallel()
+
+	// given: enough questions that the JSON body is larger than 1 MiB
+	const questionCount = 20000
+	body, err := json.Marshal(map[string]any{"questions": newQuestionResponses(questionCount)})
 	require.NoError(t, err)
 	require.Greater(t, len(body), 1<<20)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
