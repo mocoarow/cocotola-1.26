@@ -59,6 +59,17 @@ tasks:
       - task: teststyle-go-project
         vars:
           GO_PROJECT: "{{ .GO_PROJECT }}"
+      - task: archfit-go-project
+        vars:
+          GO_PROJECT: "{{ .GO_PROJECT }}"
+    requires:
+      vars: [GO_PROJECT]
+
+  archfit-go-project:
+    dir: "{{ .GO_PROJECT }}"
+    cmds:
+      - GOWORK=off go -C {{ .ROOT_DIR }}/tools/archfit build -o bin/archfit ./cmd/archfit
+      - "{{ .ROOT_DIR }}/tools/archfit/bin/archfit -config={{ .ROOT_DIR }}/archfit.yml -module={{ .GO_PROJECT }} ./..."
     requires:
       vars: [GO_PROJECT]
 
