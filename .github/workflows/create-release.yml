@@ -2,30 +2,35 @@
 name: Create Release
 on:
   workflow_dispatch:
-permissions: read-all
+permissions: {}
+concurrency:
+  group: create-release
+  cancel-in-progress: false
 jobs:
   create-release:
-    permissions:
-      contents: read
+    permissions: {}
     runs-on: ubuntu-latest
-    env:
-      AQUA_POLICY_CONFIG: ${{ github.workspace }}/.aqua-policy.yaml
     steps:
       - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         id: app-token
         with:
           app-id: ${{ secrets.APPS_APP_ID }}
           private-key: ${{ secrets.APPS_PRIVATE_KEY }}
-
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: aquaproj/aqua-installer@b8be739961814ee66b9e0d505f4d5de0d2eff047 # v4.1.2
-        with:
-          aqua_version: v2.57.0
+          permission-contents: write
 
       - name: Create Release
-        run: |
-          TAG=$(gh release list | cut -f 1 | calver --next)
-          gh release create "${TAG}" --generate-notes --target main
+        shell: bash
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          DEFAULT_REF: refs/heads/${{ github.event.repository.default_branch }}
+        run: |
+          if [ "${GITHUB_REF}" != "${DEFAULT_REF}" ]; then
+            echo "::error::release must run on ${DEFAULT_REF}, got ${GITHUB_REF}"
+            exit 1
+          fi
+          month=$(TZ=Asia/Tokyo date +%Y%m)
+          last=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/tags" --jq '.[].name' \
+            | { grep -E "^v1\.${month}\.[1-9][0-9]*$" || true; } \
+            | cut -d. -f3 | sort -n | tail -n 1)
+          tag="v1.${month}.$((${last:-0} + 1))"
+          gh release create "${tag}" --repo "${GITHUB_REPOSITORY}" --target "${GITHUB_SHA}" --generate-notes

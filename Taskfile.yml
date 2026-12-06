@@ -32,11 +32,6 @@ tasks:
       - go work init
       - go work use -r .
 
-  aqua-policy-allow:
-    desc: "Allow aqua local registry policy"
-    cmds:
-      - aqua policy allow .aqua-policy.yaml
-
   gazelle:
     cmds:
       - bazelisk run //:gazelle -- -build_tags=small,medium,large
@@ -83,7 +78,7 @@ tasks:
     env:
       GOFLAGS: -tags=small,medium,large
     cmds:
-      - go run {{ .TESTSTYLE }} -nobranch.enabled=false ./...
+      - go run {{ .TESTSTYLE }} ./...
     requires:
       vars: [GO_PROJECT]
 
