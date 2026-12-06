@@ -60,3 +60,13 @@ jobs:
           level: warning
           fail_level: any
           markdownlint_flags: "--config .markdownlint.yaml ."
+
+  check-others-result:
+    if: always()
+    needs: [others]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
