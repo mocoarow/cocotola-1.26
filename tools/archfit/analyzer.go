@@ -52,5 +52,9 @@ func (r *runner) run(pass *analysis.Pass) (any, error) {
 		checkVersionedSave(pass)
 	}
 
+	if r.settings.OccRetry.Enabled {
+		checkOccRetry(pass)
+	}
+
 	return struct{}{}, nil
 }

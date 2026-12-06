@@ -3,8 +3,6 @@ package gateway
 import (
 	"context"
 
-	_ "github.com/mocoarow/cocotola-1.26/cocotola-lib/domain/versioned"
-
 	"versionedsavemissing/domain"
 )
 

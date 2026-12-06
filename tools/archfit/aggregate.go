@@ -2,51 +2,23 @@ package archfit
 
 import "go/types"
 
-const (
-	versionedPath = libPath + "/domain/versioned"
-	entityName    = "Entity"
-)
+// newAggregateShape returns an interface with the method set of versioned.Entity, so aggregates are found without importing it.
+func newAggregateShape() *types.Interface {
+	intType := types.Typ[types.Int]
+	version := types.NewFunc(0, nil, "Version", types.NewSignatureType(nil, nil, nil, nil,
+		types.NewTuple(types.NewVar(0, nil, "", intType)), false))
+	setVersion := types.NewFunc(0, nil, "SetVersion", types.NewSignatureType(nil, nil, nil,
+		types.NewTuple(types.NewVar(0, nil, "", intType)), nil, false))
 
-// entityOf returns versioned.Entity if pkg imports it directly or indirectly.
-func entityOf(pkg *types.Package) *types.Interface {
-	return findEntity(pkg, map[*types.Package]bool{})
-}
-
-func findEntity(pkg *types.Package, seen map[*types.Package]bool) *types.Interface {
-	if seen[pkg] {
-		return nil
-	}
-
-	seen[pkg] = true
-
-	if pkg.Path() == versionedPath {
-		return lookupEntity(pkg)
-	}
-
-	for _, imp := range pkg.Imports() {
-		if entity := findEntity(imp, seen); entity != nil {
-			return entity
-		}
-	}
-
-	return nil
-}
-
-func lookupEntity(pkg *types.Package) *types.Interface {
-	tn, ok := pkg.Scope().Lookup(entityName).(*types.TypeName)
-	if !ok {
-		return nil
-	}
-
-	iface, ok := tn.Type().Underlying().(*types.Interface)
-	if !ok {
-		return nil
-	}
+	iface := types.NewInterfaceType([]*types.Func{version, setVersion}, nil)
+	iface.Complete()
 
 	return iface
 }
 
-// isAggregate reports whether t or *t implements entity.
-func isAggregate(t types.Type, entity *types.Interface) bool {
-	return types.Implements(t, entity) || types.Implements(types.NewPointer(t), entity)
+// isAggregate reports whether t or *t has the methods of versioned.Entity.
+func isAggregate(t types.Type) bool {
+	shape := newAggregateShape()
+
+	return types.Implements(t, shape) || types.Implements(types.NewPointer(t), shape)
 }

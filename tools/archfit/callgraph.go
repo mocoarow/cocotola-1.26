@@ -53,12 +53,27 @@ func (g *callGraph) callees(fn *types.Func) []call {
 			return true
 		}
 
-		if callee, ok := typeutil.Callee(g.pass.TypesInfo, expr).(*types.Func); ok {
-			calls = append(calls, call{fn: callee.Origin(), expr: expr})
+		if callee := g.calleeOf(expr); callee != nil {
+			calls = append(calls, call{fn: callee, expr: expr})
 		}
 
 		return true
 	})
 
 	return calls
+}
+
+// calleeOf returns the called function; a method of an instantiated type keeps its type arguments.
+func (g *callGraph) calleeOf(expr *ast.CallExpr) *types.Func {
+	if sel, ok := expr.Fun.(*ast.SelectorExpr); ok {
+		if selection, ok := g.pass.TypesInfo.Selections[sel]; ok {
+			if fn, ok := selection.Obj().(*types.Func); ok {
+				return fn
+			}
+		}
+	}
+
+	fn, _ := typeutil.Callee(g.pass.TypesInfo, expr).(*types.Func)
+
+	return fn
 }

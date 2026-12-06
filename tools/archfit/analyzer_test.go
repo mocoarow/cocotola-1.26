@@ -97,21 +97,11 @@ func Test_NewAnalyzer_shouldNotReportRepoMethods_whenRuleIsDisabled(t *testing.T
 	runAnalyzer(t, a, "repomethodsdisabled/gateway")
 }
 
-func Test_NewAnalyzer_shouldNotPanic_whenVersionedIsNotImported(t *testing.T) {
-	t.Parallel()
-
-	// given
-	a := archfit.NewAnalyzer(archfit.DefaultSettings())
-
-	// when, then
-	runAnalyzer(t, a, "repomethodsnoversioned/gateway")
-}
-
 func Test_NewAnalyzer_shouldDisableRule_whenFlagIsFalse(t *testing.T) {
 	t.Parallel()
 
 	// given
-	a := archfit.NewAnalyzer(archfit.DefaultSettings())
+	a := archfit.NewAnalyzer(only(enableRepoMethods))
 	require.NoError(t, a.Flags.Set(archfit.RuleRepoMethods+".enabled", "false"))
 
 	// when, then
@@ -230,4 +220,146 @@ func Test_NewAnalyzer_shouldNotReportVersionedSave_whenRuleIsDisabled(t *testing
 
 	// when, then
 	runAnalyzer(t, a, "versionedsavedisabled/gateway")
+}
+
+func enableOccRetry(s *archfit.Settings) { s.OccRetry.Enabled = true }
+
+func Test_NewAnalyzer_shouldReportOccRetry_whenFindAndSaveWithoutRetry(t *testing.T) {
+	t.Parallel()
+
+	// given
+	a := archfit.NewAnalyzer(only(enableOccRetry))
+
+	// when, then
+	runAnalyzer(t, a, "occretrydirect/usecase")
+}
+
+func Test_NewAnalyzer_shouldReportOccRetry_whenFindAndSaveAreInSeparateMethods(t *testing.T) {
+	t.Parallel()
+
+	// given
+	a := archfit.NewAnalyzer(only(enableOccRetry))
+
+	// when, then
+	runAnalyzer(t, a, "occretrysplit/usecase")
+}
+
+func Test_NewAnalyzer_shouldReportOccRetry_whenFindReturnsSlice(t *testing.T) {
+	t.Parallel()
+
+	// given
+	a := archfit.NewAnalyzer(only(enableOccRetry))
+
+	// when, then
+	runAnalyzer(t, a, "occretryslice/usecase")
+}
+
+func Test_NewAnalyzer_shouldReportOccRetryOnce_whenSaveIsReachedByTwoPaths(t *testing.T) {
+	t.Parallel()
+
+	// given
+	a := archfit.NewAnalyzer(only(enableOccRetry))
+
+	// when, then
+	runAnalyzer(t, a, "occretrymultipath/usecase")
+}
+
+func Test_NewAnalyzer_shouldNotReportOccRetry_whenSaveIsInsideRetry(t *testing.T) {
+	t.Parallel()
+
+	// given
+	a := archfit.NewAnalyzer(only(enableOccRetry))
+
+	// when, then
+	runAnalyzer(t, a, "occretryok/usecase")
+}
+
+func Test_NewAnalyzer_shouldNotReportOccRetry_whenHelperIsCalledInsideRetry(t *testing.T) {
+	t.Parallel()
+
+	// given
+	a := archfit.NewAnalyzer(only(enableOccRetry))
+
+	// when, then
+	runAnalyzer(t, a, "occretryhelperinretry/usecase")
+}
+
+func Test_NewAnalyzer_shouldNotReportOccRetry_whenSavedAggregateWasNotFound(t *testing.T) {
+	t.Parallel()
+
+	// given
+	a := archfit.NewAnalyzer(only(enableOccRetry))
+
+	// when, then
+	runAnalyzer(t, a, "occretryotheragg/usecase")
+}
+
+func Test_NewAnalyzer_shouldTerminate_whenUsecaseFunctionsRecurse(t *testing.T) {
+	t.Parallel()
+
+	// given
+	a := archfit.NewAnalyzer(only(enableOccRetry))
+
+	// when, then
+	runAnalyzer(t, a, "occretryrecursive/usecase")
+}
+
+func Test_NewAnalyzer_shouldNotReportOccRetry_whenRuleIsDisabled(t *testing.T) {
+	t.Parallel()
+
+	// given
+	a := archfit.NewAnalyzer(disabled())
+
+	// when, then
+	runAnalyzer(t, a, "occretrydisabled/usecase")
+}
+
+func Test_NewAnalyzer_shouldNotReportOccRetry_whenPackageIsNotUsecase(t *testing.T) {
+	t.Parallel()
+
+	// given
+	a := archfit.NewAnalyzer(only(enableOccRetry))
+
+	// when, then
+	runAnalyzer(t, a, "occretrynotusecase/initialize")
+}
+
+func Test_NewAnalyzer_shouldReportOccRetry_whenRetryIsNotOcc(t *testing.T) {
+	t.Parallel()
+
+	// given
+	a := archfit.NewAnalyzer(only(enableOccRetry))
+
+	// when, then
+	runAnalyzer(t, a, "occretrynotocc/usecase")
+}
+
+func Test_NewAnalyzer_shouldReportOccRetry_whenGenericHelperFindsAndSaves(t *testing.T) {
+	t.Parallel()
+
+	// given
+	a := archfit.NewAnalyzer(only(enableOccRetry))
+
+	// when, then
+	runAnalyzer(t, a, "occretrygeneric/usecase")
+}
+
+func Test_NewAnalyzer_shouldReportOccRetry_whenSaveIsAfterRetry(t *testing.T) {
+	t.Parallel()
+
+	// given
+	a := archfit.NewAnalyzer(only(enableOccRetry))
+
+	// when, then
+	runAnalyzer(t, a, "occretrysaveafterretry/usecase")
+}
+
+func Test_NewAnalyzer_shouldNotReportOccRetry_whenGenericRepositoryIsInstantiatedWithOtherAggregate(t *testing.T) {
+	t.Parallel()
+
+	// given
+	a := archfit.NewAnalyzer(only(enableOccRetry))
+
+	// when, then
+	runAnalyzer(t, a, "occretrygenericotheragg/usecase")
 }

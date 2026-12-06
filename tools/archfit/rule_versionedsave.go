@@ -13,11 +13,6 @@ const (
 )
 
 func checkVersionedSave(pass *analysis.Pass) {
-	entity := entityOf(pass.Pkg)
-	if entity == nil {
-		return
-	}
-
 	graph := newCallGraph(pass)
 
 	for _, repo := range repositories(pass) {
@@ -28,14 +23,14 @@ func checkVersionedSave(pass *analysis.Pass) {
 
 		for method := range named.Methods() {
 			if method.Name() == saveMethod {
-				checkSave(pass, graph, entity, method)
+				checkSave(pass, graph, method)
 			}
 		}
 	}
 }
 
-func checkSave(pass *analysis.Pass, graph *callGraph, entity *types.Interface, method *types.Func) {
-	if !takesAggregate(method, entity) {
+func checkSave(pass *analysis.Pass, graph *callGraph, method *types.Func) {
+	if !takesAggregate(method) {
 		report(pass, RuleVersionedSave, method.Pos(), subject(method),
 			"Save must take an aggregate that has a version (versioned.Entity)")
 
@@ -48,10 +43,10 @@ func checkSave(pass *analysis.Pass, graph *callGraph, entity *types.Interface, m
 	}
 }
 
-func takesAggregate(method *types.Func, entity *types.Interface) bool {
+func takesAggregate(method *types.Func) bool {
 	params := method.Signature().Params()
 	for param := range params.Variables() {
-		if isAggregate(param.Type(), entity) {
+		if isAggregate(param.Type()) {
 			return true
 		}
 	}
