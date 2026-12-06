@@ -48,5 +48,8 @@ oci_push(
 smart_go_test(
     name = "hello-world_test",
     srcs = ["main_test.go"],
-    deps = [":hello-world_lib"],
+    deps = [
+        ":hello-world_lib",
+        "@com_github_stretchr_testify//assert",
+    ],
 )
