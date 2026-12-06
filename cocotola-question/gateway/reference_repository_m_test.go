@@ -20,6 +20,14 @@ func newReference(t *testing.T, userID, workbookID string) *domainreference.Work
 	return ref
 }
 
+// saveReferences saves one reference per workbook ID for the user.
+func saveReferences(ctx context.Context, t *testing.T, repo *gateway.ReferenceRepository, userID string, wbIDs ...string) {
+	t.Helper()
+	for _, wbID := range wbIDs {
+		require.NoError(t, repo.Save(ctx, newReference(t, userID, wbID)))
+	}
+}
+
 func Test_ReferenceRepository_Save_shouldCreateDocument_whenReferenceIsNew(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -97,9 +105,7 @@ func Test_ReferenceRepository_FindByUserID_shouldReturnAllReferences_whenMultipl
 	client := setupFirestoreClient(t)
 	repo := gateway.NewReferenceRepository(client)
 	userID := "user-findbyuserid-" + t.Name()
-	for _, wbID := range []string{"wb-a", "wb-b", "wb-c"} {
-		require.NoError(t, repo.Save(ctx, newReference(t, userID, wbID)))
-	}
+	saveReferences(ctx, t, repo, userID, "wb-a", "wb-b", "wb-c")
 
 	// when
 	refs, err := repo.FindByUserID(ctx, userID)
