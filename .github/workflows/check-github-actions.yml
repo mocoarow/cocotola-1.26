@@ -4,13 +4,36 @@ on:
   pull_request:
     branches:
       - main
-    paths:
-      - .github/**/*.yml
-      - .github/**/*.yaml
-      - aqua.yaml
 permissions: {}
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      actions: ${{ steps.actions-files.outputs.any_modified }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Get changed Actions files
+        id: actions-files
+        uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
+        with:
+          fail_on_initial_diff_error: true
+          output_renamed_files_as_deleted_and_added: true
+          files: |
+            .github/**/*.yml
+            .github/**/*.yaml
+            aqua.yaml
+            aqua-checksums.json
+            .registry.yaml
+
   actions-lint:
+    needs: changes
+    if: needs.changes.outputs.actions == 'true'
     permissions:
       checks: write
       contents: read
@@ -25,6 +48,8 @@ jobs:
           fail_on_error: true
 
   pinact:
+    needs: changes
+    if: needs.changes.outputs.actions == 'true'
     permissions:
       contents: read
     runs-on: ubuntu-latest
@@ -34,3 +59,13 @@ jobs:
         with:
           aqua_version: v2.57.0
       - run: pinact run --check
+
+  check-github-actions-result:
+    if: always()
+    needs: [changes, actions-lint, pinact]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
