@@ -1,5 +1,8 @@
 # cocotola-1.26
 
+[![Test](https://img.shields.io/github/actions/workflow/status/mocoarow/cocotola-1.26/test-push.yml?branch=main&event=push&logo=github&label=test)](https://github.com/mocoarow/cocotola-1.26/actions/workflows/test-push.yml)
+[![Codecov](https://img.shields.io/codecov/c/github/mocoarow/cocotola-1.26?logo=codecov)](https://codecov.io/gh/mocoarow/cocotola-1.26)
+
 ## Development Setup
 
 ### Conventional Commits
