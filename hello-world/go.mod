@@ -1,6 +1,6 @@
 module github.com/mocoarow/cocotola-1.26/hello-world
 
-go 1.26.11
+go 1.26.12
 
 require github.com/stretchr/testify v1.12.1
 

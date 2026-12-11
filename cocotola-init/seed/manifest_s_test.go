@@ -199,3 +199,51 @@ func Test_DefaultCSVManifest_shouldMapCEFRB1OrderingWorkbookToGeneratedCSV(t *te
 		GCSObject:   "ordering_b1_questions.csv",
 	}, entriesBySeedKey(manifest.Workbooks)["cefr-b1-ordering-v1"])
 }
+
+func Test_DefaultCSVManifest_shouldMapWordFillWorkbookToGeneratedCSV_whenLevelIsB2OrC1(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		want seed.CSVWorkbookEntry
+	}{
+		{
+			name: "b2",
+			want: seed.CSVWorkbookEntry{
+				SeedKey:     "cefr-b2-wordfill-v1",
+				Title:       "穴埋め問題: CEFR B2 単語",
+				Description: "CEFR B2 レベルの語彙を学ぶ英文穴埋め問題集です。日本語の意味から英文の空欄を埋めます。",
+				Language:    "ja",
+				Format:      "tatoeba-wordfill",
+				SourceLang:  "ja",
+				TargetLang:  "en",
+				GCSObject:   "cefr_b2_questions.csv",
+			},
+		},
+		{
+			name: "c1",
+			want: seed.CSVWorkbookEntry{
+				SeedKey:     "cefr-c1-wordfill-v1",
+				Title:       "穴埋め問題: CEFR C1 単語",
+				Description: "CEFR C1 レベルの語彙を学ぶ英文穴埋め問題集です。日本語の意味から英文の空欄を埋めます。",
+				Language:    "ja",
+				Format:      "tatoeba-wordfill",
+				SourceLang:  "ja",
+				TargetLang:  "en",
+				GCSObject:   "cefr_c1_questions.csv",
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			// given, when
+			manifest, err := seed.DefaultCSVManifest()
+
+			// then
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, entriesBySeedKey(manifest.Workbooks)[tt.want.SeedKey])
+		})
+	}
+}

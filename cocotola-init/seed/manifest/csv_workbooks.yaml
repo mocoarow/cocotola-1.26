@@ -31,3 +31,19 @@ csvWorkbooks:
     sourceLang: ja
     targetLang: en
     gcsObject: ordering_b1_questions.csv
+  - seedKey: cefr-b2-wordfill-v1
+    title: "穴埋め問題: CEFR B2 単語"
+    description: "CEFR B2 レベルの語彙を学ぶ英文穴埋め問題集です。日本語の意味から英文の空欄を埋めます。"
+    language: ja
+    format: tatoeba-wordfill
+    sourceLang: ja
+    targetLang: en
+    gcsObject: cefr_b2_questions.csv
+  - seedKey: cefr-c1-wordfill-v1
+    title: "穴埋め問題: CEFR C1 単語"
+    description: "CEFR C1 レベルの語彙を学ぶ英文穴埋め問題集です。日本語の意味から英文の空欄を埋めます。"
+    language: ja
+    format: tatoeba-wordfill
+    sourceLang: ja
+    targetLang: en
+    gcsObject: cefr_c1_questions.csv

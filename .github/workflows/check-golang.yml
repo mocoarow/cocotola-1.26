@@ -74,7 +74,7 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         if: steps.changed-files-specific.outputs.any_modified == 'true' || steps.changed-files-archfit.outputs.any_modified == 'true'
         with:
-          go-version: ${{ env.GO_VERSION }}
+          go-version-file: go.work
           cache-dependency-path: "**/go.sum"
 
       # The golangci-lint action exports GOROOT for its own Go; setup-go only prepends PATH.
@@ -148,7 +148,7 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         if: steps.changed-files-specific.outputs.any_modified == 'true'
         with:
-          go-version: ${{ env.GO_VERSION }}
+          go-version-file: go.work
           cache-dependency-path: tools/archfit/go.sum
 
       # The golangci-lint action exports GOROOT for its own Go; setup-go only prepends PATH.
