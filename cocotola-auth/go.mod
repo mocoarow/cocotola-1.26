@@ -12,7 +12,7 @@ require (
 	github.com/google/uuid v1.6.0
 	github.com/mocoarow/cocotola-1.26/cocotola-lib v0.0.0-20261202134242-a8e39dd7bee0
 	github.com/oapi-codegen/runtime v1.9.1
-	github.com/ohler55/ojg v1.28.1
+	github.com/ohler55/ojg v1.28.10
 	github.com/stretchr/testify v1.12.1
 	go.opentelemetry.io/otel v1.48.0
 	go.yaml.in/yaml/v4 v4.0.0
