@@ -135,11 +135,6 @@ func (t *RefreshToken) IsRevoked() bool {
 	return t.revokedAt != nil
 }
 
-// IsValid returns true if the token is not revoked and not expired.
-func (t *RefreshToken) IsValid(now time.Time) bool {
-	return !t.IsRevoked() && !t.IsExpired(now)
-}
-
 // ExtendExpiry extends the token's expiresAt using the sliding window TTL,
 // capped by the absolute timeout (createdAt + maxTTL).
 func (t *RefreshToken) ExtendExpiry(now time.Time, slidingTTL time.Duration, maxTTL time.Duration) {

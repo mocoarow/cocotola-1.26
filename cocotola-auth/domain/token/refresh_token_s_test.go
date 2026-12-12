@@ -141,7 +141,7 @@ func Test_RefreshToken_RevokedAt_shouldReturnCopy_whenMutated(t *testing.T) {
 	assert.Equal(t, revokedAt, *tk.RevokedAt())
 }
 
-func Test_RefreshToken_IsValid_shouldReturnTrue_whenNotRevokedAndNotExpired(t *testing.T) {
+func Test_RefreshToken_IsRevoked_shouldReturnFalse_whenNotRevoked(t *testing.T) {
 	t.Parallel()
 
 	// given
@@ -149,28 +149,13 @@ func Test_RefreshToken_IsValid_shouldReturnTrue_whenNotRevokedAndNotExpired(t *t
 	tk, _ := token.NewRefreshToken(id, userID, loginID, org, hash, created, expires)
 
 	// when
-	result := tk.IsValid(created.Add(time.Hour))
-
-	// then
-	assert.True(t, result)
-}
-
-func Test_RefreshToken_IsValid_shouldReturnFalse_whenRevoked(t *testing.T) {
-	t.Parallel()
-
-	// given
-	id, userID, loginID, org, hash, created, expires := validRefreshTokenArgs()
-	tk, _ := token.NewRefreshToken(id, userID, loginID, org, hash, created, expires)
-	tk.Revoke(created.Add(time.Hour))
-
-	// when
-	result := tk.IsValid(created.Add(2 * time.Hour))
+	result := tk.IsRevoked()
 
 	// then
 	assert.False(t, result)
 }
 
-func Test_RefreshToken_IsValid_shouldReturnFalse_whenExpired(t *testing.T) {
+func Test_RefreshToken_IsExpired_shouldReturnTrue_whenNowIsAfterExpiresAt(t *testing.T) {
 	t.Parallel()
 
 	// given
@@ -178,7 +163,21 @@ func Test_RefreshToken_IsValid_shouldReturnFalse_whenExpired(t *testing.T) {
 	tk, _ := token.NewRefreshToken(id, userID, loginID, org, hash, created, expires)
 
 	// when
-	result := tk.IsValid(expires.Add(time.Second))
+	result := tk.IsExpired(expires.Add(time.Second))
+
+	// then
+	assert.True(t, result)
+}
+
+func Test_RefreshToken_IsExpired_shouldReturnFalse_whenNowIsBeforeExpiresAt(t *testing.T) {
+	t.Parallel()
+
+	// given
+	id, userID, loginID, org, hash, created, expires := validRefreshTokenArgs()
+	tk, _ := token.NewRefreshToken(id, userID, loginID, org, hash, created, expires)
+
+	// when
+	result := tk.IsExpired(created.Add(time.Hour))
 
 	// then
 	assert.False(t, result)

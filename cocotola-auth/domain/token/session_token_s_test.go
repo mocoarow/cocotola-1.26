@@ -143,63 +143,43 @@ func Test_SessionToken_IsAbsoluteExpired_shouldReturnFalse_whenWithinMaxTTL(t *t
 	assert.False(t, result)
 }
 
-func Test_SessionToken_IsValid_shouldReturnTrue_whenAllChecksPass(t *testing.T) {
+func Test_SessionToken_IsRevoked_shouldReturnFalse_whenNotRevoked(t *testing.T) {
 	t.Parallel()
 
 	// given
 	id, userID, loginID, org, hash, created, expires := validSessionTokenArgs()
 	tk, _ := token.NewSessionToken(id, userID, loginID, org, hash, created, expires)
-	maxTTL := 24 * time.Hour
 
 	// when
-	result := tk.IsValid(created.Add(10*time.Minute), maxTTL)
+	result := tk.IsRevoked()
+
+	// then
+	assert.False(t, result)
+}
+
+func Test_SessionToken_IsExpired_shouldReturnTrue_whenNowIsAfterExpiresAt(t *testing.T) {
+	t.Parallel()
+
+	// given
+	id, userID, loginID, org, hash, created, expires := validSessionTokenArgs()
+	tk, _ := token.NewSessionToken(id, userID, loginID, org, hash, created, expires)
+
+	// when
+	result := tk.IsExpired(expires.Add(time.Second))
 
 	// then
 	assert.True(t, result)
 }
 
-func Test_SessionToken_IsValid_shouldReturnFalse_whenRevoked(t *testing.T) {
+func Test_SessionToken_IsExpired_shouldReturnFalse_whenNowIsBeforeExpiresAt(t *testing.T) {
 	t.Parallel()
 
 	// given
 	id, userID, loginID, org, hash, created, expires := validSessionTokenArgs()
 	tk, _ := token.NewSessionToken(id, userID, loginID, org, hash, created, expires)
-	tk.Revoke(created.Add(5 * time.Minute))
-	maxTTL := 24 * time.Hour
 
 	// when
-	result := tk.IsValid(created.Add(10*time.Minute), maxTTL)
-
-	// then
-	assert.False(t, result)
-}
-
-func Test_SessionToken_IsValid_shouldReturnFalse_whenExpired(t *testing.T) {
-	t.Parallel()
-
-	// given
-	id, userID, loginID, org, hash, created, expires := validSessionTokenArgs()
-	tk, _ := token.NewSessionToken(id, userID, loginID, org, hash, created, expires)
-	maxTTL := 24 * time.Hour
-
-	// when
-	result := tk.IsValid(expires.Add(time.Second), maxTTL)
-
-	// then
-	assert.False(t, result)
-}
-
-func Test_SessionToken_IsValid_shouldReturnFalse_whenAbsoluteExpired(t *testing.T) {
-	t.Parallel()
-
-	// given
-	id, userID, loginID, org, hash, created, _ := validSessionTokenArgs()
-	longExpiry := created.Add(48 * time.Hour)
-	tk, _ := token.NewSessionToken(id, userID, loginID, org, hash, created, longExpiry)
-	maxTTL := 24 * time.Hour
-
-	// when
-	result := tk.IsValid(created.Add(maxTTL+time.Second), maxTTL)
+	result := tk.IsExpired(created.Add(time.Minute))
 
 	// then
 	assert.False(t, result)
