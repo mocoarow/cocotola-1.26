@@ -41,8 +41,6 @@ const eventBusBufferSize = 100
 type InitResult struct {
 	// EventBusStart is the RunProcessFunc for the event bus.
 	EventBusStart libprocess.RunProcessFunc
-	// AuthMiddleware is the Gin middleware for authenticating requests.
-	AuthMiddleware gin.HandlerFunc
 	// V1RouterGroup is the /api/v1 router group for registering additional routes.
 	V1RouterGroup gin.IRouter
 	// Close releases resources held by the auth module.
@@ -59,13 +57,12 @@ func Initialize(ctx context.Context, parent gin.IRouter, db *gorm.DB, authConfig
 	}
 	eventBus := newEventBus(gw)
 	uc := newUsecases(gw, eventBus, authConfig)
-	routes := initRoutes(parent, authConfig, gw, uc)
+	v1 := initRoutes(parent, authConfig, gw, uc)
 
 	return &InitResult{
-		EventBusStart:  eventBus.Start,
-		AuthMiddleware: routes.authMiddleware,
-		V1RouterGroup:  routes.v1,
-		Close:          gw.supabaseVerifier.Close,
+		EventBusStart: eventBus.Start,
+		V1RouterGroup: v1,
+		Close:         gw.supabaseVerifier.Close,
 	}, nil
 }
 
@@ -205,7 +202,7 @@ type routeGroups struct {
 	authMiddleware gin.HandlerFunc
 }
 
-func initRoutes(parent gin.IRouter, authConfig config.AuthConfig, gw gateways, uc usecases) routeGroups {
+func initRoutes(parent gin.IRouter, authConfig config.AuthConfig, gw gateways, uc usecases) *gin.RouterGroup {
 	api := parent.Group("api")
 	v1 := api.Group("v1")
 	internal := api.Group("v1/internal", middleware.NewAPIKeyMiddleware(authConfig.APIKey))
@@ -222,7 +219,7 @@ func initRoutes(parent gin.IRouter, authConfig config.AuthConfig, gw gateways, u
 	initExternalRoutes(groups, gw, uc)
 	initInternalRoutes(groups, gw, uc)
 
-	return groups
+	return v1
 }
 
 func initAuthRoutes(g routeGroups, authConfig config.AuthConfig, gw gateways, uc usecases) {
