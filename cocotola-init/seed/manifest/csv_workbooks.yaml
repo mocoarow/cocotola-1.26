@@ -15,6 +15,22 @@
 #       sourceType
 #     segments is a JSON array of {"type": "chip"|"fixed", "text": "..."}.
 csvWorkbooks:
+  - seedKey: cefr-a1-wordfill-v1
+    title: "穴埋め問題: CEFR A1 単語"
+    description: "CEFR A1 レベルの語彙を学ぶ英文穴埋め問題集です。日本語の意味から英文の空欄を埋めます。"
+    language: ja
+    format: tatoeba-wordfill
+    sourceLang: ja
+    targetLang: en
+    gcsObject: cefr_a1_questions.csv
+  - seedKey: cefr-a2-wordfill-v1
+    title: "穴埋め問題: CEFR A2 単語"
+    description: "CEFR A2 レベルの語彙を学ぶ英文穴埋め問題集です。日本語の意味から英文の空欄を埋めます。"
+    language: ja
+    format: tatoeba-wordfill
+    sourceLang: ja
+    targetLang: en
+    gcsObject: cefr_a2_questions.csv
   - seedKey: cefr-b1-wordfill-v1
     title: "穴埋め問題: CEFR B1 単語"
     description: "CEFR B1 レベルの語彙を学ぶ英文穴埋め問題集です。日本語の意味から英文の空欄を埋めます。"
