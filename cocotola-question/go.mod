@@ -13,7 +13,7 @@ require (
 	go.opentelemetry.io/otel v1.48.0
 	go.yaml.in/yaml/v4 v4.0.0
 	google.golang.org/api v0.317.0
-	google.golang.org/grpc v1.85.0
+	google.golang.org/grpc v1.85.1
 )
 
 require (
