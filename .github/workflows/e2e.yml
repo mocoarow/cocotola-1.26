@@ -1,23 +1,51 @@
 ---
-name: E2E Push
+name: E2E
 on:
   push:
     branches:
       - main
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 permissions: {}
+env:
+  E2E_BAZEL_DISK_CACHE_MAX_BYTES: "1073741824"
 concurrency:
-  group: e2e-push-${{ github.ref }}
-  cancel-in-progress: true
+  group: e2e-${{ github.ref }}
+  # Canceled main runs never save the Bazel disk cache that PRs restore.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      e2e: ${{ github.event_name != 'pull_request' || steps.e2e-files.outputs.any_modified == 'true' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Get changed E2E-relevant files
+        id: e2e-files
+        if: github.event_name == 'pull_request'
+        uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
+        with:
+          fail_on_initial_diff_error: true
+          output_renamed_files_as_deleted_and_added: true
+          files: "**"
+          files_ignore: "**/*.md"
+
   e2e_playwright:
+    needs: changes
+    if: needs.changes.outputs.e2e == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
-      # kics-scan ignore-line
-      id-token: write
       contents: read
-    environment: production
     env:
       # --- Postgres (matches compose.common-postgres.yml defaults) ---
       APP_POSTGRES_USERNAME: username
@@ -78,13 +106,8 @@ jobs:
       WEB_BASE_URL: http://localhost:5173
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
         with:
-          workload_identity_provider: ${{ secrets.WORKLOAD_IDENTITY_PROVIDER }}
-          service_account: ${{ secrets.REGISTRY_SERVICE_ACCOUNT_EMAIL }}
-
-      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+          persist-credentials: false
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
@@ -93,8 +116,15 @@ jobs:
       - uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab # 0.19.2
         with:
           bazelisk-version: 1.x
-          disk-cache: ${{ github.workflow }}
+          bazelrc: build --disk_cache=~/.cache/bazel-disk
           repository-cache: true
+          cache-save: false
+
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/bazel-disk
+          key: e2e-playwright-bazel-disk-${{ github.sha }}
+          restore-keys: e2e-playwright-bazel-disk-
 
       - run: bazel info
 
@@ -124,14 +154,14 @@ jobs:
 
       - name: Pre-build Bazel binaries (cocotola-init, cocotola-app)
         run: |
-          bazelisk build --config=remote --remote_upload_local_results=false \
+          bazelisk build \
             //cocotola-init:cocotola-init \
             //cocotola-app:cocotola-app
 
       - name: Start cocotola-app (background)
         run: |
           mkdir -p ci-logs
-          nohup bazelisk run --config=remote --remote_upload_local_results=false //cocotola-app:cocotola-app \
+          nohup bazelisk run //cocotola-app:cocotola-app \
             > ci-logs/cocotola-app.log 2>&1 &
           echo $! > ci-logs/cocotola-app.pid
 
@@ -152,7 +182,7 @@ jobs:
       # cocotola-init seeds the public space via the question API, so it must
       # run AFTER cocotola-app is up.
       - name: Seed initial data (cocotola-init)
-        run: bazelisk run --config=remote --remote_upload_local_results=false //cocotola-init:cocotola-init
+        run: bazelisk run //cocotola-init:cocotola-init
 
       - name: Install cocotola-web deps
         working-directory: cocotola-web
@@ -220,6 +250,20 @@ jobs:
           fi
           docker compose -f compose.local.postgres-firestore-jaeger.yml down -v --remove-orphans || true
 
+      - name: Trim Bazel disk cache
+        id: trim
+        if: github.ref == 'refs/heads/main'
+        continue-on-error: true
+        uses: ./.github/actions/trim-bazel-disk-cache
+        with:
+          max-bytes: ${{ env.E2E_BAZEL_DISK_CACHE_MAX_BYTES }}
+
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.trim.outcome == 'success'
+        with:
+          path: ~/.cache/bazel-disk
+          key: e2e-playwright-bazel-disk-${{ github.sha }}
+
   # The Playwright job above runs the cocotola-app monolith.
   # Production deploys cocotola-auth and cocotola-question as SEPARATE Cloud Run
   # services. This job boots the two standalone binaries and runs cocotola-init
@@ -227,13 +271,12 @@ jobs:
   # service-to-service calls (authz check, space lookup, and authz POLICY grant).
   # A missing internal route makes cocotola-init fail here, before release.
   e2e_separated_services:
+    needs: changes
+    if: needs.changes.outputs.e2e == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
-      # kics-scan ignore-line
-      id-token: write
       contents: read
-    environment: production
     env:
       # --- Postgres (shared by cocotola-auth + cocotola-init; schema is applied
       #     by compose docker-entrypoint-initdb.d) ---
@@ -291,13 +334,8 @@ jobs:
       APP_ENV: local
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
         with:
-          workload_identity_provider: ${{ secrets.WORKLOAD_IDENTITY_PROVIDER }}
-          service_account: ${{ secrets.REGISTRY_SERVICE_ACCOUNT_EMAIL }}
-
-      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+          persist-credentials: false
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
@@ -306,8 +344,15 @@ jobs:
       - uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab # 0.19.2
         with:
           bazelisk-version: 1.x
-          disk-cache: ${{ github.workflow }}
+          bazelrc: build --disk_cache=~/.cache/bazel-disk
           repository-cache: true
+          cache-save: false
+
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/bazel-disk
+          key: e2e-services-bazel-disk-${{ github.sha }}
+          restore-keys: e2e-services-bazel-disk-
 
       - run: bazel info
 
@@ -324,7 +369,7 @@ jobs:
 
       - name: Pre-build Bazel binaries (cocotola-auth, cocotola-question, cocotola-init)
         run: |
-          bazelisk build --config=remote --remote_upload_local_results=false \
+          bazelisk build \
             //cocotola-auth:cocotola-auth \
             //cocotola-question:cocotola-question \
             //cocotola-init:cocotola-init
@@ -424,3 +469,27 @@ jobs:
             kill "$(cat ci-logs/cocotola-auth.pid)" 2>/dev/null || true
           fi
           docker compose -f compose.local.postgres-firestore-jaeger.yml down -v --remove-orphans || true
+
+      - name: Trim Bazel disk cache
+        id: trim
+        if: github.ref == 'refs/heads/main'
+        continue-on-error: true
+        uses: ./.github/actions/trim-bazel-disk-cache
+        with:
+          max-bytes: ${{ env.E2E_BAZEL_DISK_CACHE_MAX_BYTES }}
+
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.trim.outcome == 'success'
+        with:
+          path: ~/.cache/bazel-disk
+          key: e2e-services-bazel-disk-${{ github.sha }}
+
+  e2e-result:
+    if: always()
+    needs: [changes, e2e_playwright, e2e_separated_services]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
