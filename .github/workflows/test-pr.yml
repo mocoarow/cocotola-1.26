@@ -77,6 +77,7 @@ jobs:
           files: |
             .github/workflows/test-pr.yml
             cocotola-question/domain/question/testdata/**
+            cocotola-test/playwright/package.json
 
       # Bazel does not see these files, so cached DB test results would hide a broken schema.
       - name: Get changed test database files

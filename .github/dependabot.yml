@@ -27,10 +27,18 @@ updates:
       opentelemetry:
         patterns:
           - "@opentelemetry/*"
+      react-router:
+        patterns:
+          - "react-router"
+          - "@react-router/*"
     ignore:
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
       - dependency-name: "@testing-library/jest-dom"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "react-router"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@react-router/*"
         update-types: ["version-update:semver-major"]
