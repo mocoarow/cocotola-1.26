@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/url"
 	"strconv"
+	"strings"
 
 	"github.com/jackc/pgx/v5/pgconn"
 	gormpostgres "gorm.io/driver/postgres"
@@ -83,6 +84,9 @@ func BuildPostgresDSN(cfg *PostgresConfig) (string, error) {
 		}
 	}
 
+	// pgx decodes the query without treating "+" as a space; a literal "+" is already encoded as %2B.
+	rawQuery := strings.ReplaceAll(q.Encode(), "+", "%20")
+
 	u := url.URL{
 		Scheme:      "postgres",
 		Opaque:      "",
@@ -92,7 +96,7 @@ func BuildPostgresDSN(cfg *PostgresConfig) (string, error) {
 		RawPath:     "",
 		OmitHost:    false,
 		ForceQuery:  false,
-		RawQuery:    q.Encode(),
+		RawQuery:    rawQuery,
 		Fragment:    "",
 		RawFragment: "",
 	}
