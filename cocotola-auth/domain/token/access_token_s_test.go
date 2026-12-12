@@ -191,7 +191,7 @@ func Test_AccessToken_IsExpired_shouldReturnFalse_whenNowIsBeforeExpiresAt(t *te
 	assert.False(t, result)
 }
 
-func Test_AccessToken_IsValid_shouldReturnTrue_whenNotRevokedAndNotExpired(t *testing.T) {
+func Test_AccessToken_IsRevoked_shouldReturnFalse_whenNotRevoked(t *testing.T) {
 	t.Parallel()
 
 	// given
@@ -199,36 +199,7 @@ func Test_AccessToken_IsValid_shouldReturnTrue_whenNotRevokedAndNotExpired(t *te
 	tk, _ := token.NewAccessToken(id, rtID, userID, loginID, org, created, expires)
 
 	// when
-	result := tk.IsValid(created.Add(30 * time.Minute))
-
-	// then
-	assert.True(t, result)
-}
-
-func Test_AccessToken_IsValid_shouldReturnFalse_whenRevoked(t *testing.T) {
-	t.Parallel()
-
-	// given
-	id, rtID, userID, loginID, org, created, expires := validAccessTokenArgs()
-	tk, _ := token.NewAccessToken(id, rtID, userID, loginID, org, created, expires)
-	tk.Revoke(created.Add(10 * time.Minute))
-
-	// when
-	result := tk.IsValid(created.Add(20 * time.Minute))
-
-	// then
-	assert.False(t, result)
-}
-
-func Test_AccessToken_IsValid_shouldReturnFalse_whenExpired(t *testing.T) {
-	t.Parallel()
-
-	// given
-	id, rtID, userID, loginID, org, created, expires := validAccessTokenArgs()
-	tk, _ := token.NewAccessToken(id, rtID, userID, loginID, org, created, expires)
-
-	// when
-	result := tk.IsValid(expires.Add(time.Second))
+	result := tk.IsRevoked()
 
 	// then
 	assert.False(t, result)

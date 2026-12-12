@@ -122,8 +122,3 @@ func (t *AccessToken) IsExpired(now time.Time) bool {
 func (t *AccessToken) IsRevoked() bool {
 	return t.revokedAt != nil
 }
-
-// IsValid returns true if the token is not revoked and not expired.
-func (t *AccessToken) IsValid(now time.Time) bool {
-	return !t.IsRevoked() && !t.IsExpired(now)
-}

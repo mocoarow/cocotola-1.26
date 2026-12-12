@@ -126,11 +126,6 @@ func (t *SessionToken) IsRevoked() bool {
 	return t.revokedAt != nil
 }
 
-// IsValid returns true if the token is not revoked, not expired, and not absolute-expired.
-func (t *SessionToken) IsValid(now time.Time, maxTTL time.Duration) bool {
-	return !t.IsRevoked() && !t.IsExpired(now) && !t.IsAbsoluteExpired(now, maxTTL)
-}
-
 // ExtendExpiry extends the token's expiresAt using the sliding window TTL,
 // capped by the absolute timeout (createdAt + maxTTL).
 func (t *SessionToken) ExtendExpiry(now time.Time, slidingTTL time.Duration, maxTTL time.Duration) {
