@@ -1,0 +1,32 @@
+---
+name: Trim Bazel disk cache
+description: Shrink ~/.cache/bazel-disk to max-bytes before it is saved to the Actions cache.
+inputs:
+  max-bytes:
+    description: Upper bound of the disk cache size in bytes.
+    required: true
+runs:
+  using: composite
+  steps:
+    # Bazel runs the disk cache GC in the background once the server is idle,
+    # logs the result only when the next command starts, and that command
+    # interrupts a running GC. So trigger it and wait for the size to drop.
+    - shell: bash
+      env:
+        MAX_BYTES: ${{ inputs.max-bytes }}
+      run: |
+        disk_cache_size() {
+          # GC deletes files while du reads the list; du fails but still prints the total.
+          find ~/.cache/bazel-disk/ac ~/.cache/bazel-disk/cas -type f -print0 | du -cb --files0-from=- 2>/dev/null | tail -n 1 | cut -f 1 || true
+        }
+        echo "disk cache before trim: $(disk_cache_size) bytes"
+        bazelisk build --experimental_disk_cache_gc_max_size="${MAX_BYTES}" --experimental_disk_cache_gc_idle_delay=0
+        for _ in $(seq 120); do
+          size=$(disk_cache_size)
+          echo "disk cache: ${size} bytes"
+          if [ "${size}" -le "${MAX_BYTES}" ]; then
+            exit 0
+          fi
+          sleep 5
+        done
+        exit 1
