@@ -43,7 +43,7 @@ function NotationError({ id, error }: { id: string; error: OrderingNotationError
   const { t } = useTranslation();
   return (
     <p id={id} aria-live="polite" className="text-xs text-destructive">
-      {error && t(`workbooks.addQuestion.orderingErrors.${error}`, ERROR_PARAMS[error])}
+      {error && t(`workbooks.addQuestion.orderingErrors.${error}`, ERROR_PARAMS[error] ?? {})}
     </p>
   );
 }
