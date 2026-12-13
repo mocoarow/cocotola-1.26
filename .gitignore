@@ -66,3 +66,4 @@ third-party-library/third-party-library
 dev.kdl
 .mutation/
 tools/archfit/bin/
+tools/depallow/bin/

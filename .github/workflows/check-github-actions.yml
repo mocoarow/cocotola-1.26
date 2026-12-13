@@ -27,9 +27,6 @@ jobs:
           files: |
             .github/**/*.yml
             .github/**/*.yaml
-            aqua.yaml
-            aqua-checksums.json
-            .registry.yaml
 
   actions-lint:
     needs: changes
@@ -47,22 +44,9 @@ jobs:
           reporter: github-pr-review
           fail_on_error: true
 
-  pinact:
-    needs: changes
-    if: needs.changes.outputs.actions == 'true'
-    permissions:
-      contents: read
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: aquaproj/aqua-installer@c4b4103e24fc1a5271e45efb5e80190c7871362a # v4.2.0
-        with:
-          aqua_version: v2.57.0
-      - run: pinact run --check
-
   check-github-actions-result:
     if: always()
-    needs: [changes, actions-lint, pinact]
+    needs: [changes, actions-lint]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}

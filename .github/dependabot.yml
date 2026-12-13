@@ -17,6 +17,10 @@ updates:
     directory: "/tools/archfit"
     schedule:
       interval: "weekly"
+  - package-ecosystem: "gomod"
+    directory: "/tools/depallow"
+    schedule:
+      interval: "weekly"
   - package-ecosystem: "npm"
     directories:
       - "/cocotola-test/playwright"
