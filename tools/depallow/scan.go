@@ -225,46 +225,63 @@ func imageName(image string) string {
 	return name
 }
 
+type aquaScanner struct {
+	inPackages bool
+	itemIndent int
+}
+
 func aquaNames(data []byte) ([]string, error) {
 	var names []string
 
-	inPackages := false
-	itemIndent := -1
+	s := aquaScanner{inPackages: false, itemIndent: -1}
 
 	for line := range strings.Lines(string(data)) {
-		trimmed := strings.TrimSpace(line)
-		if trimmed == "" || strings.HasPrefix(trimmed, "#") {
-			continue
+		name, ok, err := s.scan(line)
+		if err != nil {
+			return nil, err
 		}
 
-		indent := len(line) - len(strings.TrimLeft(line, " "))
-		if indent == 0 && !strings.HasPrefix(line, "-") {
-			inPackages = strings.HasPrefix(line, "packages:")
-			itemIndent = -1
-
-			continue
+		if ok {
+			names = append(names, name)
 		}
-
-		if !inPackages || !strings.HasPrefix(trimmed, "-") {
-			continue
-		}
-
-		if itemIndent < 0 {
-			itemIndent = indent
-		}
-
-		if indent != itemIndent {
-			continue
-		}
-
-		m := aquaPackage.FindStringSubmatch(line)
-		if m == nil {
-			return nil, fmt.Errorf("package %q: %w", trimmed, ErrUnsupportedForm)
-		}
-
-		name, _, _ := strings.Cut(m[1], "@")
-		names = append(names, name)
 	}
 
 	return names, nil
+}
+
+// scan returns the package name when the line is a top-level item of packages.
+func (s *aquaScanner) scan(line string) (string, bool, error) {
+	trimmed := strings.TrimSpace(line)
+	if trimmed == "" || strings.HasPrefix(trimmed, "#") {
+		return "", false, nil
+	}
+
+	indent := len(line) - len(strings.TrimLeft(line, " "))
+	if indent == 0 && !strings.HasPrefix(line, "-") {
+		s.inPackages = strings.HasPrefix(line, "packages:")
+		s.itemIndent = -1
+
+		return "", false, nil
+	}
+
+	if !s.inPackages || !strings.HasPrefix(trimmed, "-") {
+		return "", false, nil
+	}
+
+	if s.itemIndent < 0 {
+		s.itemIndent = indent
+	}
+
+	if indent != s.itemIndent {
+		return "", false, nil
+	}
+
+	m := aquaPackage.FindStringSubmatch(line)
+	if m == nil {
+		return "", false, fmt.Errorf("package %q: %w", trimmed, ErrUnsupportedForm)
+	}
+
+	name, _, _ := strings.Cut(m[1], "@")
+
+	return name, true, nil
 }
