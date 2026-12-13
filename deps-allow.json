@@ -17,7 +17,6 @@
   {"ecosystem": "go", "name": "github.com/go-sql-driver/mysql", "maintainer": "individual", "reason": "MySQL driver for database/sql"},
   {"ecosystem": "go", "name": "github.com/jackc/pgx/v5", "maintainer": "individual", "reason": "PostgreSQL driver"},
   {"ecosystem": "go", "name": "gorm.io/", "maintainer": "individual", "reason": "ORM with MySQL and PostgreSQL drivers and the OpenTelemetry plugin"},
-  {"ecosystem": "go", "name": "github.com/ohler55/ojg", "maintainer": "individual", "reason": "Task 7 で置き換える"},
 
   {"ecosystem": "github-actions", "name": "actions/", "maintainer": "org", "reason": "Official GitHub Actions"},
   {"ecosystem": "github-actions", "name": "github/", "maintainer": "org", "reason": "Official GitHub actions (CodeQL SARIF upload)"},

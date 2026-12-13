@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	questionapi "github.com/mocoarow/cocotola-1.26/cocotola-question/api"
 	"github.com/mocoarow/cocotola-1.26/cocotola-question/domain"
 	studyservice "github.com/mocoarow/cocotola-1.26/cocotola-question/service/study"
 )
@@ -42,27 +43,13 @@ func Test_GetStudySummaryHandler_shouldReturn200_whenValidRequest(t *testing.T) 
 	// then
 	assert.Equal(t, http.StatusOK, w.Code)
 
-	jsonObj := parseJSON(t, respBytes)
-
-	newCount := parseExpr(t, "$.newCount").Get(jsonObj)
-	require.Len(t, newCount, 1)
-	assert.EqualValues(t, 5, newCount[0])
-
-	reviewCount := parseExpr(t, "$.reviewCount").Get(jsonObj)
-	require.Len(t, reviewCount, 1)
-	assert.EqualValues(t, 12, reviewCount[0])
-
-	totalDue := parseExpr(t, "$.totalDue").Get(jsonObj)
-	require.Len(t, totalDue, 1)
-	assert.EqualValues(t, 17, totalDue[0])
-
-	num := parseExpr(t, "$.reviewRatioNumerator").Get(jsonObj)
-	require.Len(t, num, 1)
-	assert.EqualValues(t, 9, num[0])
-
-	denom := parseExpr(t, "$.reviewRatioDenominator").Get(jsonObj)
-	require.Len(t, denom, 1)
-	assert.EqualValues(t, 10, denom[0])
+	var resp questionapi.StudySummaryResponse
+	decodeJSON(t, respBytes, &resp)
+	assert.EqualValues(t, 5, resp.NewCount)
+	assert.EqualValues(t, 12, resp.ReviewCount)
+	assert.EqualValues(t, 17, resp.TotalDue)
+	assert.EqualValues(t, 9, resp.ReviewRatioNumerator)
+	assert.EqualValues(t, 10, resp.ReviewRatioDenominator)
 }
 
 func Test_GetStudySummaryHandler_shouldReturn400_whenPracticeIsNotBoolean(t *testing.T) {

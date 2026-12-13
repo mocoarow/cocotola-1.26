@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	authapi "github.com/mocoarow/cocotola-1.26/cocotola-auth/api"
 	"github.com/mocoarow/cocotola-1.26/cocotola-auth/domain"
 	authservice "github.com/mocoarow/cocotola-1.26/cocotola-auth/service/auth"
 )
@@ -37,11 +38,9 @@ func Test_RefreshHandler_Refresh_shouldReturn200_whenValidRefreshToken(t *testin
 
 	// then
 	assert.Equal(t, http.StatusOK, w.Code)
-	jsonObj := parseJSON(t, respBytes)
-	accessTokenExpr := parseExpr(t, "$.accessToken")
-	accessToken := accessTokenExpr.Get(jsonObj)
-	require.Len(t, accessToken, 1)
-	assert.Equal(t, "new-jwt-access-token", accessToken[0])
+	var resp authapi.RefreshResponse
+	decodeJSON(t, respBytes, &resp)
+	assert.Equal(t, "new-jwt-access-token", resp.AccessToken)
 }
 
 func Test_RefreshHandler_Refresh_shouldReturn401_whenRefreshTokenExpired(t *testing.T) {

@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	questionapi "github.com/mocoarow/cocotola-1.26/cocotola-question/api"
 	"github.com/mocoarow/cocotola-1.26/cocotola-question/domain"
 	domainquestion "github.com/mocoarow/cocotola-1.26/cocotola-question/domain/question"
 	studyservice "github.com/mocoarow/cocotola-1.26/cocotola-question/service/study"
@@ -50,16 +51,10 @@ func Test_RecordAnswerHandler_shouldReturn200_whenCorrectAnswer(t *testing.T) {
 	// then
 	assert.Equal(t, http.StatusOK, w.Code)
 
-	jsonObj := parseJSON(t, respBytes)
-	consecutiveCorrectExpr := parseExpr(t, "$.consecutiveCorrect")
-	consecutiveCorrect := consecutiveCorrectExpr.Get(jsonObj)
-	require.Len(t, consecutiveCorrect, 1)
-	assert.EqualValues(t, 1, consecutiveCorrect[0])
-
-	totalCorrectExpr := parseExpr(t, "$.totalCorrect")
-	totalCorrect := totalCorrectExpr.Get(jsonObj)
-	require.Len(t, totalCorrect, 1)
-	assert.EqualValues(t, 1, totalCorrect[0])
+	var resp questionapi.RecordAnswerResponse
+	decodeJSON(t, respBytes, &resp)
+	assert.EqualValues(t, 1, resp.ConsecutiveCorrect)
+	assert.EqualValues(t, 1, resp.TotalCorrect)
 }
 
 func Test_RecordAnswerHandler_shouldReturn200_whenIncorrectAnswer(t *testing.T) {
@@ -91,11 +86,9 @@ func Test_RecordAnswerHandler_shouldReturn200_whenIncorrectAnswer(t *testing.T) 
 	// then
 	assert.Equal(t, http.StatusOK, w.Code)
 
-	jsonObj := parseJSON(t, respBytes)
-	totalIncorrectExpr := parseExpr(t, "$.totalIncorrect")
-	totalIncorrect := totalIncorrectExpr.Get(jsonObj)
-	require.Len(t, totalIncorrect, 1)
-	assert.EqualValues(t, 1, totalIncorrect[0])
+	var resp questionapi.RecordAnswerResponse
+	decodeJSON(t, respBytes, &resp)
+	assert.EqualValues(t, 1, resp.TotalIncorrect)
 }
 
 func Test_RecordAnswerHandler_shouldReturn400_whenRequestBodyIsInvalid(t *testing.T) {
@@ -279,11 +272,9 @@ func Test_RecordAnswerHandler_shouldReturn200_whenMultipleChoiceSelectedChoiceId
 	// then
 	assert.Equal(t, http.StatusOK, w.Code)
 
-	jsonObj := parseJSON(t, respBytes)
-	totalCorrectExpr := parseExpr(t, "$.totalCorrect")
-	totalCorrect := totalCorrectExpr.Get(jsonObj)
-	require.Len(t, totalCorrect, 1)
-	assert.EqualValues(t, 1, totalCorrect[0])
+	var resp questionapi.RecordAnswerResponse
+	decodeJSON(t, respBytes, &resp)
+	assert.EqualValues(t, 1, resp.TotalCorrect)
 }
 
 func Test_RecordAnswerHandler_shouldReturn400WithGenericMessage_whenSelectedChoiceIDsExceedLimit(t *testing.T) {
@@ -347,11 +338,9 @@ func Test_RecordAnswerHandler_shouldReturn400_whenUsecaseReturnsInvalidArgument(
 	// then
 	assert.Equal(t, http.StatusBadRequest, w.Code)
 
-	jsonObj := parseJSON(t, respBytes)
-	codeExpr := parseExpr(t, "$.code")
-	code := codeExpr.Get(jsonObj)
-	require.Len(t, code, 1)
-	assert.Equal(t, "invalid_request", code[0])
+	var resp questionapi.ErrorResponse
+	decodeJSON(t, respBytes, &resp)
+	assert.Equal(t, "invalid_request", resp.Code)
 }
 
 func Test_RecordAnswerHandler_shouldReturn403_whenForbidden(t *testing.T) {

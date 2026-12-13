@@ -45,8 +45,6 @@ smart_go_test(
         "//cocotola-question/domain/workbook",
         "//cocotola-question/service/workbook",
         "@com_github_gin_gonic_gin//:gin",
-        "@com_github_ohler55_ojg//jp",
-        "@com_github_ohler55_ojg//oj",
         "@com_github_stretchr_testify//assert",
         "@com_github_stretchr_testify//mock",
         "@com_github_stretchr_testify//require",

@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	authapi "github.com/mocoarow/cocotola-1.26/cocotola-auth/api"
 	"github.com/mocoarow/cocotola-1.26/cocotola-auth/domain"
 	authservice "github.com/mocoarow/cocotola-1.26/cocotola-auth/service/auth"
 )
@@ -45,16 +46,13 @@ func Test_SupabaseExchangeHandler_Exchange_shouldReturn200_whenTokenIsValid(t *t
 	// then
 	assert.Equal(t, http.StatusOK, w.Code)
 
-	jsonObj := parseJSON(t, respBytes)
-	accessTokenExpr := parseExpr(t, "$.accessToken")
-	accessToken := accessTokenExpr.Get(jsonObj)
-	require.Len(t, accessToken, 1)
-	assert.Equal(t, "jwt-access-token", accessToken[0])
+	var resp authapi.AuthenticateResponse
+	decodeJSON(t, respBytes, &resp)
+	require.NotNil(t, resp.AccessToken)
+	assert.Equal(t, "jwt-access-token", *resp.AccessToken)
 
-	refreshTokenExpr := parseExpr(t, "$.refreshToken")
-	refreshToken := refreshTokenExpr.Get(jsonObj)
-	require.Len(t, refreshToken, 1)
-	assert.Equal(t, "opaque-refresh-token", refreshToken[0])
+	require.NotNil(t, resp.RefreshToken)
+	assert.Equal(t, "opaque-refresh-token", *resp.RefreshToken)
 }
 
 func Test_SupabaseExchangeHandler_Exchange_shouldReturn400_whenRequestBodyIsInvalid(t *testing.T) {

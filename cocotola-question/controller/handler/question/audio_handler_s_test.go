@@ -471,11 +471,9 @@ func Test_AudioHandler_ReclaimStaleAudio_shouldReturn200WithReclaimedCount_whenS
 
 	// then
 	assert.Equal(t, http.StatusOK, w.Code)
-	jsonObj := parseJSON(t, readBytes(t, w.Body))
-	expr := parseExpr(t, "$.reclaimed")
-	got := expr.Get(jsonObj)
-	require.Len(t, got, 1)
-	assert.EqualValues(t, 7, got[0])
+	var resp reclaimStaleAudioResponse
+	decodeJSON(t, readBytes(t, w.Body), &resp)
+	assert.Equal(t, 7, resp.Reclaimed)
 }
 
 // --- helpers ---

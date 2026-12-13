@@ -3,16 +3,16 @@ package usersetting_test
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"io"
 	"testing"
 
 	"github.com/gin-gonic/gin"
-	"github.com/ohler55/ojg/jp"
-	"github.com/ohler55/ojg/oj"
 	"github.com/stretchr/testify/require"
 
 	libhandler "github.com/mocoarow/cocotola-1.26/cocotola-lib/controller/handler"
 
+	authapi "github.com/mocoarow/cocotola-1.26/cocotola-auth/api"
 	"github.com/mocoarow/cocotola-1.26/cocotola-auth/controller"
 	usersettinghandler "github.com/mocoarow/cocotola-1.26/cocotola-auth/controller/handler/usersetting"
 	"github.com/mocoarow/cocotola-1.26/cocotola-auth/domain"
@@ -65,32 +65,25 @@ func readBytes(t *testing.T, b *bytes.Buffer) []byte {
 	return respBytes
 }
 
-func parseJSON(t *testing.T, data []byte) any {
-	t.Helper()
-	obj, err := oj.Parse(data)
-	require.NoError(t, err)
-	return obj
+// userSettingResponse mirrors the unexported response type of the find-user-setting handler.
+type userSettingResponse struct {
+	MaxWorkbooks int    `json:"maxWorkbooks"`
+	Language     string `json:"language"`
+	DailyGoal    int    `json:"dailyGoal"`
+	Timezone     string `json:"timezone"`
 }
 
-func parseExpr(t *testing.T, v string) jp.Expr {
+func decodeJSON(t *testing.T, data []byte, v any) {
 	t.Helper()
-	expr, err := jp.ParseString(v)
-	require.NoError(t, err)
-	return expr
+	require.NoError(t, json.Unmarshal(data, v))
 }
 
 func validateErrorResponse(t *testing.T, respBytes []byte, expectedErrorCode string, expectedErrorMessage string) {
 	t.Helper()
 
-	jsonObj := parseJSON(t, respBytes)
+	var resp authapi.ErrorResponse
+	decodeJSON(t, respBytes, &resp)
 
-	errorCodeExpr := parseExpr(t, "$.code")
-	errorCode := errorCodeExpr.Get(jsonObj)
-	require.Len(t, errorCode, 1)
-	require.Equal(t, expectedErrorCode, errorCode[0])
-
-	errorMessageExpr := parseExpr(t, "$.message")
-	errorMessage := errorMessageExpr.Get(jsonObj)
-	require.Len(t, errorMessage, 1)
-	require.Equal(t, expectedErrorMessage, errorMessage[0])
+	require.Equal(t, expectedErrorCode, resp.Code)
+	require.Equal(t, expectedErrorMessage, resp.Message)
 }
