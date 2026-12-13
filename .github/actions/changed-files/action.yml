@@ -1,0 +1,25 @@
+---
+name: Changed files
+description: Report whether any file matching the patterns changed between the base commit and HEAD.
+inputs:
+  files:
+    description: Newline-separated glob patterns of files to watch.
+    required: true
+  files_ignore:
+    description: Newline-separated glob patterns to exclude.
+    required: false
+    default: ""
+outputs:
+  any_modified:
+    description: "true when a matching file changed or the base commit is unknown, otherwise false."
+    value: ${{ steps.diff.outputs.any_modified }}
+runs:
+  using: composite
+  steps:
+    - id: diff
+      shell: bash
+      env:
+        BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        FILES: ${{ inputs.files }}
+        FILES_IGNORE: ${{ inputs.files_ignore }}
+      run: bash "${GITHUB_ACTION_PATH}/changed-files.sh"

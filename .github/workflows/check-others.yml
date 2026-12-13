@@ -9,57 +9,46 @@ jobs:
   others:
     name: others
     permissions:
-      checks: write
       contents: read
-      pull-requests: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
 
-      - name: Read misspell ignore list
-        id: misspell-ignore
-        run: |
-          IGNORE=$(paste -sd, .misspell-ignore)
-          echo "words=${IGNORE}" >> "$GITHUB_OUTPUT"
+      - uses: aquaproj/aqua-installer@966f80266c2191b1b85ff936343ebb7b6d5b9ac1 # v4.2.1
+        with:
+          aqua_version: v2.57.0
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 10.33.0
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: cocotola-web/.node-version
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - uses: arduino/setup-task@c0bc642852239c2689f73f4ea6459c29405f3c52 # v3.0.0
+        with:
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: misspell
-        uses: reviewdog/action-misspell@ebdfc4655a67997a255a63b9e4b71abf32c98e6b # v1.31.1
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          reporter: github-pr-review
-          locale: US
-          ignore: ${{ steps.misspell-ignore.outputs.words }}
-          exclude: |
-            ./node_modules/*
-            ./cocotola-web/node_modules/*
-            *pnpm-lock.yaml
-          fail_on_error: true
+        run: task misspell
 
       - name: yamllint
-        uses: reviewdog/action-yamllint@b2c5cf322ce44e2ef076279842f3feb41ae92a70 # v1.26.1
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          reporter: github-pr-review
-          yamllint_flags: -c .yamllint.yml .
-          fail_on_error: true
+        run: task yamllint
 
       - name: gitleaks
-        uses: reviewdog/action-gitleaks@2b7b5685e3e3eecddab5d30cfa04f18123031421 # v1.8.0
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          reporter: github-pr-review
-          level: warning
-          fail_level: any
-          gitleaks_flags: -c .gitleaks.toml
+        run: task gitleaks
 
       - name: markdownlint
-        uses: reviewdog/action-markdownlint@75adfd11b700cea77130d08584e2706152ab28fd # v0.34.2
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          reporter: github-pr-review
-          level: warning
-          fail_level: any
-          markdownlint_flags: "--config .markdownlint.yaml ."
+        run: task markdownlint
 
   depallow:
     name: depallow

@@ -32,10 +32,8 @@ jobs:
       - name: Get changed E2E-relevant files
         id: e2e-files
         if: github.event_name == 'pull_request'
-        uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
+        uses: ./.github/actions/changed-files
         with:
-          fail_on_initial_diff_error: true
-          output_renamed_files_as_deleted_and_added: true
           files: "**"
           files_ignore: "**/*.md"
 

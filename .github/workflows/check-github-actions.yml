@@ -18,31 +18,47 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Test changed-files action
+        run: bash .github/actions/changed-files/test.sh
+
       - name: Get changed Actions files
         id: actions-files
-        uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
+        uses: ./.github/actions/changed-files
         with:
-          fail_on_initial_diff_error: true
-          output_renamed_files_as_deleted_and_added: true
           files: |
             .github/**/*.yml
             .github/**/*.yaml
+            aqua.yaml
+            Taskfile.yml
+            requirements-ci.txt
+
+      - name: Check changed-files output
+        env:
+          ANY_MODIFIED: ${{ steps.actions-files.outputs.any_modified }}
+        run: '[[ "${ANY_MODIFIED}" == true || "${ANY_MODIFIED}" == false ]]'
 
   actions-lint:
     needs: changes
     if: needs.changes.outputs.actions == 'true'
     permissions:
-      checks: write
       contents: read
-      pull-requests: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: reviewdog/action-actionlint@21b0d2b49e827194ccb5d015624c00b5a84c093b # v1.85.0
+
+      - uses: aquaproj/aqua-installer@966f80266c2191b1b85ff936343ebb7b6d5b9ac1 # v4.2.1
         with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          reporter: github-pr-review
-          fail_on_error: true
+          aqua_version: v2.57.0
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
+      - uses: arduino/setup-task@c0bc642852239c2689f73f4ea6459c29405f3c52 # v3.0.0
+        with:
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - run: task lint-actions
 
   check-github-actions-result:
     if: always()

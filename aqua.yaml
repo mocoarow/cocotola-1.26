@@ -13,3 +13,11 @@ packages:
     version: "@biomejs/biome@2.4.10"
   - name: aquasecurity/trivy
     version: v0.69.3
+  - name: rhysd/actionlint
+    version: v1.7.12
+  - name: golangci/misspell
+    version: v0.8.0
+  - name: gitleaks/gitleaks
+    version: v8.30.1
+  - name: golangci/golangci-lint
+    version: v2.12.1
