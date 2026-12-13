@@ -11,9 +11,7 @@ permissions: {}
 jobs:
   golang:
     permissions:
-      checks: write
       contents: read
-      pull-requests: write
     strategy:
       matrix:
         workdir:
@@ -25,8 +23,6 @@ jobs:
           - cocotola-audio-generator
     name: golang
     runs-on: ubuntu-latest
-    env:
-      GO_VERSION: 1.26.x
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -34,22 +30,20 @@ jobs:
 
       - name: Get changed files
         id: changed-files-specific
-        uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
+        uses: ./.github/actions/changed-files
         with:
-          fail_on_initial_diff_error: true
-          output_renamed_files_as_deleted_and_added: true
           files: |
             ${{ matrix.workdir }}/**
             pkgforbid.yml
             Taskfile.yml
+            aqua.yaml
             .github/workflows/check-golang.yml
+            .github/actions/changed-files/**
 
       - name: Get changed files for archfit
         id: changed-files-archfit
-        uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
+        uses: ./.github/actions/changed-files
         with:
-          fail_on_initial_diff_error: true
-          output_renamed_files_as_deleted_and_added: true
           files: |
             ${{ matrix.workdir }}/**
             archfit.yml
@@ -57,19 +51,7 @@ jobs:
             cocotola-lib/**
             Taskfile.yml
             .github/workflows/check-golang.yml
-
-      - name: golangci-lint
-        if: steps.changed-files-specific.outputs.any_modified == 'true'
-        uses: reviewdog/action-golangci-lint@284129a3ac23bc5d8ac1522e0b6511df74a8836d # v2.10.2
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          reporter: github-pr-review
-          golangci_lint_flags: --config=../.golangci.yml --timeout=10m
-          tool_name: golangci-lint
-          filter_mode: nofilter
-          fail_on_error: true
-          workdir: ${{ matrix.workdir }}
-          go_version: ${{ env.GO_VERSION }}
+            .github/actions/changed-files/**
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         if: steps.changed-files-specific.outputs.any_modified == 'true' || steps.changed-files-archfit.outputs.any_modified == 'true'
@@ -77,43 +59,41 @@ jobs:
           go-version-file: go.work
           cache-dependency-path: "**/go.sum"
 
-      # The golangci-lint action exports GOROOT for its own Go; setup-go only prepends PATH.
-      - name: Align GOROOT with go on PATH
-        if: steps.changed-files-specific.outputs.any_modified == 'true' || steps.changed-files-archfit.outputs.any_modified == 'true'
-        run: |
-          goroot="$(env -u GOROOT go env GOROOT)"
-          echo "GOROOT=${goroot}" >> "$GITHUB_ENV"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.changed-files-specific.outputs.any_modified == 'true'
+        with:
+          path: ~/.cache/golangci-lint
+          key: golangci-lint-${{ runner.os }}-${{ matrix.workdir }}-${{ hashFiles('aqua.yaml', '.golangci.yml', format('{0}/go.sum', matrix.workdir)) }}
+          restore-keys: golangci-lint-${{ runner.os }}-${{ matrix.workdir }}-
+
+      - uses: aquaproj/aqua-installer@966f80266c2191b1b85ff936343ebb7b6d5b9ac1 # v4.2.1
+        if: steps.changed-files-specific.outputs.any_modified == 'true'
+        with:
+          aqua_version: v2.57.0
 
       - uses: arduino/setup-task@c0bc642852239c2689f73f4ea6459c29405f3c52 # v3.0.0
         if: steps.changed-files-specific.outputs.any_modified == 'true' || steps.changed-files-archfit.outputs.any_modified == 'true'
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: pkgforbid
+      # lint-go-project also runs pkgforbid, commentratio, teststyle and archfit.
+      - name: lint
         if: steps.changed-files-specific.outputs.any_modified == 'true'
-        run: task pkgforbid-go-project GO_PROJECT=${{ matrix.workdir }}
-
-      - name: commentratio
-        if: steps.changed-files-specific.outputs.any_modified == 'true'
-        run: task commentratio-go-project GO_PROJECT=${{ matrix.workdir }}
-
-      - name: teststyle
-        if: steps.changed-files-specific.outputs.any_modified == 'true'
-        run: task teststyle-go-project GO_PROJECT=${{ matrix.workdir }}
+        env:
+          GO_PROJECT: ${{ matrix.workdir }}
+        run: task lint-go-project GO_PROJECT="${GO_PROJECT}"
 
       - name: archfit
-        if: steps.changed-files-archfit.outputs.any_modified == 'true'
-        run: task archfit-go-project GO_PROJECT=${{ matrix.workdir }}
+        if: steps.changed-files-specific.outputs.any_modified != 'true' && steps.changed-files-archfit.outputs.any_modified == 'true'
+        env:
+          GO_PROJECT: ${{ matrix.workdir }}
+        run: task archfit-go-project GO_PROJECT="${GO_PROJECT}"
 
   archfit-tool:
     permissions:
-      checks: write
       contents: read
-      pull-requests: write
     name: archfit-tool
     runs-on: ubuntu-latest
-    env:
-      GO_VERSION: 1.26.x
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -121,29 +101,14 @@ jobs:
 
       - name: Get changed files
         id: changed-files-specific
-        uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
+        uses: ./.github/actions/changed-files
         with:
-          fail_on_initial_diff_error: true
-          output_renamed_files_as_deleted_and_added: true
           files: |
             tools/archfit/**
             Taskfile.yml
+            aqua.yaml
             .github/workflows/check-golang.yml
-
-      - name: golangci-lint
-        if: steps.changed-files-specific.outputs.any_modified == 'true'
-        uses: reviewdog/action-golangci-lint@284129a3ac23bc5d8ac1522e0b6511df74a8836d # v2.10.2
-        env:
-          GOWORK: "off"
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          reporter: github-pr-review
-          golangci_lint_flags: --config=../../.golangci.yml --timeout=10m
-          tool_name: golangci-lint
-          filter_mode: nofilter
-          fail_on_error: true
-          workdir: tools/archfit
-          go_version: ${{ env.GO_VERSION }}
+            .github/actions/changed-files/**
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         if: steps.changed-files-specific.outputs.any_modified == 'true'
@@ -151,17 +116,26 @@ jobs:
           go-version-file: go.work
           cache-dependency-path: tools/archfit/go.sum
 
-      # The golangci-lint action exports GOROOT for its own Go; setup-go only prepends PATH.
-      - name: Align GOROOT with go on PATH
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: steps.changed-files-specific.outputs.any_modified == 'true'
-        run: |
-          goroot="$(env -u GOROOT go env GOROOT)"
-          echo "GOROOT=${goroot}" >> "$GITHUB_ENV"
+        with:
+          path: ~/.cache/golangci-lint
+          key: golangci-lint-${{ runner.os }}-archfit-tool-${{ hashFiles('aqua.yaml', '.golangci.yml', 'tools/archfit/go.sum') }}
+          restore-keys: golangci-lint-${{ runner.os }}-archfit-tool-
+
+      - uses: aquaproj/aqua-installer@966f80266c2191b1b85ff936343ebb7b6d5b9ac1 # v4.2.1
+        if: steps.changed-files-specific.outputs.any_modified == 'true'
+        with:
+          aqua_version: v2.57.0
 
       - uses: arduino/setup-task@c0bc642852239c2689f73f4ea6459c29405f3c52 # v3.0.0
         if: steps.changed-files-specific.outputs.any_modified == 'true'
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: golangci-lint
+        if: steps.changed-files-specific.outputs.any_modified == 'true'
+        run: task lint-archfit
 
       - name: test
         if: steps.changed-files-specific.outputs.any_modified == 'true'
@@ -169,13 +143,9 @@ jobs:
 
   depallow-tool:
     permissions:
-      checks: write
       contents: read
-      pull-requests: write
     name: depallow-tool
     runs-on: ubuntu-latest
-    env:
-      GO_VERSION: 1.26.x
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -183,29 +153,14 @@ jobs:
 
       - name: Get changed files
         id: changed-files-specific
-        uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
+        uses: ./.github/actions/changed-files
         with:
-          fail_on_initial_diff_error: true
-          output_renamed_files_as_deleted_and_added: true
           files: |
             tools/depallow/**
             Taskfile.yml
+            aqua.yaml
             .github/workflows/check-golang.yml
-
-      - name: golangci-lint
-        if: steps.changed-files-specific.outputs.any_modified == 'true'
-        uses: reviewdog/action-golangci-lint@284129a3ac23bc5d8ac1522e0b6511df74a8836d # v2.10.2
-        env:
-          GOWORK: "off"
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          reporter: github-pr-review
-          golangci_lint_flags: --config=../../.golangci.yml --timeout=10m
-          tool_name: golangci-lint
-          filter_mode: nofilter
-          fail_on_error: true
-          workdir: tools/depallow
-          go_version: ${{ env.GO_VERSION }}
+            .github/actions/changed-files/**
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         if: steps.changed-files-specific.outputs.any_modified == 'true'
@@ -213,17 +168,26 @@ jobs:
           go-version-file: go.work
           cache-dependency-path: tools/depallow/go.sum
 
-      # The golangci-lint action exports GOROOT for its own Go; setup-go only prepends PATH.
-      - name: Align GOROOT with go on PATH
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: steps.changed-files-specific.outputs.any_modified == 'true'
-        run: |
-          goroot="$(env -u GOROOT go env GOROOT)"
-          echo "GOROOT=${goroot}" >> "$GITHUB_ENV"
+        with:
+          path: ~/.cache/golangci-lint
+          key: golangci-lint-${{ runner.os }}-depallow-tool-${{ hashFiles('aqua.yaml', '.golangci.yml', 'tools/depallow/go.sum') }}
+          restore-keys: golangci-lint-${{ runner.os }}-depallow-tool-
+
+      - uses: aquaproj/aqua-installer@966f80266c2191b1b85ff936343ebb7b6d5b9ac1 # v4.2.1
+        if: steps.changed-files-specific.outputs.any_modified == 'true'
+        with:
+          aqua_version: v2.57.0
 
       - uses: arduino/setup-task@c0bc642852239c2689f73f4ea6459c29405f3c52 # v3.0.0
         if: steps.changed-files-specific.outputs.any_modified == 'true'
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: golangci-lint
+        if: steps.changed-files-specific.outputs.any_modified == 'true'
+        run: task lint-depallow
 
       - name: test
         if: steps.changed-files-specific.outputs.any_modified == 'true'

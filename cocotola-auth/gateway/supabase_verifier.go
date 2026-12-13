@@ -50,8 +50,10 @@ func newJWKSOverride(available *atomic.Bool, logger *slog.Logger) keyfunc.Overri
 			Jar:           nil,
 			Timeout:       0,
 		},
+		Given:                     nil,
 		HTTPTimeout:               0,
 		NoErrorReturnFirstHTTPReq: nil,
+		PrioritizeHTTP:            false,
 		RateLimitWaitMax:          0,
 		RefreshErrorHandlerFunc: func(u string) func(context.Context, error) {
 			return func(ctx context.Context, err error) {

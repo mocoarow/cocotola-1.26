@@ -318,10 +318,10 @@ jobs:
             exit 0
           fi
           if [ "${EXISTING_OUTCOME}" != "success" ]; then
-            TEXT=$(printf ':x: *Claude Nightly Scan* — `%s`\ncollect existing issues: %s\n<%s|Run log>' \
+            TEXT=$(printf ":x: *Claude Nightly Scan* — \`%s\`\ncollect existing issues: %s\n<%s|Run log>" \
               "${TARGET_SERVICE}" "${EXISTING_OUTCOME}" "${RUN_URL}")
           elif [ "${SKIP}" = "true" ]; then
-            TEXT=$(printf ':crescent_moon: *Claude Nightly Scan* — `%s`\nskip: backlog full (open=%s, max=%s)\n<%s|Run log>' \
+            TEXT=$(printf ":crescent_moon: *Claude Nightly Scan* — \`%s\`\nskip: backlog full (open=%s, max=%s)\n<%s|Run log>" \
               "${TARGET_SERVICE}" "${OPEN_COUNT}" "${MAX_OPEN_AUTO_ISSUES}" "${RUN_URL}")
           else
             RECENT="${CREATED:-[]}"
@@ -337,15 +337,15 @@ jobs:
               if [ "${CLAUDE_OUTCOME}" = "success" ]; then
                 ICON=':test_tube:'
               fi
-              HEADER=$(printf '%s *Claude Nightly Scan (dry-run)* — `%s`' \
+              HEADER=$(printf "%s *Claude Nightly Scan (dry-run)* — \`%s\`" \
                 "${ICON}" "${TARGET_SERVICE}")
               BODY="${STATUS}"
             elif [ "${COUNT}" = "0" ]; then
-              HEADER=$(printf '%s *Claude Nightly Scan* — `%s`' \
+              HEADER=$(printf "%s *Claude Nightly Scan* — \`%s\`" \
                 "${ICON}" "${TARGET_SERVICE}")
               BODY="${STATUS} / 新規起票なし"
             else
-              HEADER=$(printf '%s *Claude Nightly Scan* — `%s`' \
+              HEADER=$(printf "%s *Claude Nightly Scan* — \`%s\`" \
                 "${ICON}" "${TARGET_SERVICE}")
               LIST=$(echo "${RECENT}" \
                 | jq -r '.[] | "• <\(.url)|#\(.number)> \(.title)"')

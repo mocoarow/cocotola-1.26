@@ -21,8 +21,13 @@ updates:
     directory: "/tools/depallow"
     schedule:
       interval: "weekly"
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
   - package-ecosystem: "npm"
     directories:
+      - "/"
       - "/cocotola-test/playwright"
       - "/cocotola-web"
     schedule:
