@@ -18,15 +18,21 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Test changed-files action
+        run: bash .github/actions/changed-files/test.sh
+
       - name: Get changed Actions files
         id: actions-files
-        uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
+        uses: ./.github/actions/changed-files
         with:
-          fail_on_initial_diff_error: true
-          output_renamed_files_as_deleted_and_added: true
           files: |
             .github/**/*.yml
             .github/**/*.yaml
+
+      - name: Check changed-files output
+        env:
+          ANY_MODIFIED: ${{ steps.actions-files.outputs.any_modified }}
+        run: '[[ "${ANY_MODIFIED}" == true || "${ANY_MODIFIED}" == false ]]'
 
   actions-lint:
     needs: changes

@@ -288,6 +288,11 @@ tasks:
     cmds:
       - bash tools/mutation/test.sh
 
+  test-changed-files-action:
+    desc: "Run tests for the changed-files composite action"
+    cmds:
+      - bash .github/actions/changed-files/test.sh
+
   e2e-runn:
     desc: "Run runn scenario tests against local stack"
     dir: cocotola-test/runn
@@ -358,11 +363,12 @@ tasks:
       - go -C tools/depallow test ./...
 
   test:
-    desc: "Run all tests (Go + Web + mutation tools + archfit + depallow)"
+    desc: "Run all tests (Go + Web + mutation tools + changed-files action + archfit + depallow)"
     cmds:
       - task: test-go
       - task: test-web
       - task: test-mutation-tools
+      - task: test-changed-files-action
       - task: test-archfit
       - task: test-depallow
 

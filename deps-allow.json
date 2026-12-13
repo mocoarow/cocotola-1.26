@@ -34,7 +34,6 @@
   {"ecosystem": "github-actions", "name": "ossf/scorecard-action", "maintainer": "org", "reason": "OpenSSF Scorecard analysis"},
   {"ecosystem": "github-actions", "name": "pnpm/action-setup", "maintainer": "org", "reason": "Install pnpm in CI"},
   {"ecosystem": "github-actions", "name": "aquaproj/aqua-installer", "maintainer": "individual", "reason": "Install aqua-managed CLI tools in CI"},
-  {"ecosystem": "github-actions", "name": "tj-actions/changed-files", "maintainer": "individual", "reason": "Task 3 で置き換える"},
   {"ecosystem": "github-actions", "name": "reviewdog/action-actionlint", "maintainer": "individual", "reason": "Task 4 で置き換える"},
   {"ecosystem": "github-actions", "name": "reviewdog/action-gitleaks", "maintainer": "individual", "reason": "Task 4 で置き換える"},
   {"ecosystem": "github-actions", "name": "reviewdog/action-golangci-lint", "maintainer": "individual", "reason": "Task 4 で置き換える"},

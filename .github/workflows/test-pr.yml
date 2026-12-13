@@ -22,11 +22,8 @@ jobs:
 
       - name: Get changed Go-relevant files
         id: go-files
-        uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
+        uses: ./.github/actions/changed-files
         with:
-          fail_on_initial_diff_error: true
-          # Report the source path of a move too, so moving files out of a gated path still triggers it.
-          output_renamed_files_as_deleted_and_added: true
           files: "**"
           files_ignore: |
             cocotola-web/**
@@ -35,19 +32,17 @@ jobs:
 
       - name: Get changes to this workflow
         id: self
-        uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
+        uses: ./.github/actions/changed-files
         with:
-          fail_on_initial_diff_error: true
-          output_renamed_files_as_deleted_and_added: true
-          files: .github/workflows/test-pr.yml
+          files: |
+            .github/workflows/test-pr.yml
+            .github/actions/changed-files/**
 
       # Exclusion list: a missed path only causes an extra run, never a silent skip.
       - name: Get changed web-relevant files
         id: web-files
-        uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
+        uses: ./.github/actions/changed-files
         with:
-          fail_on_initial_diff_error: true
-          output_renamed_files_as_deleted_and_added: true
           files: "**"
           files_ignore: |
             bazel/**
@@ -70,22 +65,19 @@ jobs:
 
       - name: Get changed files web reads from ignored paths
         id: web-extra
-        uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
+        uses: ./.github/actions/changed-files
         with:
-          fail_on_initial_diff_error: true
-          output_renamed_files_as_deleted_and_added: true
           files: |
             .github/workflows/test-pr.yml
+            .github/actions/changed-files/**
             cocotola-question/domain/question/testdata/**
             cocotola-test/playwright/package.json
 
       # Bazel does not see these files, so cached DB test results would hide a broken schema.
       - name: Get changed test database files
         id: db-files
-        uses: tj-actions/changed-files@9426d40962ed5378910ee2e21d5f8c6fcbf2dd96 # v47.0.6
+        uses: ./.github/actions/changed-files
         with:
-          fail_on_initial_diff_error: true
-          output_renamed_files_as_deleted_and_added: true
           files: |
             init-postgres/**
             compose.test.yml
