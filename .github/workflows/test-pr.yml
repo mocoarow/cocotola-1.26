@@ -159,8 +159,6 @@ jobs:
 
   ratchet:
     needs: test_go
-    # Report only until the thresholds have been reviewed.
-    continue-on-error: true
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -305,8 +303,7 @@ jobs:
 
   test-pr-result:
     if: always()
-    # ratchet is report-only until its thresholds are reviewed.
-    needs: [changes, test_go, test_web, smoke_web_container]
+    needs: [changes, test_go, ratchet, test_web, smoke_web_container]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
