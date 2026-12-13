@@ -162,10 +162,10 @@ jobs:
     # Report only until the thresholds have been reviewed.
     continue-on-error: true
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: read
       actions: read
-      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -190,23 +190,28 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-          ACTOR: ${{ github.triggering_actor }}
-          ATTEMPT: ${{ github.run_attempt }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           set -eu
           BASE=$(git rev-parse HEAD^1)
+          skip() { echo "::notice::Coverage comparison skipped: $1"; return 1; }
+          fetch_base_coverage() {
+            RUN_ID=$(gh run list --workflow test-push.yml --commit "$BASE" --limit 1 --json databaseId --jq '.[0].databaseId // empty') ||
+              skip "listing test-push runs for $BASE failed" || return 1
+            [ -n "$RUN_ID" ] || skip "no test-push run for $BASE" || return 1
+            for i in $(seq 0 30); do
+              STATUS=$(gh run view "$RUN_ID" --json status --jq .status) ||
+                skip "viewing test-push run $RUN_ID failed" || return 1
+              [ "$STATUS" != completed ] || break
+              if [ "$i" -lt 30 ]; then sleep 30; fi
+            done
+            [ "$STATUS" = completed ] || skip "test-push run $RUN_ID for $BASE did not complete within 15 minutes" || return 1
+            gh run download "$RUN_ID" -n coverage-lcov -D "${RUNNER_TEMP}/base-lcov" ||
+              skip "downloading coverage-lcov from test-push run $RUN_ID for $BASE failed" || return 1
+          }
           BASE_COVERAGE=
-          RUN_ID=$(gh run list --workflow test-push.yml --commit "$BASE" --limit 1 --json databaseId --jq '.[0].databaseId // empty')
-          if [ -n "$RUN_ID" ] && gh run download "$RUN_ID" -n coverage-lcov -D "${RUNNER_TEMP}/base-lcov"; then
-            BASE_COVERAGE="${RUNNER_TEMP}/base-lcov/coverage.lcov"
-          else
-            echo "::notice::No coverage baseline for $BASE"
-          fi
-          # Read at run time so a re-run sees labels added after the first run.
-          LABELS=$(gh api "repos/${GH_REPO}/issues/${PR_NUMBER}/labels" --jq '[.[].name] | join(",")')
-          export BASE BASE_COVERAGE LABELS
+          if fetch_base_coverage; then BASE_COVERAGE="${RUNNER_TEMP}/base-lcov/coverage.lcov"; fi
+          export BASE BASE_COVERAGE
           export HEAD_COVERAGE="${RUNNER_TEMP}/head-lcov/coverage.lcov"
           task ratchet
 
