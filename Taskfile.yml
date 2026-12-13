@@ -125,6 +125,20 @@ tasks:
     cmds:
       - golangci-lint run --config ../../.golangci.yml --timeout=5m
 
+  lint-depallow:
+    desc: "Run golangci-lint for tools/depallow"
+    dir: tools/depallow
+    env:
+      GOWORK: "off"
+    cmds:
+      - golangci-lint run --config ../../.golangci.yml --timeout=5m
+
+  depallow:
+    desc: "Fail when a dependency is not in deps-allow.json or an entry is unused"
+    cmds:
+      - GOWORK=off go -C {{ .ROOT_DIR }}/tools/depallow build -o bin/depallow ./cmd/depallow
+      - "{{ .ROOT_DIR }}/tools/depallow/bin/depallow -config=deps-allow.json -root={{ .ROOT_DIR }}"
+
   lint:
     cmds:
       - for:
@@ -133,6 +147,7 @@ tasks:
         vars:
           GO_PROJECT: "{{ .ITEM }}"
       - task: lint-archfit
+      - task: lint-depallow
 
   kics:
     cmds:
@@ -183,6 +198,7 @@ tasks:
   check:
     cmds:
       - task: lint
+      - task: depallow
       - task: lint-web
       - task: kics
       - task: yamllint
@@ -335,13 +351,21 @@ tasks:
     cmds:
       - go -C tools/archfit test ./...
 
+  test-depallow:
+    desc: "Run tests for tools/depallow"
+    env:
+      GOWORK: "off"
+    cmds:
+      - go -C tools/depallow test ./...
+
   test:
-    desc: "Run all tests (Go + Web + mutation tools + archfit)"
+    desc: "Run all tests (Go + Web + mutation tools + archfit + depallow)"
     cmds:
       - task: test-go
       - task: test-web
       - task: test-mutation-tools
       - task: test-archfit
+      - task: test-depallow
 
   health:
     desc: "Refresh coverage.lcov, record a repohealth snapshot and write the Markdown report"
