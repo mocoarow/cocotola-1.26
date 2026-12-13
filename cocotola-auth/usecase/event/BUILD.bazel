@@ -13,8 +13,6 @@ go_library(
     visibility = ["//visibility:public"],
     deps = [
         "//cocotola-auth/domain",
-        "//cocotola-auth/domain/rbac",
-        "//cocotola-auth/domain/space",
         "//cocotola-lib/usecase/occ",
     ],
 )
@@ -31,8 +29,6 @@ smart_go_test(
     deps = [
         ":event",
         "//cocotola-auth/domain",
-        "//cocotola-auth/domain/rbac",
-        "//cocotola-auth/domain/space",
         "//cocotola-lib/domain/versioned",
         "//cocotola-lib/usecase/occ",
         "@com_github_stretchr_testify//mock",

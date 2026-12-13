@@ -4,6 +4,7 @@ import "github.com/mocoarow/cocotola-1.26/cocotola-auth/domain"
 
 // Command composes all authentication Command structs.
 type Command struct {
+	*PasswordAuthenticateCommand
 	*CreateSessionTokenCommand
 	*CreateTokenPairCommand
 	*ExtendSessionTokenCommand
@@ -15,6 +16,8 @@ type Command struct {
 
 // NewCommand returns a new Command with the given dependencies.
 func NewCommand(
+	groupFinder GroupFinder,
+	passwordHasher PasswordHasher,
 	sessionTokenRepo SessionTokenRepository,
 	sessionTokenWhitelistRepo WhitelistRepository,
 	refreshTokenRepo RefreshTokenRepository,
@@ -32,15 +35,17 @@ func NewCommand(
 	appUserSaver AppUserSaver,
 	organizationFinder OrganizationFinder,
 	publisher domain.EventPublisher,
+	privateSpaceEnsurer privateSpaceEnsurer,
 ) *Command {
 	return &Command{
-		CreateSessionTokenCommand: NewCreateSessionTokenCommand(sessionTokenRepo, sessionTokenWhitelistRepo, tokenCache, config),
-		CreateTokenPairCommand:    NewCreateTokenPairCommand(refreshTokenRepo, accessTokenRepo, refreshTokenWhitelistRepo, accessTokenWhitelistRepo, jwtManager, tokenCache, config),
-		ExtendSessionTokenCommand: NewExtendSessionTokenCommand(sessionTokenRepo, sessionTokenWhitelistRepo, tokenCache, config),
-		RevokeSessionTokenCommand: NewRevokeSessionTokenCommand(sessionTokenRepo, sessionTokenWhitelistRepo, tokenCache, config),
-		RefreshAccessTokenCommand: NewRefreshAccessTokenCommand(refreshTokenRepo, accessTokenRepo, refreshTokenWhitelistRepo, accessTokenWhitelistRepo, jwtManager, tokenCache, config),
-		RevokeTokenCommand:        NewRevokeTokenCommand(refreshTokenRepo, accessTokenRepo, refreshTokenWhitelistRepo, accessTokenWhitelistRepo, jwtManager, tokenCache, config),
-		SupabaseExchangeCommand:   NewSupabaseExchangeCommand(supabaseVerifier, providerFinder, providerSaver, appUserByIDFinder, appUserByLoginIDFinder, appUserSaver, organizationFinder, publisher),
+		PasswordAuthenticateCommand: NewPasswordAuthenticateCommand(organizationFinder, appUserByLoginIDFinder, groupFinder, passwordHasher, privateSpaceEnsurer),
+		CreateSessionTokenCommand:   NewCreateSessionTokenCommand(sessionTokenRepo, sessionTokenWhitelistRepo, tokenCache, config),
+		CreateTokenPairCommand:      NewCreateTokenPairCommand(refreshTokenRepo, accessTokenRepo, refreshTokenWhitelistRepo, accessTokenWhitelistRepo, jwtManager, tokenCache, config),
+		ExtendSessionTokenCommand:   NewExtendSessionTokenCommand(sessionTokenRepo, sessionTokenWhitelistRepo, tokenCache, config),
+		RevokeSessionTokenCommand:   NewRevokeSessionTokenCommand(sessionTokenRepo, sessionTokenWhitelistRepo, tokenCache, config),
+		RefreshAccessTokenCommand:   NewRefreshAccessTokenCommand(refreshTokenRepo, accessTokenRepo, refreshTokenWhitelistRepo, accessTokenWhitelistRepo, jwtManager, tokenCache, organizationFinder, privateSpaceEnsurer, config),
+		RevokeTokenCommand:          NewRevokeTokenCommand(refreshTokenRepo, accessTokenRepo, refreshTokenWhitelistRepo, accessTokenWhitelistRepo, jwtManager, tokenCache, config),
+		SupabaseExchangeCommand:     NewSupabaseExchangeCommand(supabaseVerifier, providerFinder, providerSaver, appUserByIDFinder, appUserByLoginIDFinder, appUserSaver, organizationFinder, publisher, privateSpaceEnsurer),
 	}
 }
 
@@ -73,9 +78,10 @@ func NewUsecase(
 	appUserSaver AppUserSaver,
 	organizationFinder OrganizationFinder,
 	publisher domain.EventPublisher,
+	privateSpaceEnsurer privateSpaceEnsurer,
 ) *Usecase {
 	return &Usecase{
-		Query:   NewQuery(organizationFinder, appUserByLoginIDFinder, groupFinder, passwordHasher, sessionTokenRepo, sessionTokenWhitelistRepo, accessTokenRepo, accessTokenWhitelistRepo, jwtManager, tokenCache, config),
-		Command: NewCommand(sessionTokenRepo, sessionTokenWhitelistRepo, refreshTokenRepo, refreshTokenWhitelistRepo, accessTokenRepo, accessTokenWhitelistRepo, jwtManager, tokenCache, config, supabaseVerifier, providerFinder, providerSaver, appUserByIDFinder, appUserByLoginIDFinder, appUserSaver, organizationFinder, publisher),
+		Query:   NewQuery(organizationFinder, appUserByLoginIDFinder, sessionTokenRepo, sessionTokenWhitelistRepo, accessTokenRepo, accessTokenWhitelistRepo, jwtManager, tokenCache, config),
+		Command: NewCommand(groupFinder, passwordHasher, sessionTokenRepo, sessionTokenWhitelistRepo, refreshTokenRepo, refreshTokenWhitelistRepo, accessTokenRepo, accessTokenWhitelistRepo, jwtManager, tokenCache, config, supabaseVerifier, providerFinder, providerSaver, appUserByIDFinder, appUserByLoginIDFinder, appUserSaver, organizationFinder, publisher, privateSpaceEnsurer),
 	}
 }

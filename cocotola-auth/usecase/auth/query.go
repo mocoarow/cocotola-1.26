@@ -119,7 +119,6 @@ type OrganizationFinder interface {
 
 // Query composes all authentication Query structs.
 type Query struct {
-	*PasswordAuthenticateQuery
 	*GuestAuthenticateQuery
 	*ValidateSessionTokenQuery
 	*ValidateAccessTokenQuery
@@ -129,8 +128,6 @@ type Query struct {
 func NewQuery(
 	organizationFinder OrganizationFinder,
 	appUserByLoginIDFinder AppUserByLoginIDFinder,
-	groupFinder GroupFinder,
-	passwordHasher PasswordHasher,
 	sessionTokenRepo SessionTokenRepository,
 	sessionTokenWhitelistRepo WhitelistRepository,
 	accessTokenRepo AccessTokenRepository,
@@ -140,7 +137,6 @@ func NewQuery(
 	config UsecaseConfig,
 ) *Query {
 	return &Query{
-		PasswordAuthenticateQuery: NewPasswordAuthenticateQuery(organizationFinder, appUserByLoginIDFinder, groupFinder, passwordHasher),
 		GuestAuthenticateQuery:    NewGuestAuthenticateQuery(organizationFinder, appUserByLoginIDFinder),
 		ValidateSessionTokenQuery: NewValidateSessionTokenQuery(sessionTokenRepo, sessionTokenWhitelistRepo, tokenCache, config),
 		ValidateAccessTokenQuery:  NewValidateAccessTokenQuery(accessTokenRepo, accessTokenWhitelistRepo, jwtManager, tokenCache, config),

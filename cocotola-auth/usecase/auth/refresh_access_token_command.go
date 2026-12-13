@@ -21,6 +21,8 @@ type RefreshAccessTokenCommand struct {
 	accessWhitelistRepo  WhitelistRepository
 	jwt                  jwtCreator
 	cache                accessTokenCacheSetter
+	organizationFinder   OrganizationFinder
+	privateSpaceEnsurer  privateSpaceEnsurer
 	config               UsecaseConfig
 }
 
@@ -32,6 +34,8 @@ func NewRefreshAccessTokenCommand(
 	accessWhitelistRepo WhitelistRepository,
 	jwt jwtCreator,
 	cache accessTokenCacheSetter,
+	organizationFinder OrganizationFinder,
+	privateSpaceEnsurer privateSpaceEnsurer,
 	config UsecaseConfig,
 ) *RefreshAccessTokenCommand {
 	return &RefreshAccessTokenCommand{
@@ -41,6 +45,8 @@ func NewRefreshAccessTokenCommand(
 		accessWhitelistRepo:  accessWhitelistRepo,
 		jwt:                  jwt,
 		cache:                cache,
+		organizationFinder:   organizationFinder,
+		privateSpaceEnsurer:  privateSpaceEnsurer,
 		config:               config,
 	}
 }
@@ -58,6 +64,10 @@ func (c *RefreshAccessTokenCommand) RefreshAccessToken(ctx context.Context, inpu
 
 	// TX2: Touch refresh token whitelist entry
 	if err := c.touchRefreshToken(ctx, refreshToken, now); err != nil {
+		return nil, err
+	}
+
+	if err := c.ensurePrivateSpace(ctx, refreshToken); err != nil {
 		return nil, err
 	}
 
@@ -94,6 +104,17 @@ func (c *RefreshAccessTokenCommand) RefreshAccessToken(ctx context.Context, inpu
 		return nil, fmt.Errorf("create refresh access token output: %w", err)
 	}
 	return output, nil
+}
+
+func (c *RefreshAccessTokenCommand) ensurePrivateSpace(ctx context.Context, refreshToken *domaintoken.RefreshToken) error {
+	org, err := c.organizationFinder.FindByName(ctx, refreshToken.OrganizationName())
+	if err != nil {
+		return fmt.Errorf("find organization of user %s: %w", refreshToken.UserID().String(), err)
+	}
+	if err := c.privateSpaceEnsurer.EnsurePrivateSpace(ctx, org.ID(), refreshToken.UserID(), string(refreshToken.LoginID())); err != nil {
+		return fmt.Errorf("ensure private space for user %s: %w", refreshToken.UserID().String(), err)
+	}
+	return nil
 }
 
 func (c *RefreshAccessTokenCommand) extendRefreshToken(ctx context.Context, hash string, now time.Time) (*domaintoken.RefreshToken, error) {

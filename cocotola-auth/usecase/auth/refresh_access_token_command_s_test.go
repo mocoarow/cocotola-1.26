@@ -34,9 +34,21 @@ type refreshAccessTokenMocks struct {
 	accessWhitelist  *MockWhitelistRepository
 	jwt              *MockJWTManager
 	cache            *MockTokenCache
+	orgFinder        *MockOrganizationFinder
+	ensurer          *mockprivateSpaceEnsurer
 }
 
+// newRefreshAccessTokenMocks returns mocks that accept the private space step, for tests about the tokens.
 func newRefreshAccessTokenMocks(t *testing.T) refreshAccessTokenMocks {
+	t.Helper()
+	m := newRefreshAccessTokenMocksWithoutPrivateSpace(t)
+	m.orgFinder.On("FindByName", mock.Anything, fixtureOrgName).
+		Return(domain.ReconstructOrganization(fixtureOrgID, fixtureOrgName, 100, 50), nil).Maybe()
+	m.ensurer.On("EnsurePrivateSpace", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil).Maybe()
+	return m
+}
+
+func newRefreshAccessTokenMocksWithoutPrivateSpace(t *testing.T) refreshAccessTokenMocks {
 	t.Helper()
 	return refreshAccessTokenMocks{
 		refreshRepo:      NewMockRefreshTokenRepository(t),
@@ -45,6 +57,8 @@ func newRefreshAccessTokenMocks(t *testing.T) refreshAccessTokenMocks {
 		accessWhitelist:  NewMockWhitelistRepository(t),
 		jwt:              NewMockJWTManager(t),
 		cache:            NewMockTokenCache(t),
+		orgFinder:        NewMockOrganizationFinder(t),
+		ensurer:          newMockprivateSpaceEnsurer(t),
 	}
 }
 
@@ -159,7 +173,7 @@ func (m refreshAccessTokenMocks) captureSavedAccessWhitelist(t *testing.T) *doma
 }
 
 func (m refreshAccessTokenMocks) newCommand() *authusecase.RefreshAccessTokenCommand {
-	return authusecase.NewRefreshAccessTokenCommand(m.refreshRepo, m.accessRepo, m.refreshWhitelist, m.accessWhitelist, m.jwt, m.cache, authusecase.UsecaseConfig{
+	return authusecase.NewRefreshAccessTokenCommand(m.refreshRepo, m.accessRepo, m.refreshWhitelist, m.accessWhitelist, m.jwt, m.cache, m.orgFinder, m.ensurer, authusecase.UsecaseConfig{
 		AccessTokenTTLMin:     15,
 		RefreshTokenTTLMin:    int(refreshFixtureTTL / time.Minute),
 		RefreshTokenMaxTTLMin: int(refreshFixtureMaxTTL / time.Minute),
@@ -657,4 +671,53 @@ func Test_RefreshAccessTokenCommand_RefreshAccessToken_shouldNotSaveAccessToken_
 
 	// then
 	m.accessRepo.AssertNotCalled(t, "Save", mock.Anything, mock.Anything)
+}
+
+func Test_RefreshAccessTokenCommand_RefreshAccessToken_shouldEnsurePrivateSpaceOfTokenUser_whenRefreshTokenIsValid(t *testing.T) {
+	t.Parallel()
+
+	// given
+	m := newRefreshAccessTokenMocksWithoutPrivateSpace(t)
+	m.givenUsableRefreshTokenExtended(t)
+	m.givenAccessTokenIssued(t)
+	m.orgFinder.On("FindByName", mock.Anything, fixtureOrgName).Return(domain.ReconstructOrganization(fixtureOrgID, fixtureOrgName, 100, 50), nil)
+	m.ensurer.On("EnsurePrivateSpace", mock.Anything, fixtureOrgID, fixtureAppUserID, fixtureLoginID).Return(nil).Once()
+
+	// when
+	_, err := m.newCommand().RefreshAccessToken(context.Background(), newRefreshAccessTokenInput(t))
+
+	// then
+	require.NoError(t, err)
+}
+
+func Test_RefreshAccessTokenCommand_RefreshAccessToken_shouldReturnError_whenOrganizationLookupFails(t *testing.T) {
+	t.Parallel()
+
+	// given
+	m := newRefreshAccessTokenMocksWithoutPrivateSpace(t)
+	m.givenUsableRefreshTokenExtended(t)
+	m.orgFinder.On("FindByName", mock.Anything, fixtureOrgName).Return(nil, errAuthStorage)
+
+	// when
+	_, err := m.newCommand().RefreshAccessToken(context.Background(), newRefreshAccessTokenInput(t))
+
+	// then
+	require.ErrorIs(t, err, errAuthStorage)
+}
+
+func Test_RefreshAccessTokenCommand_RefreshAccessToken_shouldNotIssueAccessToken_whenEnsurePrivateSpaceFails(t *testing.T) {
+	t.Parallel()
+
+	// given
+	m := newRefreshAccessTokenMocksWithoutPrivateSpace(t)
+	m.givenUsableRefreshTokenExtended(t)
+	m.orgFinder.On("FindByName", mock.Anything, fixtureOrgName).Return(domain.ReconstructOrganization(fixtureOrgID, fixtureOrgName, 100, 50), nil)
+	m.ensurer.On("EnsurePrivateSpace", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(errAuthStorage)
+
+	// when
+	output, err := m.newCommand().RefreshAccessToken(context.Background(), newRefreshAccessTokenInput(t))
+
+	// then
+	require.ErrorIs(t, err, errAuthStorage)
+	assert.Nil(t, output)
 }

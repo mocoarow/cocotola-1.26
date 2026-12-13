@@ -26,6 +26,7 @@ type SupabaseExchangeCommand struct {
 	appUserSaver           AppUserSaver
 	organizationFinder     OrganizationFinder
 	publisher              eventPublisher
+	privateSpaceEnsurer    privateSpaceEnsurer
 }
 
 // NewSupabaseExchangeCommand returns a new SupabaseExchangeCommand.
@@ -38,6 +39,7 @@ func NewSupabaseExchangeCommand(
 	appUserSaver AppUserSaver,
 	organizationFinder OrganizationFinder,
 	publisher eventPublisher,
+	privateSpaceEnsurer privateSpaceEnsurer,
 ) *SupabaseExchangeCommand {
 	return &SupabaseExchangeCommand{
 		supabaseVerifier:       supabaseVerifier,
@@ -48,10 +50,11 @@ func NewSupabaseExchangeCommand(
 		appUserSaver:           appUserSaver,
 		organizationFinder:     organizationFinder,
 		publisher:              publisher,
+		privateSpaceEnsurer:    privateSpaceEnsurer,
 	}
 }
 
-// SupabaseExchange verifies a Supabase JWT, finds or creates an internal user, and returns user info.
+// SupabaseExchange verifies a Supabase JWT, finds or creates an internal user, ensures the user's private space, and returns user info.
 func (c *SupabaseExchangeCommand) SupabaseExchange(ctx context.Context, input *authservice.SupabaseExchangeInput) (*authservice.SupabaseExchangeOutput, error) {
 	sub, email, err := c.supabaseVerifier.Verify(ctx, input.SupabaseJWT)
 	if err != nil {
@@ -63,12 +66,24 @@ func (c *SupabaseExchangeCommand) SupabaseExchange(ctx context.Context, input *a
 		return nil, fmt.Errorf("find organization %s: %w", input.OrganizationName, err)
 	}
 
+	output, err := c.resolveUser(ctx, org.ID(), sub, email, input.OrganizationName)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := c.privateSpaceEnsurer.EnsurePrivateSpace(ctx, org.ID(), output.UserID, output.LoginID); err != nil {
+		return nil, fmt.Errorf("ensure private space for user %s: %w", output.UserID.String(), err)
+	}
+	return output, nil
+}
+
+func (c *SupabaseExchangeCommand) resolveUser(ctx context.Context, orgID domain.OrganizationID, sub string, email string, orgName string) (*authservice.SupabaseExchangeOutput, error) {
 	const providerName = "supabase"
 
 	// Step 1: Check if a provider link already exists.
-	providerLink, err := c.providerFinder.FindByProviderID(ctx, org.ID(), providerName, sub)
+	providerLink, err := c.providerFinder.FindByProviderID(ctx, orgID, providerName, sub)
 	if err == nil {
-		return c.outputForProviderLink(ctx, providerLink, input.OrganizationName)
+		return c.outputForProviderLink(ctx, providerLink, orgName)
 	}
 
 	if !errors.Is(err, domain.ErrAppUserProviderNotFound) {
@@ -76,7 +91,7 @@ func (c *SupabaseExchangeCommand) SupabaseExchange(ctx context.Context, input *a
 	}
 
 	// Step 2: No provider link. Find or create user, then create the provider link.
-	return c.findOrCreateUserAndLink(ctx, org.ID(), email, providerName, sub, input.OrganizationName)
+	return c.findOrCreateUserAndLink(ctx, orgID, email, providerName, sub, orgName)
 }
 
 func (c *SupabaseExchangeCommand) findOrCreateUserAndLink(ctx context.Context, orgID domain.OrganizationID, email string, provider string, providerID string, orgName string) (*authservice.SupabaseExchangeOutput, error) {
