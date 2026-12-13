@@ -276,7 +276,9 @@ func Test_CreateWorkbookCommand_shouldReturnError_whenPolicyAdderFails(t *testin
 
 	policyErr := errors.New("auth service unavailable")
 	policyAdder := newMockpolicyAdder(t)
-	policyAdder.On("AddPolicyForUser", mock.Anything, fixtureOrganizationID, fixtureOperatorID, domain.ActionViewWorkbook(), workbookResourceMatcher, domain.EffectAllow()).Return(policyErr)
+	policyAdder.On("AddPolicyForUser", mock.Anything, fixtureOrganizationID, fixtureOperatorID, domain.ActionViewWorkbook(), workbookResourceMatcher, domain.EffectAllow()).Return(nil).Once()
+	policyAdder.On("AddPolicyForUser", mock.Anything, fixtureOrganizationID, fixtureOperatorID, domain.ActionUpdateWorkbook(), workbookResourceMatcher, domain.EffectAllow()).Return(nil).Once()
+	policyAdder.On("AddPolicyForUser", mock.Anything, fixtureOrganizationID, fixtureOperatorID, domain.ActionDeleteWorkbook(), workbookResourceMatcher, domain.EffectAllow()).Return(policyErr).Once()
 
 	spaceTypeFetcher := newMockspaceTypeFetcher(t)
 	spaceTypeFetcher.On("FetchSpaceType", mock.Anything, fixtureSpaceID).Return(domain.SpaceTypePrivate(), nil)
@@ -410,7 +412,9 @@ func Test_CreateWorkbookCommand_shouldKeepReservation_whenPolicyGrantFails(t *te
 	// given
 	deps := newAllowedCreateWorkbookDeps(t)
 	deps.listSaver.On("Save", mock.Anything, mock.Anything).Return(nil)
-	deps.policyAdder.On("AddPolicyForUser", mock.Anything, fixtureOrganizationID, fixtureOperatorID, domain.ActionViewWorkbook(), workbookResourceMatcher, domain.EffectAllow()).Return(errors.New("auth service unavailable"))
+	deps.policyAdder.On("AddPolicyForUser", mock.Anything, fixtureOrganizationID, fixtureOperatorID, domain.ActionViewWorkbook(), workbookResourceMatcher, domain.EffectAllow()).Return(nil).Once()
+	deps.policyAdder.On("AddPolicyForUser", mock.Anything, fixtureOrganizationID, fixtureOperatorID, domain.ActionUpdateWorkbook(), workbookResourceMatcher, domain.EffectAllow()).Return(nil).Once()
+	deps.policyAdder.On("AddPolicyForUser", mock.Anything, fixtureOrganizationID, fixtureOperatorID, domain.ActionDeleteWorkbook(), workbookResourceMatcher, domain.EffectAllow()).Return(errors.New("auth service unavailable")).Once()
 	cmd := deps.command()
 
 	// when
@@ -427,7 +431,9 @@ func Test_CreateWorkbookCommand_shouldNotSaveWorkbook_whenPolicyGrantFails(t *te
 	// given
 	deps := newAllowedCreateWorkbookDeps(t)
 	deps.listSaver.On("Save", mock.Anything, mock.Anything).Return(nil)
-	deps.policyAdder.On("AddPolicyForUser", mock.Anything, fixtureOrganizationID, fixtureOperatorID, domain.ActionViewWorkbook(), workbookResourceMatcher, domain.EffectAllow()).Return(errors.New("auth service unavailable"))
+	deps.policyAdder.On("AddPolicyForUser", mock.Anything, fixtureOrganizationID, fixtureOperatorID, domain.ActionViewWorkbook(), workbookResourceMatcher, domain.EffectAllow()).Return(nil).Once()
+	deps.policyAdder.On("AddPolicyForUser", mock.Anything, fixtureOrganizationID, fixtureOperatorID, domain.ActionUpdateWorkbook(), workbookResourceMatcher, domain.EffectAllow()).Return(nil).Once()
+	deps.policyAdder.On("AddPolicyForUser", mock.Anything, fixtureOrganizationID, fixtureOperatorID, domain.ActionDeleteWorkbook(), workbookResourceMatcher, domain.EffectAllow()).Return(errors.New("auth service unavailable")).Once()
 	cmd := deps.command()
 
 	// when
