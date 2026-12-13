@@ -55,8 +55,10 @@ func Initialize(ctx context.Context, parent gin.IRouter, db *gorm.DB, authConfig
 	if err != nil {
 		return nil, fmt.Errorf("new gateways: %w", err)
 	}
-	eventBus := newEventBus(gw)
-	uc := newUsecases(gw, eventBus, authConfig)
+	eventHandlerLogger := slog.Default().With(slog.String(liblogging.LoggerNameKey, domain.AppName+"-event-handler"))
+	privateSpaceHandler := eventusecase.NewPrivateSpaceHandler(gw.space, gw.rbac, eventHandlerLogger)
+	eventBus := newEventBus(gw, eventHandlerLogger, privateSpaceHandler)
+	uc := newUsecases(gw, eventBus, privateSpaceHandler, authConfig)
 	v1 := initRoutes(parent, authConfig, gw, uc)
 
 	return &InitResult{
@@ -129,16 +131,14 @@ func newGateways(ctx context.Context, db *gorm.DB, authConfig config.AuthConfig)
 	}, nil
 }
 
-func newEventBus(gw gateways) *gateway.EventBus {
+func newEventBus(gw gateways, eventHandlerLogger *slog.Logger, privateSpaceHandler *eventusecase.PrivateSpaceHandler) *gateway.EventBus {
 	eventBusLogger := slog.Default().With(slog.String(liblogging.LoggerNameKey, domain.AppName+"-event-bus"))
 	eventBus := gateway.NewEventBus(eventBusBufferSize, eventBusLogger)
 
-	eventHandlerLogger := slog.Default().With(slog.String(liblogging.LoggerNameKey, domain.AppName+"-event-handler"))
 	activeUserListHandler := eventusecase.NewActiveUserListHandler(gw.activeUserList, gw.organization, eventHandlerLogger)
 	eventBus.Subscribe(domain.EventTypeAppUserCreated, activeUserListHandler.Handle)
 	activeGroupListHandler := eventusecase.NewActiveGroupListHandler(gw.activeGroupList, gw.organization, eventHandlerLogger)
 	eventBus.Subscribe(domain.EventTypeGroupCreated, activeGroupListHandler.Handle)
-	privateSpaceHandler := eventusecase.NewPrivateSpaceHandler(gw.space, gw.rbac, eventHandlerLogger)
 	eventBus.Subscribe(domain.EventTypeAppUserCreated, privateSpaceHandler.Handle)
 
 	return eventBus
@@ -153,7 +153,7 @@ type usecases struct {
 	user        *userusecase.Command
 }
 
-func newUsecases(gw gateways, eventBus *gateway.EventBus, authConfig config.AuthConfig) usecases {
+func newUsecases(gw gateways, eventBus *gateway.EventBus, privateSpaceHandler *eventusecase.PrivateSpaceHandler, authConfig config.AuthConfig) usecases {
 	usecaseConfig := authusecase.UsecaseConfig{
 		SessionTokenTTLMin:    authConfig.SessionTokenTTLMin,
 		SessionMaxTTLMin:      authConfig.SessionMaxTTLMin,
@@ -185,6 +185,7 @@ func newUsecases(gw gateways, eventBus *gateway.EventBus, authConfig config.Auth
 			gw.appUser,
 			gw.organization,
 			eventBus,
+			privateSpaceHandler,
 		),
 		addPolicy:   authzusecase.NewAddPolicyCommand(gw.rbac),
 		userSetting: usersettingusecase.NewUpdateUserSettingCommand(gw.userSetting),

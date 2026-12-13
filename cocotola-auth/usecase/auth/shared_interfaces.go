@@ -11,6 +11,10 @@ import (
 // Shared unexported interfaces used by multiple command/query files.
 // Each interface follows ISP — only the methods needed by its consumers.
 
+type privateSpaceEnsurer interface {
+	EnsurePrivateSpace(ctx context.Context, organizationID domain.OrganizationID, userID domain.AppUserID, loginID string) error
+}
+
 type accessTokenSaver interface {
 	Save(ctx context.Context, token *domaintoken.AccessToken) error
 }

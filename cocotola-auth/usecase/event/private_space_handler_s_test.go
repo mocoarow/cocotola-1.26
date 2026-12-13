@@ -26,11 +26,12 @@ func Test_PrivateSpaceHandler_Handle_shouldCreatePrivateSpace_whenEventValid(t *
 
 	var capturedSpaceID domain.SpaceID
 
-	spaceRepoMock := newMockspaceSaver(t)
+	spaceRepoMock := newMockprivateSpaceRepository(t)
+	spaceRepoMock.On("FindByKeyName", mock.Anything, orgID, "private@@"+loginID).Return(nil, domain.ErrSpaceNotFound)
 	spaceRepoMock.On("Save", mock.Anything, mock.MatchedBy(func(s *domainspace.Space) bool {
 		return s.OrganizationID() == orgID &&
 			s.OwnerID() == appUserID &&
-			s.KeyName() == domainspace.PrivateSpaceKeyName(loginID) &&
+			s.KeyName() == "private@@"+loginID &&
 			s.Name() == "Private(user@example.com)" &&
 			s.SpaceType() == domainspace.TypePrivate()
 	})).Run(func(args mock.Arguments) {
@@ -101,7 +102,8 @@ func Test_PrivateSpaceHandler_Handle_shouldNotGrantPublicSpacePolicies_whenEvent
 	appUserID := fixtureAppUserID
 	loginID := "user@example.com"
 
-	spaceRepoMock := newMockspaceSaver(t)
+	spaceRepoMock := newMockprivateSpaceRepository(t)
+	spaceRepoMock.On("FindByKeyName", mock.Anything, orgID, "private@@"+loginID).Return(nil, domain.ErrSpaceNotFound)
 	spaceRepoMock.On("Save", mock.Anything, mock.Anything).Return(nil)
 
 	policyRepoMock := newMockuserPolicyAdder(t)
@@ -130,7 +132,8 @@ func Test_PrivateSpaceHandler_Handle_shouldReturnError_whenSpaceCreationFails(t 
 	loginID := "user@example.com"
 	saveErr := errors.New("db error")
 
-	spaceRepoMock := newMockspaceSaver(t)
+	spaceRepoMock := newMockprivateSpaceRepository(t)
+	spaceRepoMock.On("FindByKeyName", mock.Anything, orgID, "private@@"+loginID).Return(nil, domain.ErrSpaceNotFound)
 	spaceRepoMock.On("Save", mock.Anything, mock.Anything).Return(saveErr)
 
 	policyRepoMock := newMockuserPolicyAdder(t)
@@ -155,7 +158,8 @@ func Test_PrivateSpaceHandler_Handle_shouldReturnError_whenAddListSpacesPolicyFa
 	loginID := "user@example.com"
 	addErr := errors.New("db error")
 
-	spaceRepoMock := newMockspaceSaver(t)
+	spaceRepoMock := newMockprivateSpaceRepository(t)
+	spaceRepoMock.On("FindByKeyName", mock.Anything, orgID, "private@@"+loginID).Return(nil, domain.ErrSpaceNotFound)
 	spaceRepoMock.On("Save", mock.Anything, mock.Anything).Return(nil)
 
 	policyRepoMock := newMockuserPolicyAdder(t)
@@ -182,7 +186,8 @@ func Test_PrivateSpaceHandler_Handle_shouldReturnError_whenAddViewSpacePolicyFai
 	loginID := "user@example.com"
 	addErr := errors.New("db error")
 
-	spaceRepoMock := newMockspaceSaver(t)
+	spaceRepoMock := newMockprivateSpaceRepository(t)
+	spaceRepoMock.On("FindByKeyName", mock.Anything, orgID, "private@@"+loginID).Return(nil, domain.ErrSpaceNotFound)
 	spaceRepoMock.On("Save", mock.Anything, mock.Anything).Return(nil)
 
 	policyRepoMock := newMockuserPolicyAdder(t)
@@ -207,7 +212,7 @@ func Test_PrivateSpaceHandler_Handle_shouldReturnError_whenEventTypeIsWrong(t *t
 	t.Parallel()
 
 	// given
-	spaceRepoMock := newMockspaceSaver(t)
+	spaceRepoMock := newMockprivateSpaceRepository(t)
 	policyRepoMock := newMockuserPolicyAdder(t)
 
 	handler := eventusecase.NewPrivateSpaceHandler(spaceRepoMock, policyRepoMock, slog.Default())

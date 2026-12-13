@@ -28,6 +28,7 @@ type passwordAuthMocks struct {
 	userFinder  *MockAppUserByLoginIDFinder
 	groupFinder *MockGroupFinder
 	hasher      *MockPasswordHasher
+	ensurer     *mockprivateSpaceEnsurer
 }
 
 func newPasswordAuthMocks(t *testing.T) passwordAuthMocks {
@@ -37,11 +38,19 @@ func newPasswordAuthMocks(t *testing.T) passwordAuthMocks {
 		userFinder:  NewMockAppUserByLoginIDFinder(t),
 		groupFinder: NewMockGroupFinder(t),
 		hasher:      NewMockPasswordHasher(t),
+		ensurer:     newMockprivateSpaceEnsurer(t),
 	}
 }
 
-func (m passwordAuthMocks) query() *authusecase.PasswordAuthenticateQuery {
-	return authusecase.NewPasswordAuthenticateQuery(m.orgFinder, m.userFinder, m.groupFinder, m.hasher)
+func (m passwordAuthMocks) command() *authusecase.PasswordAuthenticateCommand {
+	return authusecase.NewPasswordAuthenticateCommand(m.orgFinder, m.userFinder, m.groupFinder, m.hasher, m.ensurer)
+}
+
+func (m passwordAuthMocks) givenAuthenticated() {
+	m.givenOrganization()
+	m.givenUser(true)
+	m.givenPasswordMatches()
+	m.groupFinder.On("GetGroupsForUser", mock.Anything, fixtureOrgID, fixtureAppUserID).Return([]string{"org:members"}, nil)
 }
 
 func (m passwordAuthMocks) givenOrganization() {
@@ -65,25 +74,54 @@ func newPasswordAuthInput(t *testing.T) *authservice.PasswordAuthenticateInput {
 	return input
 }
 
-func Test_PasswordAuthenticateQuery_PasswordAuthenticate_shouldReturnUser_whenCredentialsAreValid(t *testing.T) {
+func Test_PasswordAuthenticateCommand_PasswordAuthenticate_shouldReturnUser_whenCredentialsAreValid(t *testing.T) {
 	t.Parallel()
 
 	// given
 	m := newPasswordAuthMocks(t)
-	m.givenOrganization()
-	m.givenUser(true)
-	m.givenPasswordMatches()
-	m.groupFinder.On("GetGroupsForUser", mock.Anything, fixtureOrgID, fixtureAppUserID).Return([]string{"org:members"}, nil)
+	m.givenAuthenticated()
+	m.ensurer.On("EnsurePrivateSpace", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil)
 
 	// when
-	output, err := m.query().PasswordAuthenticate(context.Background(), newPasswordAuthInput(t))
+	output, err := m.command().PasswordAuthenticate(context.Background(), newPasswordAuthInput(t))
 
 	// then
 	require.NoError(t, err)
 	assert.Equal(t, authservice.PasswordAuthenticateOutput{UserID: fixtureAppUserID, LoginID: fixtureAuthLoginID, OrganizationName: fixtureAuthOrgName}, *output)
 }
 
-func Test_PasswordAuthenticateQuery_PasswordAuthenticate_shouldReturnErrUnauthenticated_whenOrganizationDoesNotExist(t *testing.T) {
+func Test_PasswordAuthenticateCommand_PasswordAuthenticate_shouldEnsurePrivateSpaceOfUser_whenCredentialsAreValid(t *testing.T) {
+	t.Parallel()
+
+	// given
+	m := newPasswordAuthMocks(t)
+	m.givenAuthenticated()
+	m.ensurer.On("EnsurePrivateSpace", mock.Anything, fixtureOrgID, fixtureAppUserID, fixtureAuthLoginID).Return(nil).Once()
+
+	// when
+	_, err := m.command().PasswordAuthenticate(context.Background(), newPasswordAuthInput(t))
+
+	// then
+	require.NoError(t, err)
+}
+
+func Test_PasswordAuthenticateCommand_PasswordAuthenticate_shouldReturnError_whenEnsurePrivateSpaceFails(t *testing.T) {
+	t.Parallel()
+
+	// given
+	m := newPasswordAuthMocks(t)
+	m.givenAuthenticated()
+	m.ensurer.On("EnsurePrivateSpace", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(errAuthStorage)
+
+	// when
+	output, err := m.command().PasswordAuthenticate(context.Background(), newPasswordAuthInput(t))
+
+	// then
+	require.ErrorIs(t, err, errAuthStorage)
+	assert.Nil(t, output)
+}
+
+func Test_PasswordAuthenticateCommand_PasswordAuthenticate_shouldReturnErrUnauthenticated_whenOrganizationDoesNotExist(t *testing.T) {
 	t.Parallel()
 
 	// given
@@ -91,13 +129,13 @@ func Test_PasswordAuthenticateQuery_PasswordAuthenticate_shouldReturnErrUnauthen
 	m.orgFinder.On("FindByName", mock.Anything, fixtureAuthOrgName).Return(nil, domain.ErrOrganizationNotFound)
 
 	// when
-	_, err := m.query().PasswordAuthenticate(context.Background(), newPasswordAuthInput(t))
+	_, err := m.command().PasswordAuthenticate(context.Background(), newPasswordAuthInput(t))
 
 	// then
 	require.ErrorIs(t, err, domain.ErrUnauthenticated)
 }
 
-func Test_PasswordAuthenticateQuery_PasswordAuthenticate_shouldReturnErrUnauthenticated_whenUserDoesNotExist(t *testing.T) {
+func Test_PasswordAuthenticateCommand_PasswordAuthenticate_shouldReturnErrUnauthenticated_whenUserDoesNotExist(t *testing.T) {
 	t.Parallel()
 
 	// given
@@ -106,13 +144,13 @@ func Test_PasswordAuthenticateQuery_PasswordAuthenticate_shouldReturnErrUnauthen
 	m.userFinder.On("FindByLoginID", mock.Anything, fixtureOrgID, domain.LoginID(fixtureAuthLoginID)).Return(nil, domain.ErrAppUserNotFound)
 
 	// when
-	_, err := m.query().PasswordAuthenticate(context.Background(), newPasswordAuthInput(t))
+	_, err := m.command().PasswordAuthenticate(context.Background(), newPasswordAuthInput(t))
 
 	// then
 	require.ErrorIs(t, err, domain.ErrUnauthenticated)
 }
 
-func Test_PasswordAuthenticateQuery_PasswordAuthenticate_shouldReturnErrUnauthenticated_whenUserIsDisabled(t *testing.T) {
+func Test_PasswordAuthenticateCommand_PasswordAuthenticate_shouldReturnErrUnauthenticated_whenUserIsDisabled(t *testing.T) {
 	t.Parallel()
 
 	// given
@@ -121,13 +159,13 @@ func Test_PasswordAuthenticateQuery_PasswordAuthenticate_shouldReturnErrUnauthen
 	m.givenUser(false)
 
 	// when
-	_, err := m.query().PasswordAuthenticate(context.Background(), newPasswordAuthInput(t))
+	_, err := m.command().PasswordAuthenticate(context.Background(), newPasswordAuthInput(t))
 
 	// then
 	require.ErrorIs(t, err, domain.ErrUnauthenticated)
 }
 
-func Test_PasswordAuthenticateQuery_PasswordAuthenticate_shouldReturnErrUnauthenticated_whenPasswordIsWrong(t *testing.T) {
+func Test_PasswordAuthenticateCommand_PasswordAuthenticate_shouldReturnErrUnauthenticated_whenPasswordIsWrong(t *testing.T) {
 	t.Parallel()
 
 	// given
@@ -137,13 +175,13 @@ func Test_PasswordAuthenticateQuery_PasswordAuthenticate_shouldReturnErrUnauthen
 	m.hasher.On("Compare", fixtureAuthHashed, fixtureAuthPassword).Return(errors.New("mismatch"))
 
 	// when
-	_, err := m.query().PasswordAuthenticate(context.Background(), newPasswordAuthInput(t))
+	_, err := m.command().PasswordAuthenticate(context.Background(), newPasswordAuthInput(t))
 
 	// then
 	require.ErrorIs(t, err, domain.ErrUnauthenticated)
 }
 
-func Test_PasswordAuthenticateQuery_PasswordAuthenticate_shouldReturnErrUnauthenticated_whenUserIsInLoginDeniedGroup(t *testing.T) {
+func Test_PasswordAuthenticateCommand_PasswordAuthenticate_shouldReturnErrUnauthenticated_whenUserIsInLoginDeniedGroup(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
@@ -165,7 +203,7 @@ func Test_PasswordAuthenticateQuery_PasswordAuthenticate_shouldReturnErrUnauthen
 			m.groupFinder.On("GetGroupsForUser", mock.Anything, fixtureOrgID, fixtureAppUserID).Return([]string{"org:members", tt.group}, nil)
 
 			// when
-			_, err := m.query().PasswordAuthenticate(context.Background(), newPasswordAuthInput(t))
+			_, err := m.command().PasswordAuthenticate(context.Background(), newPasswordAuthInput(t))
 
 			// then
 			require.ErrorIs(t, err, domain.ErrUnauthenticated)
@@ -173,7 +211,7 @@ func Test_PasswordAuthenticateQuery_PasswordAuthenticate_shouldReturnErrUnauthen
 	}
 }
 
-func Test_PasswordAuthenticateQuery_PasswordAuthenticate_shouldReturnStorageError_whenOrganizationLookupFails(t *testing.T) {
+func Test_PasswordAuthenticateCommand_PasswordAuthenticate_shouldReturnStorageError_whenOrganizationLookupFails(t *testing.T) {
 	t.Parallel()
 
 	// given
@@ -181,13 +219,13 @@ func Test_PasswordAuthenticateQuery_PasswordAuthenticate_shouldReturnStorageErro
 	m.orgFinder.On("FindByName", mock.Anything, fixtureAuthOrgName).Return(nil, errAuthStorage)
 
 	// when
-	_, err := m.query().PasswordAuthenticate(context.Background(), newPasswordAuthInput(t))
+	_, err := m.command().PasswordAuthenticate(context.Background(), newPasswordAuthInput(t))
 
 	// then
 	require.ErrorIs(t, err, errAuthStorage)
 }
 
-func Test_PasswordAuthenticateQuery_PasswordAuthenticate_shouldReturnStorageError_whenUserLookupFails(t *testing.T) {
+func Test_PasswordAuthenticateCommand_PasswordAuthenticate_shouldReturnStorageError_whenUserLookupFails(t *testing.T) {
 	t.Parallel()
 
 	// given
@@ -196,13 +234,13 @@ func Test_PasswordAuthenticateQuery_PasswordAuthenticate_shouldReturnStorageErro
 	m.userFinder.On("FindByLoginID", mock.Anything, fixtureOrgID, domain.LoginID(fixtureAuthLoginID)).Return(nil, errAuthStorage)
 
 	// when
-	_, err := m.query().PasswordAuthenticate(context.Background(), newPasswordAuthInput(t))
+	_, err := m.command().PasswordAuthenticate(context.Background(), newPasswordAuthInput(t))
 
 	// then
 	require.ErrorIs(t, err, errAuthStorage)
 }
 
-func Test_PasswordAuthenticateQuery_PasswordAuthenticate_shouldReturnStorageError_whenGroupLookupFails(t *testing.T) {
+func Test_PasswordAuthenticateCommand_PasswordAuthenticate_shouldReturnStorageError_whenGroupLookupFails(t *testing.T) {
 	t.Parallel()
 
 	// given
@@ -213,7 +251,7 @@ func Test_PasswordAuthenticateQuery_PasswordAuthenticate_shouldReturnStorageErro
 	m.groupFinder.On("GetGroupsForUser", mock.Anything, fixtureOrgID, fixtureAppUserID).Return(nil, errAuthStorage)
 
 	// when
-	_, err := m.query().PasswordAuthenticate(context.Background(), newPasswordAuthInput(t))
+	_, err := m.command().PasswordAuthenticate(context.Background(), newPasswordAuthInput(t))
 
 	// then
 	require.ErrorIs(t, err, errAuthStorage)

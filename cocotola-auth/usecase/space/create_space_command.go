@@ -13,7 +13,6 @@ import (
 )
 
 // ErrPrivateSpaceMustBeCreatedViaEvent is returned when CreateSpace is called with SpaceType=private.
-// Private spaces are created asynchronously via the SpaceCreated event handler instead.
 var ErrPrivateSpaceMustBeCreatedViaEvent = errors.New("private spaces must be created via event handler")
 
 type spaceSaver interface {

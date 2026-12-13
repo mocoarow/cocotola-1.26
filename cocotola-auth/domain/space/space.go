@@ -1,6 +1,7 @@
 package space
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/mocoarow/cocotola-1.26/cocotola-auth/domain"
@@ -10,6 +11,12 @@ const (
 	maxSpaceKeyNameLength = 50
 	maxSpaceNameLength    = 100
 )
+
+// ErrPrivateSpaceKeyNameTooLong is returned when a login ID is too long to build a private space key name.
+var ErrPrivateSpaceKeyNameTooLong = errors.New("private space key name too long")
+
+// ErrSpaceOwnerMismatch is returned when a space is not owned by the expected user.
+var ErrSpaceOwnerMismatch = errors.New("space owner mismatch")
 
 // Space represents a space belonging to an organization.
 type Space struct {
@@ -116,8 +123,21 @@ func PublicSpaceKeyName(orgName string) string {
 }
 
 // PrivateSpaceKeyName returns the key name for a private space belonging to the given user.
-func PrivateSpaceKeyName(loginID string) string {
-	return "private@@" + loginID
+// It returns ErrPrivateSpaceKeyNameTooLong when the login ID is too long to fit in a key name.
+func PrivateSpaceKeyName(loginID string) (string, error) {
+	keyName := "private@@" + loginID
+	if len(keyName) > maxSpaceKeyNameLength {
+		return "", fmt.Errorf("login id of %d bytes: %w", len(loginID), ErrPrivateSpaceKeyNameTooLong)
+	}
+	return keyName, nil
+}
+
+// VerifyOwner returns ErrSpaceOwnerMismatch unless the space is owned by the given user.
+func (s *Space) VerifyOwner(userID domain.AppUserID) error {
+	if s.ownerID != userID {
+		return fmt.Errorf("space %s is not owned by user %s: %w", s.id.String(), userID.String(), ErrSpaceOwnerMismatch)
+	}
+	return nil
 }
 
 // Version returns the persisted row version (0 = new, not yet saved).

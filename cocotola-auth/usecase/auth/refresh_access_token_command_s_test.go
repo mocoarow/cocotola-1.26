@@ -34,6 +34,8 @@ type refreshAccessTokenMocks struct {
 	accessWhitelist  *MockWhitelistRepository
 	jwt              *MockJWTManager
 	cache            *MockTokenCache
+	orgFinder        *MockOrganizationFinder
+	ensurer          *mockprivateSpaceEnsurer
 }
 
 func newRefreshAccessTokenMocks(t *testing.T) refreshAccessTokenMocks {
@@ -45,6 +47,8 @@ func newRefreshAccessTokenMocks(t *testing.T) refreshAccessTokenMocks {
 		accessWhitelist:  NewMockWhitelistRepository(t),
 		jwt:              NewMockJWTManager(t),
 		cache:            NewMockTokenCache(t),
+		orgFinder:        NewMockOrganizationFinder(t),
+		ensurer:          newMockprivateSpaceEnsurer(t),
 	}
 }
 
@@ -79,6 +83,15 @@ func newRefreshFixtureWhitelist(t *testing.T) *domaintoken.Whitelist {
 
 func (m refreshAccessTokenMocks) givenRefreshTokenWhitelistTouched() {
 	m.refreshWhitelist.On("Save", mock.Anything, mock.AnythingOfType("*token.Whitelist")).Return(nil)
+}
+
+func (m refreshAccessTokenMocks) givenOrganizationFound() {
+	m.orgFinder.On("FindByName", mock.Anything, fixtureOrgName).Return(domain.ReconstructOrganization(fixtureOrgID, fixtureOrgName, 100, 50), nil)
+}
+
+func (m refreshAccessTokenMocks) givenPrivateSpaceEnsured() {
+	m.givenOrganizationFound()
+	m.ensurer.On("EnsurePrivateSpace", mock.Anything, fixtureOrgID, fixtureAppUserID, fixtureLoginID).Return(nil).Once()
 }
 
 func (m refreshAccessTokenMocks) givenUsableRefreshTokenExtended(t *testing.T) {
@@ -159,7 +172,7 @@ func (m refreshAccessTokenMocks) captureSavedAccessWhitelist(t *testing.T) *doma
 }
 
 func (m refreshAccessTokenMocks) newCommand() *authusecase.RefreshAccessTokenCommand {
-	return authusecase.NewRefreshAccessTokenCommand(m.refreshRepo, m.accessRepo, m.refreshWhitelist, m.accessWhitelist, m.jwt, m.cache, authusecase.UsecaseConfig{
+	return authusecase.NewRefreshAccessTokenCommand(m.refreshRepo, m.accessRepo, m.refreshWhitelist, m.accessWhitelist, m.jwt, m.cache, m.orgFinder, m.ensurer, authusecase.UsecaseConfig{
 		AccessTokenTTLMin:     15,
 		RefreshTokenTTLMin:    int(refreshFixtureTTL / time.Minute),
 		RefreshTokenMaxTTLMin: int(refreshFixtureMaxTTL / time.Minute),
@@ -181,6 +194,7 @@ func Test_RefreshAccessTokenCommand_RefreshAccessToken_shouldSaveWhitelistContai
 	// given
 	m := newRefreshAccessTokenMocks(t)
 	m.givenUsableRefreshTokenExtended(t)
+	m.givenPrivateSpaceEnsured()
 	expectJWTCreated(t, m.jwt)
 	m.cache.On("SetAccessToken", mock.AnythingOfType("string"), mock.AnythingOfType("*token.AccessToken")).Return()
 	m.accessWhitelist.On("FindByUserID", mock.Anything, fixtureAppUserID).Return(newTestWhitelist(t), nil)
@@ -201,6 +215,7 @@ func Test_RefreshAccessTokenCommand_RefreshAccessToken_shouldEvictOldestEntry_wh
 	// given
 	m := newRefreshAccessTokenMocks(t)
 	m.givenUsableRefreshTokenExtended(t)
+	m.givenPrivateSpaceEnsured()
 	expectJWTCreated(t, m.jwt)
 	m.cache.On("SetAccessToken", mock.AnythingOfType("string"), mock.AnythingOfType("*token.AccessToken")).Return()
 	m.accessWhitelist.On("FindByUserID", mock.Anything, fixtureAppUserID).Return(fullTestWhitelist(t, refreshFixtureNow), nil)
@@ -221,6 +236,7 @@ func Test_RefreshAccessTokenCommand_RefreshAccessToken_shouldReturnError_whenAcc
 	// given
 	m := newRefreshAccessTokenMocks(t)
 	m.givenUsableRefreshTokenExtended(t)
+	m.givenPrivateSpaceEnsured()
 	expectJWTCreated(t, m.jwt)
 	m.cache.On("SetAccessToken", mock.AnythingOfType("string"), mock.AnythingOfType("*token.AccessToken")).Return()
 	m.accessWhitelist.On("FindByUserID", mock.Anything, fixtureAppUserID).Return(newTestWhitelist(t), nil)
@@ -244,6 +260,7 @@ func Test_RefreshAccessTokenCommand_RefreshAccessToken_shouldExtendRefreshTokenE
 	m.givenRefreshTokenWhitelisted(t)
 	saved := m.captureSavedRefreshToken(t)
 	m.givenRefreshTokenWhitelistTouched()
+	m.givenPrivateSpaceEnsured()
 	m.givenAccessTokenIssued(t)
 
 	// when
@@ -266,6 +283,7 @@ func Test_RefreshAccessTokenCommand_RefreshAccessToken_shouldCapRefreshTokenExpi
 	m.givenRefreshTokenWhitelisted(t)
 	saved := m.captureSavedRefreshToken(t)
 	m.givenRefreshTokenWhitelistTouched()
+	m.givenPrivateSpaceEnsured()
 	m.givenAccessTokenIssued(t)
 
 	// when
@@ -380,6 +398,7 @@ func Test_RefreshAccessTokenCommand_RefreshAccessToken_shouldRereadRefreshToken_
 	m.refreshRepo.On("Save", mock.Anything, mock.AnythingOfType("*token.RefreshToken")).Return(libversioned.ErrConcurrentModification).Once()
 	m.refreshRepo.On("Save", mock.Anything, mock.AnythingOfType("*token.RefreshToken")).Return(nil)
 	m.givenRefreshTokenWhitelistTouched()
+	m.givenPrivateSpaceEnsured()
 	m.givenAccessTokenIssued(t)
 
 	// when
@@ -399,6 +418,7 @@ func Test_RefreshAccessTokenCommand_RefreshAccessToken_shouldReturnOutput_whenRe
 	m.refreshRepo.On("Save", mock.Anything, mock.AnythingOfType("*token.RefreshToken")).Return(libversioned.ErrConcurrentModification).Once()
 	m.refreshRepo.On("Save", mock.Anything, mock.AnythingOfType("*token.RefreshToken")).Return(nil)
 	m.givenRefreshTokenWhitelistTouched()
+	m.givenPrivateSpaceEnsured()
 	m.givenAccessTokenIssued(t)
 
 	// when
@@ -585,6 +605,7 @@ func Test_RefreshAccessTokenCommand_RefreshAccessToken_shouldTouchRefreshTokenWh
 	m.givenRefreshTokenWhitelisted(t)
 	m.refreshRepo.On("Save", mock.Anything, mock.AnythingOfType("*token.RefreshToken")).Return(nil)
 	saved := m.captureSavedRefreshWhitelist(t)
+	m.givenPrivateSpaceEnsured()
 	m.givenAccessTokenIssued(t)
 
 	// when
@@ -657,4 +678,52 @@ func Test_RefreshAccessTokenCommand_RefreshAccessToken_shouldNotSaveAccessToken_
 
 	// then
 	m.accessRepo.AssertNotCalled(t, "Save", mock.Anything, mock.Anything)
+}
+
+func Test_RefreshAccessTokenCommand_RefreshAccessToken_shouldEnsurePrivateSpaceOfTokenUser_whenRefreshTokenIsValid(t *testing.T) {
+	t.Parallel()
+
+	// given
+	m := newRefreshAccessTokenMocks(t)
+	m.givenUsableRefreshTokenExtended(t)
+	m.givenPrivateSpaceEnsured()
+	m.givenAccessTokenIssued(t)
+
+	// when
+	_, _ = m.newCommand().RefreshAccessToken(context.Background(), newRefreshAccessTokenInput(t))
+
+	// then
+	m.ensurer.AssertCalled(t, "EnsurePrivateSpace", mock.Anything, fixtureOrgID, fixtureAppUserID, fixtureLoginID)
+}
+
+func Test_RefreshAccessTokenCommand_RefreshAccessToken_shouldReturnError_whenOrganizationLookupFails(t *testing.T) {
+	t.Parallel()
+
+	// given
+	m := newRefreshAccessTokenMocks(t)
+	m.givenUsableRefreshTokenExtended(t)
+	m.orgFinder.On("FindByName", mock.Anything, fixtureOrgName).Return(nil, errAuthStorage)
+
+	// when
+	_, err := m.newCommand().RefreshAccessToken(context.Background(), newRefreshAccessTokenInput(t))
+
+	// then
+	require.ErrorIs(t, err, errAuthStorage)
+}
+
+func Test_RefreshAccessTokenCommand_RefreshAccessToken_shouldNotIssueAccessToken_whenEnsurePrivateSpaceFails(t *testing.T) {
+	t.Parallel()
+
+	// given
+	m := newRefreshAccessTokenMocks(t)
+	m.givenUsableRefreshTokenExtended(t)
+	m.givenOrganizationFound()
+	m.ensurer.On("EnsurePrivateSpace", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(errAuthStorage)
+
+	// when
+	output, err := m.newCommand().RefreshAccessToken(context.Background(), newRefreshAccessTokenInput(t))
+
+	// then
+	require.ErrorIs(t, err, errAuthStorage)
+	assert.Nil(t, output)
 }

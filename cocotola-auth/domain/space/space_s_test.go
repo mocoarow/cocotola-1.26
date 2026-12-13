@@ -236,8 +236,65 @@ func Test_PrivateSpaceKeyName_shouldReturnPrefixedLoginID(t *testing.T) {
 	t.Parallel()
 
 	// given, when
-	keyName := space.PrivateSpaceKeyName("user@example.com")
+	keyName, err := space.PrivateSpaceKeyName("user@example.com")
 
 	// then
+	require.NoError(t, err)
 	assert.Equal(t, "private@@user@example.com", keyName)
+}
+
+func Test_PrivateSpaceKeyName_shouldReturnKeyName_whenKeyNameFitsMaxLength(t *testing.T) {
+	t.Parallel()
+
+	// given
+	loginID := strings.Repeat("a", 41)
+
+	// when
+	keyName, err := space.PrivateSpaceKeyName(loginID)
+
+	// then
+	require.NoError(t, err)
+	assert.Len(t, keyName, 50)
+}
+
+func Test_PrivateSpaceKeyName_shouldReturnErrPrivateSpaceKeyNameTooLong_whenKeyNameExceedsMaxLength(t *testing.T) {
+	t.Parallel()
+
+	// given
+	loginID := strings.Repeat("a", 42)
+
+	// when
+	_, err := space.PrivateSpaceKeyName(loginID)
+
+	// then
+	require.ErrorIs(t, err, space.ErrPrivateSpaceKeyNameTooLong)
+}
+
+func Test_Space_VerifyOwner_shouldReturnNil_whenUserOwnsSpace(t *testing.T) {
+	t.Parallel()
+
+	// given
+	s, err := space.NewSpace(validSpaceArgs())
+	require.NoError(t, err)
+
+	// when
+	err = s.VerifyOwner(fixtureAppUserID)
+
+	// then
+	require.NoError(t, err)
+}
+
+func Test_Space_VerifyOwner_shouldReturnErrSpaceOwnerMismatch_whenUserDoesNotOwnSpace(t *testing.T) {
+	t.Parallel()
+
+	// given
+	s, err := space.NewSpace(validSpaceArgs())
+	require.NoError(t, err)
+	otherUserID := domain.MustParseAppUserID("00000000-0000-7000-8000-000000000021")
+
+	// when
+	err = s.VerifyOwner(otherUserID)
+
+	// then
+	require.ErrorIs(t, err, space.ErrSpaceOwnerMismatch)
 }

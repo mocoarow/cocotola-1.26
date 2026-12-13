@@ -50,7 +50,7 @@ func Test_SupabaseExchangeCommand_SupabaseExchange_shouldReturnExistingUser_when
 	orgFinderMock.On("FindByName", mock.Anything, "test-org").Return(org, nil)
 
 	publisherMock := newMockeventPublisher(t)
-	cmd := authusecase.NewSupabaseExchangeCommand(verifierMock, providerFinderMock, providerSaverMock, appUserByIDFinderMock, loginIDFinderMock, saverMock, orgFinderMock, publisherMock)
+	cmd := authusecase.NewSupabaseExchangeCommand(verifierMock, providerFinderMock, providerSaverMock, appUserByIDFinderMock, loginIDFinderMock, saverMock, orgFinderMock, publisherMock, newAcceptingPrivateSpaceEnsurer(t))
 	input, err := authservice.NewSupabaseExchangeInput("supabase-jwt", "test-org")
 	require.NoError(t, err)
 
@@ -95,7 +95,7 @@ func Test_SupabaseExchangeCommand_SupabaseExchange_shouldCreateUserAndLink_whenU
 
 	publisherMock := newMockeventPublisher(t)
 	publisherMock.On("Publish", mock.Anything).Return()
-	cmd := authusecase.NewSupabaseExchangeCommand(verifierMock, providerFinderMock, providerSaverMock, appUserByIDFinderMock, loginIDFinderMock, saverMock, orgFinderMock, publisherMock)
+	cmd := authusecase.NewSupabaseExchangeCommand(verifierMock, providerFinderMock, providerSaverMock, appUserByIDFinderMock, loginIDFinderMock, saverMock, orgFinderMock, publisherMock, newAcceptingPrivateSpaceEnsurer(t))
 	input, err := authservice.NewSupabaseExchangeInput("supabase-jwt", "test-org")
 	require.NoError(t, err)
 
@@ -125,7 +125,7 @@ func Test_SupabaseExchangeCommand_SupabaseExchange_shouldReturnError_whenTokenIs
 	orgFinderMock := NewMockOrganizationFinder(t)
 
 	publisherMock := newMockeventPublisher(t)
-	cmd := authusecase.NewSupabaseExchangeCommand(verifierMock, providerFinderMock, providerSaverMock, appUserByIDFinderMock, loginIDFinderMock, saverMock, orgFinderMock, publisherMock)
+	cmd := authusecase.NewSupabaseExchangeCommand(verifierMock, providerFinderMock, providerSaverMock, appUserByIDFinderMock, loginIDFinderMock, saverMock, orgFinderMock, publisherMock, newMockprivateSpaceEnsurer(t))
 	input, err := authservice.NewSupabaseExchangeInput("bad-jwt", "test-org")
 	require.NoError(t, err)
 
@@ -155,7 +155,7 @@ func Test_SupabaseExchangeCommand_SupabaseExchange_shouldReturnError_whenOrganiz
 	orgFinderMock.On("FindByName", mock.Anything, "unknown-org").Return(nil, domain.ErrOrganizationNotFound)
 
 	publisherMock := newMockeventPublisher(t)
-	cmd := authusecase.NewSupabaseExchangeCommand(verifierMock, providerFinderMock, providerSaverMock, appUserByIDFinderMock, loginIDFinderMock, saverMock, orgFinderMock, publisherMock)
+	cmd := authusecase.NewSupabaseExchangeCommand(verifierMock, providerFinderMock, providerSaverMock, appUserByIDFinderMock, loginIDFinderMock, saverMock, orgFinderMock, publisherMock, newMockprivateSpaceEnsurer(t))
 	input, err := authservice.NewSupabaseExchangeInput("supabase-jwt", "unknown-org")
 	require.NoError(t, err)
 
@@ -201,7 +201,7 @@ func Test_SupabaseExchangeCommand_SupabaseExchange_shouldRetryFind_whenCreateRac
 	orgFinderMock.On("FindByName", mock.Anything, "test-org").Return(org, nil)
 
 	publisherMock := newMockeventPublisher(t)
-	cmd := authusecase.NewSupabaseExchangeCommand(verifierMock, providerFinderMock, providerSaverMock, appUserByIDFinderMock, loginIDFinderMock, saverMock, orgFinderMock, publisherMock)
+	cmd := authusecase.NewSupabaseExchangeCommand(verifierMock, providerFinderMock, providerSaverMock, appUserByIDFinderMock, loginIDFinderMock, saverMock, orgFinderMock, publisherMock, newAcceptingPrivateSpaceEnsurer(t))
 	input, err := authservice.NewSupabaseExchangeInput("supabase-jwt", "test-org")
 	require.NoError(t, err)
 
@@ -248,7 +248,7 @@ func Test_SupabaseExchangeCommand_SupabaseExchange_shouldLinkProvider_whenUserEx
 	orgFinderMock.On("FindByName", mock.Anything, "test-org").Return(org, nil)
 
 	publisherMock := newMockeventPublisher(t)
-	cmd := authusecase.NewSupabaseExchangeCommand(verifierMock, providerFinderMock, providerSaverMock, appUserByIDFinderMock, loginIDFinderMock, saverMock, orgFinderMock, publisherMock)
+	cmd := authusecase.NewSupabaseExchangeCommand(verifierMock, providerFinderMock, providerSaverMock, appUserByIDFinderMock, loginIDFinderMock, saverMock, orgFinderMock, publisherMock, newAcceptingPrivateSpaceEnsurer(t))
 	input, err := authservice.NewSupabaseExchangeInput("supabase-jwt", "test-org")
 	require.NoError(t, err)
 
@@ -296,7 +296,7 @@ func Test_SupabaseExchangeCommand_SupabaseExchange_shouldReturnLinkedUser_whenLi
 	orgFinderMock.On("FindByName", mock.Anything, "test-org").Return(domain.ReconstructOrganization(fixtureOrgID, "test-org", 100, 50), nil)
 
 	publisherMock := newMockeventPublisher(t)
-	cmd := authusecase.NewSupabaseExchangeCommand(verifierMock, providerFinderMock, providerSaverMock, appUserByIDFinderMock, loginIDFinderMock, saverMock, orgFinderMock, publisherMock)
+	cmd := authusecase.NewSupabaseExchangeCommand(verifierMock, providerFinderMock, providerSaverMock, appUserByIDFinderMock, loginIDFinderMock, saverMock, orgFinderMock, publisherMock, newAcceptingPrivateSpaceEnsurer(t))
 	input, err := authservice.NewSupabaseExchangeInput("supabase-jwt", "test-org")
 	require.NoError(t, err)
 
@@ -338,7 +338,7 @@ func newUserLinkRaceCommand(t *testing.T, publisherMock *mockeventPublisher) (*a
 	orgFinderMock := NewMockOrganizationFinder(t)
 	orgFinderMock.On("FindByName", mock.Anything, "test-org").Return(domain.ReconstructOrganization(fixtureOrgID, "test-org", 100, 50), nil)
 
-	cmd := authusecase.NewSupabaseExchangeCommand(verifierMock, providerFinderMock, providerSaverMock, appUserByIDFinderMock, loginIDFinderMock, saverMock, orgFinderMock, publisherMock)
+	cmd := authusecase.NewSupabaseExchangeCommand(verifierMock, providerFinderMock, providerSaverMock, appUserByIDFinderMock, loginIDFinderMock, saverMock, orgFinderMock, publisherMock, newAcceptingPrivateSpaceEnsurer(t))
 	input, err := authservice.NewSupabaseExchangeInput("supabase-jwt", "test-org")
 	require.NoError(t, err)
 	return cmd, input
@@ -404,7 +404,7 @@ func newRejectLinkCommand(t *testing.T) (*authusecase.SupabaseExchangeCommand, *
 	orgFinderMock.On("FindByName", mock.Anything, "test-org").Return(org, nil)
 
 	publisherMock := newMockeventPublisher(t)
-	cmd := authusecase.NewSupabaseExchangeCommand(verifierMock, providerFinderMock, providerSaverMock, appUserByIDFinderMock, loginIDFinderMock, saverMock, orgFinderMock, publisherMock)
+	cmd := authusecase.NewSupabaseExchangeCommand(verifierMock, providerFinderMock, providerSaverMock, appUserByIDFinderMock, loginIDFinderMock, saverMock, orgFinderMock, publisherMock, newMockprivateSpaceEnsurer(t))
 
 	return cmd, saverMock, publisherMock
 }
@@ -468,7 +468,7 @@ func Test_SupabaseExchangeCommand_SupabaseExchange_shouldPropagateSaveError_when
 	orgFinderMock.On("FindByName", mock.Anything, "test-org").Return(org, nil)
 
 	publisherMock := newMockeventPublisher(t)
-	cmd := authusecase.NewSupabaseExchangeCommand(verifierMock, providerFinderMock, providerSaverMock, appUserByIDFinderMock, loginIDFinderMock, saverMock, orgFinderMock, publisherMock)
+	cmd := authusecase.NewSupabaseExchangeCommand(verifierMock, providerFinderMock, providerSaverMock, appUserByIDFinderMock, loginIDFinderMock, saverMock, orgFinderMock, publisherMock, newMockprivateSpaceEnsurer(t))
 	input, err := authservice.NewSupabaseExchangeInput("supabase-jwt", "test-org")
 	require.NoError(t, err)
 
@@ -506,7 +506,7 @@ func newSupabaseExchangeCommandWithRetryFailure(t *testing.T, saveErr error, ret
 	org := domain.ReconstructOrganization(fixtureOrgID, "test-org", 100, 50)
 	orgFinderMock.On("FindByName", mock.Anything, "test-org").Return(org, nil)
 
-	return authusecase.NewSupabaseExchangeCommand(verifierMock, providerFinderMock, NewMockAppUserProviderSaver(t), NewMockAppUserByIDFinder(t), NewMockAppUserByLoginIDFinder(t), saverMock, orgFinderMock, newMockeventPublisher(t))
+	return authusecase.NewSupabaseExchangeCommand(verifierMock, providerFinderMock, NewMockAppUserProviderSaver(t), NewMockAppUserByIDFinder(t), NewMockAppUserByLoginIDFinder(t), saverMock, orgFinderMock, newMockeventPublisher(t), newMockprivateSpaceEnsurer(t))
 }
 
 func Test_SupabaseExchangeCommand_SupabaseExchange_shouldReturnRetryError_whenRetryFindFailsAfterSaveFailure(t *testing.T) {
@@ -578,4 +578,149 @@ func Test_SupabaseExchangeCommand_SupabaseExchange_shouldReturnInternalError_whe
 			require.ErrorIs(t, err, domain.ErrInternal)
 		})
 	}
+}
+
+func newAcceptingPrivateSpaceEnsurer(t *testing.T) *mockprivateSpaceEnsurer {
+	t.Helper()
+	ensurerMock := newMockprivateSpaceEnsurer(t)
+	ensurerMock.On("EnsurePrivateSpace", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(nil)
+	return ensurerMock
+}
+
+// newExistingLinkCommand builds a command for a user whose Supabase email changed after the provider link was created.
+func newExistingLinkCommand(t *testing.T, ensurer *mockprivateSpaceEnsurer) *authusecase.SupabaseExchangeCommand {
+	t.Helper()
+	verifierMock := NewMockSupabaseVerifier(t)
+	verifierMock.On("Verify", mock.Anything, "supabase-jwt").Return("sub-123", "changed@example.com", nil)
+
+	providerLink := domainuser.ReconstructAppUserProvider(
+		domain.MustParseAppUserProviderID("00000000-0000-7000-8000-000000000063"),
+		fixtureSupaUserID1, fixtureOrgID, "supabase", "sub-123",
+	)
+	providerFinderMock := NewMockAppUserProviderFinder(t)
+	providerFinderMock.On("FindByProviderID", mock.Anything, fixtureOrgID, "supabase", "sub-123").Return(providerLink, nil)
+
+	appUserByIDFinderMock := NewMockAppUserByIDFinder(t)
+	appUserByIDFinderMock.On("FindByID", mock.Anything, fixtureSupaUserID1).
+		Return(domainuser.ReconstructAppUser(fixtureSupaUserID1, fixtureOrgID, "user@example.com", "", true), nil)
+
+	orgFinderMock := NewMockOrganizationFinder(t)
+	orgFinderMock.On("FindByName", mock.Anything, "test-org").Return(domain.ReconstructOrganization(fixtureOrgID, "test-org", 100, 50), nil)
+
+	return authusecase.NewSupabaseExchangeCommand(verifierMock, providerFinderMock, NewMockAppUserProviderSaver(t), appUserByIDFinderMock, NewMockAppUserByLoginIDFinder(t), NewMockAppUserSaver(t), orgFinderMock, newMockeventPublisher(t), ensurer)
+}
+
+// newExistingAccountLinkCommand builds a command that links the Supabase identity to an existing account without a password.
+// A retried first login after a failed provider link takes this path.
+func newExistingAccountLinkCommand(t *testing.T, ensurer *mockprivateSpaceEnsurer) *authusecase.SupabaseExchangeCommand {
+	t.Helper()
+	verifierMock := NewMockSupabaseVerifier(t)
+	verifierMock.On("Verify", mock.Anything, "supabase-jwt").Return("sub-999", "existing@example.com", nil)
+
+	providerFinderMock := NewMockAppUserProviderFinder(t)
+	providerFinderMock.On("FindByProviderID", mock.Anything, fixtureOrgID, "supabase", "sub-999").Return(nil, domain.ErrAppUserProviderNotFound)
+
+	providerSaverMock := NewMockAppUserProviderSaver(t)
+	providerSaverMock.On("Save", mock.Anything, mock.Anything).Return(nil)
+
+	loginIDFinderMock := NewMockAppUserByLoginIDFinder(t)
+	loginIDFinderMock.On("FindByLoginID", mock.Anything, fixtureOrgID, domain.LoginID("existing@example.com")).
+		Return(domainuser.ReconstructAppUser(fixtureSupaUserID3, fixtureOrgID, "existing@example.com", "", true), nil)
+
+	saverMock := NewMockAppUserSaver(t)
+	saverMock.On("Save", mock.Anything, mock.Anything).Return(domain.ErrDuplicateEntry)
+
+	orgFinderMock := NewMockOrganizationFinder(t)
+	orgFinderMock.On("FindByName", mock.Anything, "test-org").Return(domain.ReconstructOrganization(fixtureOrgID, "test-org", 100, 50), nil)
+
+	return authusecase.NewSupabaseExchangeCommand(verifierMock, providerFinderMock, providerSaverMock, NewMockAppUserByIDFinder(t), loginIDFinderMock, saverMock, orgFinderMock, newMockeventPublisher(t), ensurer)
+}
+
+func Test_SupabaseExchangeCommand_SupabaseExchange_shouldEnsurePrivateSpaceWithStoredLoginID_whenProviderLinkExists(t *testing.T) {
+	t.Parallel()
+
+	// given
+	ensurerMock := newMockprivateSpaceEnsurer(t)
+	ensurerMock.On("EnsurePrivateSpace", mock.Anything, fixtureOrgID, fixtureSupaUserID1, "user@example.com").Return(nil).Once()
+	cmd := newExistingLinkCommand(t, ensurerMock)
+	input, err := authservice.NewSupabaseExchangeInput("supabase-jwt", "test-org")
+	require.NoError(t, err)
+
+	// when
+	_, err = cmd.SupabaseExchange(context.Background(), input)
+
+	// then
+	require.NoError(t, err)
+}
+
+func Test_SupabaseExchangeCommand_SupabaseExchange_shouldEnsurePrivateSpaceOfNewUser_whenUserDoesNotExist(t *testing.T) {
+	t.Parallel()
+
+	// given
+	var savedUserID domain.AppUserID
+	verifierMock := NewMockSupabaseVerifier(t)
+	verifierMock.On("Verify", mock.Anything, "supabase-jwt").Return("sub-456", "new@example.com", nil)
+	providerFinderMock := NewMockAppUserProviderFinder(t)
+	providerFinderMock.On("FindByProviderID", mock.Anything, fixtureOrgID, "supabase", "sub-456").Return(nil, domain.ErrAppUserProviderNotFound)
+	providerSaverMock := NewMockAppUserProviderSaver(t)
+	providerSaverMock.On("Save", mock.Anything, mock.Anything).Return(nil)
+	saverMock := NewMockAppUserSaver(t)
+	saverMock.On("Save", mock.Anything, mock.Anything).Run(func(args mock.Arguments) {
+		u, ok := args.Get(1).(*domainuser.AppUser)
+		require.True(t, ok)
+		savedUserID = u.ID()
+	}).Return(nil)
+	orgFinderMock := NewMockOrganizationFinder(t)
+	orgFinderMock.On("FindByName", mock.Anything, "test-org").Return(domain.ReconstructOrganization(fixtureOrgID, "test-org", 100, 50), nil)
+	publisherMock := newMockeventPublisher(t)
+	publisherMock.On("Publish", mock.Anything).Return()
+	ensurerMock := newMockprivateSpaceEnsurer(t)
+	ensurerMock.On("EnsurePrivateSpace", mock.Anything, fixtureOrgID, mock.MatchedBy(func(id domain.AppUserID) bool {
+		return id.Equal(savedUserID)
+	}), "new@example.com").Return(nil).Once()
+	cmd := authusecase.NewSupabaseExchangeCommand(verifierMock, providerFinderMock, providerSaverMock, NewMockAppUserByIDFinder(t), NewMockAppUserByLoginIDFinder(t), saverMock, orgFinderMock, publisherMock, ensurerMock)
+	input, err := authservice.NewSupabaseExchangeInput("supabase-jwt", "test-org")
+	require.NoError(t, err)
+
+	// when
+	_, err = cmd.SupabaseExchange(context.Background(), input)
+
+	// then
+	require.NoError(t, err)
+}
+
+func Test_SupabaseExchangeCommand_SupabaseExchange_shouldEnsurePrivateSpaceOfExistingAccount_whenLinkingExistingAccount(t *testing.T) {
+	t.Parallel()
+
+	// given
+	ensurerMock := newMockprivateSpaceEnsurer(t)
+	ensurerMock.On("EnsurePrivateSpace", mock.Anything, fixtureOrgID, fixtureSupaUserID3, "existing@example.com").Return(nil).Once()
+	cmd := newExistingAccountLinkCommand(t, ensurerMock)
+	input, err := authservice.NewSupabaseExchangeInput("supabase-jwt", "test-org")
+	require.NoError(t, err)
+
+	// when
+	_, err = cmd.SupabaseExchange(context.Background(), input)
+
+	// then
+	require.NoError(t, err)
+}
+
+func Test_SupabaseExchangeCommand_SupabaseExchange_shouldReturnError_whenEnsurePrivateSpaceFails(t *testing.T) {
+	t.Parallel()
+
+	// given
+	ensureErr := errors.New("ensure failed")
+	ensurerMock := newMockprivateSpaceEnsurer(t)
+	ensurerMock.On("EnsurePrivateSpace", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(ensureErr)
+	cmd := newExistingAccountLinkCommand(t, ensurerMock)
+	input, err := authservice.NewSupabaseExchangeInput("supabase-jwt", "test-org")
+	require.NoError(t, err)
+
+	// when
+	output, err := cmd.SupabaseExchange(context.Background(), input)
+
+	// then
+	require.ErrorIs(t, err, ensureErr)
+	assert.Nil(t, output)
 }
