@@ -66,7 +66,7 @@ jobs:
           key: golangci-lint-${{ runner.os }}-${{ matrix.workdir }}-${{ hashFiles('aqua.yaml', '.golangci.yml', format('{0}/go.sum', matrix.workdir)) }}
           restore-keys: golangci-lint-${{ runner.os }}-${{ matrix.workdir }}-
 
-      - uses: aquaproj/aqua-installer@c4b4103e24fc1a5271e45efb5e80190c7871362a # v4.2.0
+      - uses: aquaproj/aqua-installer@966f80266c2191b1b85ff936343ebb7b6d5b9ac1 # v4.2.1
         if: steps.changed-files-specific.outputs.any_modified == 'true'
         with:
           aqua_version: v2.57.0
@@ -123,7 +123,7 @@ jobs:
           key: golangci-lint-${{ runner.os }}-archfit-tool-${{ hashFiles('aqua.yaml', '.golangci.yml', 'tools/archfit/go.sum') }}
           restore-keys: golangci-lint-${{ runner.os }}-archfit-tool-
 
-      - uses: aquaproj/aqua-installer@c4b4103e24fc1a5271e45efb5e80190c7871362a # v4.2.0
+      - uses: aquaproj/aqua-installer@966f80266c2191b1b85ff936343ebb7b6d5b9ac1 # v4.2.1
         if: steps.changed-files-specific.outputs.any_modified == 'true'
         with:
           aqua_version: v2.57.0
@@ -175,7 +175,7 @@ jobs:
           key: golangci-lint-${{ runner.os }}-depallow-tool-${{ hashFiles('aqua.yaml', '.golangci.yml', 'tools/depallow/go.sum') }}
           restore-keys: golangci-lint-${{ runner.os }}-depallow-tool-
 
-      - uses: aquaproj/aqua-installer@c4b4103e24fc1a5271e45efb5e80190c7871362a # v4.2.0
+      - uses: aquaproj/aqua-installer@966f80266c2191b1b85ff936343ebb7b6d5b9ac1 # v4.2.1
         if: steps.changed-files-specific.outputs.any_modified == 'true'
         with:
           aqua_version: v2.57.0
