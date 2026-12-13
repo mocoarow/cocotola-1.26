@@ -23,7 +23,7 @@ vars:
   COMMENTRATIO: github.com/mocoarow/commentratio/cmd/commentratio@v0.1.2
   TESTSTYLE: github.com/mocoarow/teststyle/cmd/teststyle@v0.0.0-20261205073842-23643dce69e1
   GOVULNCHECK: golang.org/x/vuln/cmd/govulncheck@v1.10.0
-  REPOHEALTH: github.com/mocoarow/repohealth/cmd/repohealth@v2026-12-05
+  REPOHEALTH: github.com/mocoarow/repohealth/cmd/repohealth@v1.202612.1
   GREMLINS: github.com/go-gremlins/gremlins/cmd/gremlins@v0.7.0
 
 tasks:
@@ -355,7 +355,7 @@ tasks:
       - go run {{ .REPOHEALTH }} markdown -config repohealth.yml -out .repohealth/REPORT.md
 
   ratchet:
-    desc: "Fail when HEAD makes coverage, complexity, file size or excluded lines worse than the merge base (env: BASE, BASE_COVERAGE, HEAD_COVERAGE, ACTOR, ATTEMPT, LABELS, PR_HEAD)"
+    desc: "Fail when HEAD makes coverage, complexity, file size or excluded lines worse than the merge base (env: BASE, BASE_COVERAGE, HEAD_COVERAGE, PR_HEAD)"
     preconditions:
       - sh: test -z "$(git status --porcelain --untracked-files=no -- . ':(exclude).repohealth')"
         msg: "commit tracked changes before measuring HEAD"
@@ -363,9 +363,6 @@ tasks:
       BASE: '{{ .BASE | default "" }}'
       BASE_COVERAGE: '{{ .BASE_COVERAGE | default "" }}'
       HEAD_COVERAGE: '{{ .HEAD_COVERAGE | default "" }}'
-      ACTOR: '{{ .ACTOR | default "" }}'
-      ATTEMPT: '{{ .ATTEMPT | default "" }}'
-      LABELS: '{{ .LABELS | default "" }}'
       PR_HEAD: '{{ .PR_HEAD | default "" }}'
     cmds:
       - |
@@ -383,9 +380,6 @@ tasks:
         if [ -n "$HEAD_COVERAGE" ]; then set -- "$@" -coverage "$HEAD_COVERAGE"; fi
         go run "$RH" measure "$@"
         set -- -base "$TMP/base.json" -head "$TMP/head.json" -rules "$TMP/base-rules.yml" -head-rules repohealth.yml -repo .
-        if [ -n "$ACTOR" ]; then set -- "$@" -actor "$ACTOR"; fi
-        if [ -n "$ATTEMPT" ]; then set -- "$@" -attempt "$ATTEMPT"; fi
-        if [ -n "$LABELS" ]; then set -- "$@" -labels "$LABELS"; fi
         if [ -n "$PR_HEAD" ]; then set -- "$@" -pr-head "$PR_HEAD"; fi
         if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then set -- "$@" -summary "$GITHUB_STEP_SUMMARY"; fi
         go run "$RH" compare "$@"

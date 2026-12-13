@@ -41,5 +41,4 @@ ratchet:
   tsLineThreshold: 400
   coverageFloor: 80
   coverageExempt: ["cocotola-*", "tools/**"]
-  approvers: [mocoarow]
   testWeakening: true
