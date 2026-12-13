@@ -28,6 +28,9 @@ jobs:
           files: |
             .github/**/*.yml
             .github/**/*.yaml
+            aqua.yaml
+            Taskfile.yml
+            requirements-ci.txt
 
       - name: Check changed-files output
         env:
@@ -38,17 +41,24 @@ jobs:
     needs: changes
     if: needs.changes.outputs.actions == 'true'
     permissions:
-      checks: write
       contents: read
-      pull-requests: write
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: reviewdog/action-actionlint@21b0d2b49e827194ccb5d015624c00b5a84c093b # v1.85.0
+
+      - uses: aquaproj/aqua-installer@c4b4103e24fc1a5271e45efb5e80190c7871362a # v4.2.0
         with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          reporter: github-pr-review
-          fail_on_error: true
+          aqua_version: v2.57.0
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
+      - uses: arduino/setup-task@c0bc642852239c2689f73f4ea6459c29405f3c52 # v3.0.0
+        with:
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - run: task lint-actions
 
   check-github-actions-result:
     if: always()

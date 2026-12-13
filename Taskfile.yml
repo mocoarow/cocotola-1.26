@@ -25,6 +25,8 @@ vars:
   GOVULNCHECK: golang.org/x/vuln/cmd/govulncheck@v1.10.0
   REPOHEALTH: github.com/mocoarow/repohealth/cmd/repohealth@v1.202612.1
   GREMLINS: github.com/go-gremlins/gremlins/cmd/gremlins@v0.7.0
+  GOLANGCI_LINT_TIMEOUT: 10m
+  TOOLS_VENV: .venv-tools
 
 tasks:
   init:
@@ -44,7 +46,7 @@ tasks:
     cmds:
       - |
         cd {{ .GO_PROJECT }}
-        golangci-lint run --config ../.golangci.yml --timeout=5m
+        golangci-lint run --config ../.golangci.yml --timeout={{ .GOLANGCI_LINT_TIMEOUT }}
       - task: pkgforbid-go-project
         vars:
           GO_PROJECT: "{{ .GO_PROJECT }}"
@@ -123,7 +125,7 @@ tasks:
     env:
       GOWORK: "off"
     cmds:
-      - golangci-lint run --config ../../.golangci.yml --timeout=5m
+      - golangci-lint run --config ../../.golangci.yml --timeout={{ .GOLANGCI_LINT_TIMEOUT }}
 
   lint-depallow:
     desc: "Run golangci-lint for tools/depallow"
@@ -131,7 +133,7 @@ tasks:
     env:
       GOWORK: "off"
     cmds:
-      - golangci-lint run --config ../../.golangci.yml --timeout=5m
+      - golangci-lint run --config ../../.golangci.yml --timeout={{ .GOLANGCI_LINT_TIMEOUT }}
 
   depallow:
     desc: "Fail when a dependency is not in deps-allow.json or an entry is unused"
@@ -153,9 +155,30 @@ tasks:
     cmds:
       - docker run --rm -t -v ./:/path checkmarx/kics:v2.1.19 scan -p /path --config /path/.kics.yml --exclude-paths /path/.claude
 
-  yamllint:
+  install-node-tools:
+    internal: true
+    sources:
+      - package.json
+      - pnpm-lock.yaml
+    generates:
+      - node_modules/.modules.yaml
     cmds:
-      - yamllint -c .yamllint.yml .
+      - pnpm install --frozen-lockfile
+
+  install-python-tools:
+    internal: true
+    sources:
+      - requirements-ci.txt
+    generates:
+      - "{{ .TOOLS_VENV }}/bin/yamllint"
+    cmds:
+      - python3 -m venv {{ .TOOLS_VENV }}
+      - "{{ .TOOLS_VENV }}/bin/pip install -r requirements-ci.txt"
+
+  yamllint:
+    deps: [install-python-tools]
+    cmds:
+      - "{{ .TOOLS_VENV }}/bin/yamllint --strict -c .yamllint.yml ."
 
   misspell:
     cmds:
@@ -165,14 +188,16 @@ tasks:
           -not -path '*/.git/*' \
           -not -path './.claude/*' \
           -not -path './.mutation/*' \
+          -not -path './{{ .TOOLS_VENV }}/*' \
           -not -path '*/build/*' \
           -not -path '*/.react-router/*' \
           -not -name 'pnpm-lock.yaml' \
           | xargs misspell -locale US -i "$(paste -sd, .misspell-ignore)" -error
 
   markdownlint:
+    deps: [install-node-tools]
     cmds:
-      - markdownlint --config .markdownlint.yaml .
+      - node_modules/.bin/markdownlint --config .markdownlint.yaml .
 
   trivy:
     cmds:
@@ -180,12 +205,14 @@ tasks:
 
   gitleaks:
     cmds:
-      - docker run --rm -v .:/workspace zricethezav/gitleaks:latest detect -c /workspace/.gitleaks.toml --source /workspace --no-banner
+      - gitleaks detect -c .gitleaks.toml --source . --log-opts=HEAD --no-banner
 
   lint-actions:
-    desc: "Run yamllint against GitHub Actions workflow files (actionlint runs in CI via reviewdog; SHA pinning is checked by task depallow)"
+    desc: "Run yamllint and actionlint against GitHub Actions workflow files (SHA pinning is checked by task depallow)"
+    deps: [install-python-tools]
     cmds:
-      - yamllint -c .yamllint.yml .github/workflows
+      - "{{ .TOOLS_VENV }}/bin/yamllint --strict -c .yamllint.yml .github/workflows"
+      - actionlint
 
   lint-web:
     desc: "Run Biome lint, format check and typecheck for cocotola-web"

@@ -51,6 +51,7 @@ supabase/.temp/
 supabase/migrations/
 
 node_modules/
+.venv-tools/
 
 # Playwright
 cocotola-test/playwright/test-results/
