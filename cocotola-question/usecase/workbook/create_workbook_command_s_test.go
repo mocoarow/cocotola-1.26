@@ -273,11 +273,12 @@ func Test_CreateWorkbookCommand_shouldReturnError_whenPolicyAdderFails(t *testin
 	listSaver.On("Save", mock.Anything, mock.Anything).Return(nil)
 
 	wbSaver := newMockworkbookSaver(t)
-	wbSaver.On("Save", mock.Anything, mock.Anything).Return(nil)
 
 	policyErr := errors.New("auth service unavailable")
 	policyAdder := newMockpolicyAdder(t)
-	policyAdder.On("AddPolicyForUser", mock.Anything, fixtureOrganizationID, fixtureOperatorID, domain.ActionViewWorkbook(), workbookResourceMatcher, domain.EffectAllow()).Return(policyErr)
+	policyAdder.On("AddPolicyForUser", mock.Anything, fixtureOrganizationID, fixtureOperatorID, domain.ActionViewWorkbook(), workbookResourceMatcher, domain.EffectAllow()).Return(nil).Once()
+	policyAdder.On("AddPolicyForUser", mock.Anything, fixtureOrganizationID, fixtureOperatorID, domain.ActionUpdateWorkbook(), workbookResourceMatcher, domain.EffectAllow()).Return(nil).Once()
+	policyAdder.On("AddPolicyForUser", mock.Anything, fixtureOrganizationID, fixtureOperatorID, domain.ActionDeleteWorkbook(), workbookResourceMatcher, domain.EffectAllow()).Return(policyErr).Once()
 
 	spaceTypeFetcher := newMockspaceTypeFetcher(t)
 	spaceTypeFetcher.On("FetchSpaceType", mock.Anything, fixtureSpaceID).Return(domain.SpaceTypePrivate(), nil)
@@ -369,6 +370,7 @@ func Test_CreateWorkbookCommand_shouldKeepReservation_whenWorkbookSaveFails(t *t
 	// given
 	deps := newAllowedCreateWorkbookDeps(t)
 	deps.listSaver.On("Save", mock.Anything, mock.Anything).Return(nil)
+	expectAllWorkbookPolicies(deps.policyAdder)
 	deps.wbSaver.On("Save", mock.Anything, mock.Anything).Return(errors.New("firestore unavailable"))
 	cmd := deps.command()
 
@@ -410,8 +412,9 @@ func Test_CreateWorkbookCommand_shouldKeepReservation_whenPolicyGrantFails(t *te
 	// given
 	deps := newAllowedCreateWorkbookDeps(t)
 	deps.listSaver.On("Save", mock.Anything, mock.Anything).Return(nil)
-	deps.wbSaver.On("Save", mock.Anything, mock.Anything).Return(nil)
-	deps.policyAdder.On("AddPolicyForUser", mock.Anything, fixtureOrganizationID, fixtureOperatorID, domain.ActionViewWorkbook(), workbookResourceMatcher, domain.EffectAllow()).Return(errors.New("auth service unavailable"))
+	deps.policyAdder.On("AddPolicyForUser", mock.Anything, fixtureOrganizationID, fixtureOperatorID, domain.ActionViewWorkbook(), workbookResourceMatcher, domain.EffectAllow()).Return(nil).Once()
+	deps.policyAdder.On("AddPolicyForUser", mock.Anything, fixtureOrganizationID, fixtureOperatorID, domain.ActionUpdateWorkbook(), workbookResourceMatcher, domain.EffectAllow()).Return(nil).Once()
+	deps.policyAdder.On("AddPolicyForUser", mock.Anything, fixtureOrganizationID, fixtureOperatorID, domain.ActionDeleteWorkbook(), workbookResourceMatcher, domain.EffectAllow()).Return(errors.New("auth service unavailable")).Once()
 	cmd := deps.command()
 
 	// when
@@ -419,6 +422,25 @@ func Test_CreateWorkbookCommand_shouldKeepReservation_whenPolicyGrantFails(t *te
 
 	// then
 	deps.listSaver.AssertNumberOfCalls(t, "Save", 1)
+}
+
+func Test_CreateWorkbookCommand_shouldNotSaveWorkbook_whenPolicyGrantFails(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+
+	// given
+	deps := newAllowedCreateWorkbookDeps(t)
+	deps.listSaver.On("Save", mock.Anything, mock.Anything).Return(nil)
+	deps.policyAdder.On("AddPolicyForUser", mock.Anything, fixtureOrganizationID, fixtureOperatorID, domain.ActionViewWorkbook(), workbookResourceMatcher, domain.EffectAllow()).Return(nil).Once()
+	deps.policyAdder.On("AddPolicyForUser", mock.Anything, fixtureOrganizationID, fixtureOperatorID, domain.ActionUpdateWorkbook(), workbookResourceMatcher, domain.EffectAllow()).Return(nil).Once()
+	deps.policyAdder.On("AddPolicyForUser", mock.Anything, fixtureOrganizationID, fixtureOperatorID, domain.ActionDeleteWorkbook(), workbookResourceMatcher, domain.EffectAllow()).Return(errors.New("auth service unavailable")).Once()
+	cmd := deps.command()
+
+	// when
+	_, _ = cmd.CreateWorkbook(ctx, newCreateWorkbookInput(t))
+
+	// then
+	deps.wbSaver.AssertNotCalled(t, "Save", mock.Anything, mock.Anything)
 }
 
 func Test_CreateWorkbookCommand_shouldReturnWorkbookSaveError_whenWorkbookSaveFails(t *testing.T) {
@@ -429,6 +451,7 @@ func Test_CreateWorkbookCommand_shouldReturnWorkbookSaveError_whenWorkbookSaveFa
 	deps := newAllowedCreateWorkbookDeps(t)
 	deps.listSaver.On("Save", mock.Anything, mock.Anything).Return(nil)
 	saveErr := errors.New("firestore unavailable")
+	expectAllWorkbookPolicies(deps.policyAdder)
 	deps.wbSaver.On("Save", mock.Anything, mock.Anything).Return(saveErr)
 	cmd := deps.command()
 

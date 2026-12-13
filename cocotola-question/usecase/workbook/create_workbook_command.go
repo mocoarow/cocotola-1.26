@@ -87,12 +87,12 @@ func (c *CreateWorkbookCommand) CreateWorkbook(ctx context.Context, input *workb
 		return nil, fmt.Errorf("reserve owned list slot: %w", err)
 	}
 
-	if err := c.workbookRepo.Save(ctx, wb); err != nil {
-		return nil, fmt.Errorf("save workbook %s: %w", wb.ID(), err)
-	}
-
 	if err := c.grantWorkbookPolicies(ctx, input.OrganizationID, input.OperatorID, wb.ID()); err != nil {
 		return nil, fmt.Errorf("grant workbook policies: %w", err)
+	}
+
+	if err := c.workbookRepo.Save(ctx, wb); err != nil {
+		return nil, fmt.Errorf("save workbook %s: %w", wb.ID(), err)
 	}
 
 	output, err := workbookservice.NewCreateWorkbookOutput(wb.ID(), wb.SpaceID(), wb.OwnerID(), wb.OrganizationID(), wb.Title(), wb.Description(), wb.Visibility().Value(), wb.Language().Value(), wb.SeedKey(), wb.CreatedAt(), wb.UpdatedAt())
