@@ -4,7 +4,6 @@ go 1.26.12
 
 require (
 	cloud.google.com/go/firestore v1.29.2
-	github.com/gin-contrib/cors v1.7.11
 	github.com/gin-gonic/gin v1.12.0
 	github.com/go-playground/validator/v10 v10.30.6
 	github.com/go-sql-driver/mysql v1.11.0

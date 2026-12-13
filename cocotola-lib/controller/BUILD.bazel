@@ -18,7 +18,6 @@ go_library(
     deps = [
         "//cocotola-lib/logging",
         "//cocotola-lib/process",
-        "@com_github_gin_contrib_cors//:cors",
         "@com_github_gin_gonic_gin//:gin",
         "@com_github_prometheus_client_golang//prometheus/promhttp",
     ],
@@ -28,6 +27,7 @@ smart_go_test(
     name = "controller_test",
     srcs = [
         "config_s_test.go",
+        "cors_config_s_test.go",
         "cors_s_test.go",
         "export_test.go",
         "http_server_s_test.go",
@@ -36,5 +36,9 @@ smart_go_test(
         "web_server_s_test.go",
     ],
     embed = [":controller"],
-    deps = ["@com_github_stretchr_testify//require"],
+    deps = [
+        "@com_github_gin_gonic_gin//:gin",
+        "@com_github_stretchr_testify//assert",
+        "@com_github_stretchr_testify//require",
+    ],
 )

@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	"go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin"
 
@@ -21,13 +20,13 @@ func InitRootRouterGroup(_ context.Context, config controller.ServerConfig, appN
 		gin.SetMode(gin.ReleaseMode)
 	}
 
-	corsConfig, err := controller.InitCORS(&config.CORS)
+	corsMiddleware, err := controller.NewCORSMiddleware(&config.CORS)
 	if err != nil {
-		return nil, fmt.Errorf("init CORS: %w", err)
+		return nil, fmt.Errorf("new CORS middleware: %w", err)
 	}
 
 	router := gin.New()
-	router.Use(cors.New(corsConfig))
+	router.Use(corsMiddleware)
 	router.Use(middleware.PrometheusMiddleware())
 	router.Use(otelgin.Middleware(appName, otelgin.WithFilter(func(req *http.Request) bool {
 		return req.URL.Path != middleware.RootPath
