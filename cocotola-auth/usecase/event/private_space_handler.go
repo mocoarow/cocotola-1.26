@@ -3,23 +3,39 @@ package event
 import (
 	"context"
 	"fmt"
+	"log/slog"
 
 	"github.com/mocoarow/cocotola-1.26/cocotola-auth/domain"
+	domainrbac "github.com/mocoarow/cocotola-1.26/cocotola-auth/domain/rbac"
+	domainspace "github.com/mocoarow/cocotola-1.26/cocotola-auth/domain/space"
 )
 
-type privateSpaceEnsurer interface {
-	EnsurePrivateSpace(ctx context.Context, organizationID domain.OrganizationID, userID domain.AppUserID, loginID string) error
+type privateSpaceRepository interface {
+	FindByKeyName(ctx context.Context, organizationID domain.OrganizationID, keyName string) (*domainspace.Space, error)
+	Save(ctx context.Context, space *domainspace.Space) error
 }
 
-// PrivateSpaceHandler ensures the user's private space when a new app user is created.
+type userPolicyAdder interface {
+	AddPolicyForUser(ctx context.Context, organizationID domain.OrganizationID, userID domain.AppUserID, action domainrbac.Action, resource domainrbac.Resource, effect domainrbac.Effect) error
+}
+
+// PrivateSpaceHandler ensures the user's private space.
 type PrivateSpaceHandler struct {
-	ensurer privateSpaceEnsurer
+	spaceRepo  privateSpaceRepository
+	policyRepo userPolicyAdder
+	logger     *slog.Logger
 }
 
 // NewPrivateSpaceHandler returns a new PrivateSpaceHandler.
-func NewPrivateSpaceHandler(ensurer privateSpaceEnsurer) *PrivateSpaceHandler {
+func NewPrivateSpaceHandler(
+	spaceRepo privateSpaceRepository,
+	policyRepo userPolicyAdder,
+	logger *slog.Logger,
+) *PrivateSpaceHandler {
 	return &PrivateSpaceHandler{
-		ensurer: ensurer,
+		spaceRepo:  spaceRepo,
+		policyRepo: policyRepo,
+		logger:     logger,
 	}
 }
 
@@ -30,8 +46,5 @@ func (h *PrivateSpaceHandler) Handle(ctx context.Context, event domain.Event) er
 		return fmt.Errorf("unexpected event type %T: %w", event, domain.ErrInvalidArgument)
 	}
 
-	if err := h.ensurer.EnsurePrivateSpace(ctx, e.OrganizationID(), e.AppUserID(), e.LoginID()); err != nil {
-		return fmt.Errorf("ensure private space for user %s: %w", e.AppUserID().String(), err)
-	}
-	return nil
+	return h.EnsurePrivateSpace(ctx, e.OrganizationID(), e.AppUserID(), e.LoginID())
 }

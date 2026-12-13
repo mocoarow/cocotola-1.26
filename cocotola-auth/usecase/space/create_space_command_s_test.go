@@ -142,7 +142,7 @@ func Test_CreateSpaceCommand_CreateSpace_shouldReturnError_whenSpaceTypeIsPrivat
 	_, err := cmd.CreateSpace(ctx, input)
 
 	// then
-	require.ErrorIs(t, err, spaceusecase.ErrPrivateSpaceCreationNotAllowed)
+	require.ErrorIs(t, err, spaceusecase.ErrPrivateSpaceMustBeCreatedViaEvent)
 }
 
 func Test_CreateSpaceCommand_CreateSpace_shouldReturnError_whenOrganizationFinderFails(t *testing.T) {

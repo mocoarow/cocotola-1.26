@@ -6,7 +6,6 @@ go_library(
     srcs = [
         "command.go",
         "create_space_command.go",
-        "ensure_private_space_command.go",
         "find_space_query.go",
         "list_spaces_query.go",
     ],
@@ -16,7 +15,6 @@ go_library(
         "//cocotola-auth/domain",
         "//cocotola-auth/domain/rbac",
         "//cocotola-auth/domain/space",
-        "//cocotola-auth/domain/user",
         "//cocotola-auth/service/space",
     ],
 )
@@ -25,7 +23,6 @@ smart_go_test(
     name = "space_test",
     srcs = [
         "create_space_command_s_test.go",
-        "ensure_private_space_command_s_test.go",
         "find_space_query_s_test.go",
         "fixtures_test.go",
         "list_spaces_query_s_test.go",
@@ -36,7 +33,6 @@ smart_go_test(
         "//cocotola-auth/domain",
         "//cocotola-auth/domain/rbac",
         "//cocotola-auth/domain/space",
-        "//cocotola-auth/domain/user",
         "//cocotola-auth/service/space",
         "@com_github_stretchr_testify//assert",
         "@com_github_stretchr_testify//mock",
