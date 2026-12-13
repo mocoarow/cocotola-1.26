@@ -123,9 +123,7 @@ func TestMain(m *testing.M) {
 			AllowHeaders: "Content-Type,Authorization,X-Service-Api-Key",
 		},
 		Log: libcontroller.LogConfig{
-			AccessLog:             false,
-			AccessLogRequestBody:  false,
-			AccessLogResponseBody: false,
+			AccessLog: false,
 		},
 		Debug: libcontroller.DebugConfig{
 			Gin:  false,

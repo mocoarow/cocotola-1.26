@@ -6,9 +6,7 @@ import (
 
 // LogConfig controls access log output settings.
 type LogConfig struct {
-	AccessLog             bool `yaml:"accessLog"`
-	AccessLogRequestBody  bool `yaml:"accessLogRequestBody"`
-	AccessLogResponseBody bool `yaml:"accessLogResponseBody"`
+	AccessLog bool `yaml:"accessLog"`
 }
 
 // DebugConfig controls debug-mode features (Gin debug mode, artificial wait).

@@ -4,6 +4,7 @@ load("//bazel:go_test.bzl", "smart_go_test")
 go_library(
     name = "middleware",
     srcs = [
+        "access_log_middleware.go",
         "doc.go",
         "metrics_middleware.go",
         "recovery_middleware.go",
@@ -21,6 +22,7 @@ go_library(
 smart_go_test(
     name = "middleware_test",
     srcs = [
+        "access_log_middleware_test.go",
         "middleware_test.go",
         "recovery_middleware_test.go",
     ],

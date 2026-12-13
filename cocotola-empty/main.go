@@ -81,9 +81,7 @@ func newServerConfig() libcontroller.ServerConfig {
 			AllowCredentials: getEnvBoolOrDefault("CORS_ALLOW_CREDENTIALS", false),
 		},
 		Log: libcontroller.LogConfig{
-			AccessLog:             getEnvBoolOrDefault("GIN_LOG_ACCESS_LOG", true),
-			AccessLogRequestBody:  getEnvBoolOrDefault("GIN_LOG_ACCESS_LOG_REQUEST_BODY", false),
-			AccessLogResponseBody: getEnvBoolOrDefault("GIN_LOG_ACCESS_LOG_RESPONSE_BODY", false),
+			AccessLog: getEnvBoolOrDefault("GIN_LOG_ACCESS_LOG", true),
 		},
 		Debug: libcontroller.DebugConfig{
 			Gin:  getEnvBoolOrDefault("GIN_DEBUG_GIN", false),

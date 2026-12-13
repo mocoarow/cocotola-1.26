@@ -21,9 +21,7 @@ func TestMain(m *testing.M) {
 			AllowHeaders: "Content-Type,Authorization",
 		},
 		Log: libcontroller.LogConfig{
-			AccessLog:             false,
-			AccessLogRequestBody:  false,
-			AccessLogResponseBody: false,
+			AccessLog: false,
 		},
 		Debug: libcontroller.DebugConfig{
 			Gin:  false,
