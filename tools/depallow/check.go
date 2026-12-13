@@ -9,7 +9,7 @@ type Dependency struct {
 	File      string
 }
 
-// Violation is one problem found by Check.
+// Violation is one problem depallow reports.
 type Violation struct {
 	File      string
 	Ecosystem string

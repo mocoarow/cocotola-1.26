@@ -46,7 +46,6 @@
   {"ecosystem": "aqua", "name": "pnpm/pnpm", "maintainer": "org", "reason": "Node package manager"},
   {"ecosystem": "aqua", "name": "biomejs/biome", "maintainer": "org", "reason": "Web formatter and linter"},
   {"ecosystem": "aqua", "name": "aquasecurity/trivy", "maintainer": "org", "reason": "Vulnerability scanner"},
-  {"ecosystem": "aqua", "name": "suzuki-shunsuke/pinact", "maintainer": "individual", "reason": "Task 2 で置き換える"},
 
   {"ecosystem": "npm", "name": "@opentelemetry/", "maintainer": "org", "reason": "OpenTelemetry tracing for the web server (CNCF)"},
   {"ecosystem": "npm", "name": "@react-router/", "maintainer": "org", "reason": "React Router framework runtime, server and dev tooling"},

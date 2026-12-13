@@ -71,7 +71,7 @@ func verifyRepository(ctx context.Context, root, config string) ([]Violation, er
 	return Verify(root, config, files)
 }
 
-// Verify scans the listed repository-relative files under root and checks them against the allowlist.
+// Verify scans the listed repository-relative files under root and reports violations.
 func Verify(root, config string, files []string) ([]Violation, error) {
 	repo, err := os.OpenRoot(root)
 	if err != nil {
@@ -94,27 +94,44 @@ func Verify(root, config string, files []string) ([]Violation, error) {
 		return nil, fmt.Errorf("config %s: %w", config, err)
 	}
 
-	var deps []Dependency
+	deps, pins, err := scanFiles(repo, files)
+	if err != nil {
+		return nil, err
+	}
+
+	return append(Check(deps, entries, config), pins...), nil
+}
+
+func scanFiles(repo *os.Root, files []string) ([]Dependency, []Violation, error) {
+	var (
+		deps []Dependency
+		pins []Violation
+	)
 
 	for _, f := range files {
-		if ecosystemOf(f) == "" {
+		eco := ecosystemOf(f)
+		if eco == "" {
 			continue
 		}
 
 		content, err := repo.ReadFile(f)
 		if err != nil {
-			return nil, fmt.Errorf("read %s: %w", f, err)
+			return nil, nil, fmt.Errorf("read %s: %w", f, err)
 		}
 
 		found, err := ScanFile(f, content)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 
 		deps = append(deps, found...)
+
+		if eco == EcosystemGitHubActions {
+			pins = append(pins, CheckPins(f, content)...)
+		}
 	}
 
-	return Check(deps, entries, config), nil
+	return deps, pins, nil
 }
 
 func gitFiles(ctx context.Context, root string) ([]string, error) {
