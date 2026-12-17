@@ -1,0 +1,58 @@
+---
+name: Auto Merge
+# Runs triggered by Dependabot read Dependabot secrets, not Actions secrets: register APPS_APP_ID and APPS_PRIVATE_KEY there.
+# pull_request, not pull_request_target, so pull requests from forks never receive the app's secrets.
+# Never check out or run the PR's code: this job holds the app's private key.
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+    branches:
+      - main
+
+permissions: {}
+
+concurrency:
+  group: auto-merge
+  cancel-in-progress: false
+
+env:
+  BASE: main
+
+jobs:
+  enable-auto-merge:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      # A merge made with GITHUB_TOKEN does not trigger the workflows on main.
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app-token
+        with:
+          app-id: ${{ secrets.APPS_APP_ID }}
+          private-key: ${{ secrets.APPS_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-workflows: write
+
+      - name: Enable auto-merge on every open PR that lacks it
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          numbers=$(gh api --paginate "repos/${REPO}/pulls?state=open&base=${BASE}&sort=created&direction=asc&per_page=100" \
+            --jq '.[] | select(.auto_merge == null and (.draft | not) and .head.repo.full_name == .base.repo.full_name) | .number')
+          status=0
+          for number in ${numbers}; do
+            if gh pr merge "${number}" --repo "${REPO}" --auto --merge; then
+              echo "::notice::enabled auto-merge on #${number}"
+            else
+              echo "::error::#${number}: auto-merge could not be enabled"
+              status=1
+            fi
+          done
+          exit "${status}"
