@@ -5,6 +5,10 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    ignore:
+      # No required check runs it, and a broken version stops auto-merge and branch updates.
+      - dependency-name: "actions/create-github-app-token"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: "gomod"
     directory: "/"
     schedule:
@@ -33,9 +37,18 @@ updates:
     schedule:
       interval: "weekly"
     groups:
+      commitlint:
+        patterns:
+          - "@commitlint/*"
       opentelemetry:
         patterns:
           - "@opentelemetry/*"
+      react:
+        patterns:
+          - "react"
+          - "react-dom"
+          - "@types/react"
+          - "@types/react-dom"
       react-router:
         patterns:
           - "react-router"
