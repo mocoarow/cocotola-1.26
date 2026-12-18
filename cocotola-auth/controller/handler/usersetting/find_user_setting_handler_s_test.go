@@ -36,30 +36,16 @@ func Test_FindUserSettingHandler_shouldReturn200_whenSettingExists(t *testing.T)
 	// then
 	assert.Equal(t, http.StatusOK, w.Code)
 
-	jsonObj := parseJSON(t, respBytes)
-
-	maxWbExpr := parseExpr(t, "$.maxWorkbooks")
-	maxWb := maxWbExpr.Get(jsonObj)
-	require.Len(t, maxWb, 1)
-	assert.EqualValues(t, 5, maxWb[0])
+	var resp userSettingResponse
+	decodeJSON(t, respBytes, &resp)
+	assert.Equal(t, 5, resp.MaxWorkbooks)
 
 	// Persisted UserSetting overrides defaults — verify the non-default
 	// values flow through to the response so a regression in the field
 	// mapping cannot hide behind a default-equal value.
-	languageExpr := parseExpr(t, "$.language")
-	language := languageExpr.Get(jsonObj)
-	require.Len(t, language, 1)
-	assert.Equal(t, "ja", language[0])
-
-	dailyGoalExpr := parseExpr(t, "$.dailyGoal")
-	dailyGoal := dailyGoalExpr.Get(jsonObj)
-	require.Len(t, dailyGoal, 1)
-	assert.EqualValues(t, 25, dailyGoal[0])
-
-	timezoneExpr := parseExpr(t, "$.timezone")
-	timezone := timezoneExpr.Get(jsonObj)
-	require.Len(t, timezone, 1)
-	assert.Equal(t, "America/Los_Angeles", timezone[0])
+	assert.Equal(t, "ja", resp.Language)
+	assert.Equal(t, 25, resp.DailyGoal)
+	assert.Equal(t, "America/Los_Angeles", resp.Timezone)
 }
 
 func Test_FindUserSettingHandler_shouldReturnDefaults_whenSettingNotFound(t *testing.T) {
@@ -82,27 +68,12 @@ func Test_FindUserSettingHandler_shouldReturnDefaults_whenSettingNotFound(t *tes
 	// then
 	assert.Equal(t, http.StatusOK, w.Code)
 
-	jsonObj := parseJSON(t, respBytes)
-
-	maxWbExpr := parseExpr(t, "$.maxWorkbooks")
-	maxWb := maxWbExpr.Get(jsonObj)
-	require.Len(t, maxWb, 1)
-	assert.EqualValues(t, 3, maxWb[0])
-
-	languageExpr := parseExpr(t, "$.language")
-	language := languageExpr.Get(jsonObj)
-	require.Len(t, language, 1)
-	assert.Equal(t, domain.DefaultLanguage(), language[0])
-
-	dailyGoalExpr := parseExpr(t, "$.dailyGoal")
-	dailyGoal := dailyGoalExpr.Get(jsonObj)
-	require.Len(t, dailyGoal, 1)
-	assert.EqualValues(t, domain.DefaultDailyGoal(), dailyGoal[0])
-
-	timezoneExpr := parseExpr(t, "$.timezone")
-	timezone := timezoneExpr.Get(jsonObj)
-	require.Len(t, timezone, 1)
-	assert.Equal(t, domain.DefaultTimezone(), timezone[0])
+	var resp userSettingResponse
+	decodeJSON(t, respBytes, &resp)
+	assert.Equal(t, 3, resp.MaxWorkbooks)
+	assert.Equal(t, domain.DefaultLanguage(), resp.Language)
+	assert.Equal(t, domain.DefaultDailyGoal(), resp.DailyGoal)
+	assert.Equal(t, domain.DefaultTimezone(), resp.Timezone)
 }
 
 func Test_FindUserSettingHandler_shouldReturn400_whenUserIDMissing(t *testing.T) {

@@ -3,18 +3,18 @@ package auth_test
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"io"
 	"net/http"
 	"testing"
 
 	"github.com/gin-gonic/gin"
-	"github.com/ohler55/ojg/jp"
-	"github.com/ohler55/ojg/oj"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	libhandler "github.com/mocoarow/cocotola-1.26/cocotola-lib/controller/handler"
 
+	authapi "github.com/mocoarow/cocotola-1.26/cocotola-auth/api"
 	"github.com/mocoarow/cocotola-1.26/cocotola-auth/controller"
 	authhandler "github.com/mocoarow/cocotola-1.26/cocotola-auth/controller/handler/auth"
 	"github.com/mocoarow/cocotola-1.26/cocotola-auth/domain"
@@ -87,36 +87,19 @@ func readBytes(t *testing.T, b *bytes.Buffer) []byte {
 	return respBytes
 }
 
-func parseJSON(t *testing.T, bytes []byte) any {
+func decodeJSON(t *testing.T, data []byte, v any) {
 	t.Helper()
-	obj, err := oj.Parse(bytes)
-	require.NoError(t, err)
-	return obj
-}
-
-func parseExpr(t *testing.T, v string) jp.Expr {
-	t.Helper()
-	expr, err := jp.ParseString(v)
-	require.NoError(t, err)
-	return expr
+	require.NoError(t, json.Unmarshal(data, v))
 }
 
 func validateErrorResponse(t *testing.T, respBytes []byte, expectedErrorCode string, expectedErrorMessage string) {
 	t.Helper()
 
-	jsonObj := parseJSON(t, respBytes)
+	var resp authapi.ErrorResponse
+	decodeJSON(t, respBytes, &resp)
 
-	// - error code
-	errorCodeExpr := parseExpr(t, "$.code")
-	errorCode := errorCodeExpr.Get(jsonObj)
-	require.Len(t, errorCode, 1, "response should have one code: %+v", jsonObj)
-	assert.Equal(t, expectedErrorCode, errorCode[0])
-
-	// - error message
-	errorMessageExpr := parseExpr(t, "$.message")
-	errorMessage := errorMessageExpr.Get(jsonObj)
-	require.Len(t, errorMessage, 1, "response should have one message: %+v", jsonObj)
-	assert.Equal(t, expectedErrorMessage, errorMessage[0])
+	assert.Equal(t, expectedErrorCode, resp.Code)
+	assert.Equal(t, expectedErrorMessage, resp.Message)
 }
 
 func findCookieByName(t *testing.T, cookies []*http.Cookie, name string) *http.Cookie {

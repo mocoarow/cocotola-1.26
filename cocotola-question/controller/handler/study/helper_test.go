@@ -3,17 +3,17 @@ package study_test
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"io"
 	"testing"
 
 	"github.com/gin-gonic/gin"
-	"github.com/ohler55/ojg/jp"
-	"github.com/ohler55/ojg/oj"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	libhandler "github.com/mocoarow/cocotola-1.26/cocotola-lib/controller/handler"
 
+	questionapi "github.com/mocoarow/cocotola-1.26/cocotola-question/api"
 	"github.com/mocoarow/cocotola-1.26/cocotola-question/controller"
 	"github.com/mocoarow/cocotola-1.26/cocotola-question/controller/handler"
 	studyhandler "github.com/mocoarow/cocotola-1.26/cocotola-question/controller/handler/study"
@@ -107,32 +107,17 @@ func readBytes(t *testing.T, b *bytes.Buffer) []byte {
 	return respBytes
 }
 
-func parseJSON(t *testing.T, data []byte) any {
+func decodeJSON(t *testing.T, data []byte, v any) {
 	t.Helper()
-	obj, err := oj.Parse(data)
-	require.NoError(t, err)
-	return obj
-}
-
-func parseExpr(t *testing.T, v string) jp.Expr {
-	t.Helper()
-	expr, err := jp.ParseString(v)
-	require.NoError(t, err)
-	return expr
+	require.NoError(t, json.Unmarshal(data, v))
 }
 
 func validateErrorResponse(t *testing.T, respBytes []byte, expectedErrorCode string, expectedErrorMessage string) {
 	t.Helper()
 
-	jsonObj := parseJSON(t, respBytes)
+	var resp questionapi.ErrorResponse
+	decodeJSON(t, respBytes, &resp)
 
-	errorCodeExpr := parseExpr(t, "$.code")
-	errorCode := errorCodeExpr.Get(jsonObj)
-	require.Len(t, errorCode, 1, "response should have one code: %+v", jsonObj)
-	assert.Equal(t, expectedErrorCode, errorCode[0])
-
-	errorMessageExpr := parseExpr(t, "$.message")
-	errorMessage := errorMessageExpr.Get(jsonObj)
-	require.Len(t, errorMessage, 1, "response should have one message: %+v", jsonObj)
-	assert.Equal(t, expectedErrorMessage, errorMessage[0])
+	assert.Equal(t, expectedErrorCode, resp.Code)
+	assert.Equal(t, expectedErrorMessage, resp.Message)
 }

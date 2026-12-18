@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	authapi "github.com/mocoarow/cocotola-1.26/cocotola-auth/api"
 	"github.com/mocoarow/cocotola-1.26/cocotola-auth/domain"
 )
 
@@ -33,16 +34,10 @@ func Test_FindOrganizationHandler_FindOrganization_shouldReturn200_whenOrganizat
 	// then
 	assert.Equal(t, http.StatusOK, w.Code)
 
-	jsonObj := parseJSON(t, respBytes)
-	idExpr := parseExpr(t, "$.id")
-	id := idExpr.Get(jsonObj)
-	require.Len(t, id, 1)
-	assert.Equal(t, fixtureOrgID.String(), id[0])
-
-	nameExpr := parseExpr(t, "$.name")
-	name := nameExpr.Get(jsonObj)
-	require.Len(t, name, 1)
-	assert.Equal(t, "test-org", name[0])
+	var resp authapi.FindOrganizationResponse
+	decodeJSON(t, respBytes, &resp)
+	assert.Equal(t, fixtureOrgID.String(), resp.ID.String())
+	assert.Equal(t, "test-org", resp.Name)
 }
 
 func Test_FindOrganizationHandler_FindOrganization_shouldReturn400_whenNameMissing(t *testing.T) {

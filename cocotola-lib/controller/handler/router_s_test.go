@@ -27,9 +27,7 @@ func Test_InitRootRouterGroup_shouldReturnRouter_whenValidConfig(t *testing.T) {
 			AllowCredentials: false,
 		},
 		Log: controller.LogConfig{
-			AccessLog:             false,
-			AccessLogRequestBody:  false,
-			AccessLogResponseBody: false,
+			AccessLog: false,
 		},
 		Debug: controller.DebugConfig{
 			Gin:  false,
@@ -57,9 +55,7 @@ func Test_InitRootRouterGroup_shouldReturnError_whenCORSCredentialsWithWildcard(
 			AllowCredentials: true,
 		},
 		Log: controller.LogConfig{
-			AccessLog:             false,
-			AccessLogRequestBody:  false,
-			AccessLogResponseBody: false,
+			AccessLog: false,
 		},
 		Debug: controller.DebugConfig{
 			Gin:  false,
@@ -85,9 +81,7 @@ func panicRouter(t *testing.T, path string) http.Handler {
 			AllowCredentials: false,
 		},
 		Log: controller.LogConfig{
-			AccessLog:             false,
-			AccessLogRequestBody:  false,
-			AccessLogResponseBody: false,
+			AccessLog: false,
 		},
 		Debug: controller.DebugConfig{
 			Gin:  false,
@@ -153,9 +147,7 @@ func Test_InitRootRouterGroup_shouldEnableAccessLog_whenAccessLogEnabled(t *test
 			AllowCredentials: true,
 		},
 		Log: controller.LogConfig{
-			AccessLog:             true,
-			AccessLogRequestBody:  true,
-			AccessLogResponseBody: true,
+			AccessLog: true,
 		},
 		Debug: controller.DebugConfig{
 			Gin:  true,

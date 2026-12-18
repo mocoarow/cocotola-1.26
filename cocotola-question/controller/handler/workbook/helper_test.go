@@ -3,6 +3,7 @@ package workbook_test
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -11,8 +12,6 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
-	"github.com/ohler55/ojg/jp"
-	"github.com/ohler55/ojg/oj"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
@@ -123,9 +122,7 @@ func TestMain(m *testing.M) {
 			AllowHeaders: "Content-Type,Authorization,X-Service-Api-Key",
 		},
 		Log: libcontroller.LogConfig{
-			AccessLog:             false,
-			AccessLogRequestBody:  false,
-			AccessLogResponseBody: false,
+			AccessLog: false,
 		},
 		Debug: libcontroller.DebugConfig{
 			Gin:  false,
@@ -169,21 +166,17 @@ func readBytes(t *testing.T, b *bytes.Buffer) []byte {
 	return respBytes
 }
 
+func decodeJSON(t *testing.T, data []byte, v any) {
+	t.Helper()
+	require.NoError(t, json.Unmarshal(data, v))
+}
+
 func validateErrorResponse(t *testing.T, respBytes []byte, expectedErrorCode string, expectedErrorMessage string) {
 	t.Helper()
 
-	jsonObj, err := oj.Parse(respBytes)
-	require.NoError(t, err)
+	var resp api.ErrorResponse
+	decodeJSON(t, respBytes, &resp)
 
-	codeExpr, err := jp.ParseString("$.code")
-	require.NoError(t, err)
-	code := codeExpr.Get(jsonObj)
-	require.Len(t, code, 1, "response should have one code: %+v", jsonObj)
-	assert.Equal(t, expectedErrorCode, code[0])
-
-	messageExpr, err := jp.ParseString("$.message")
-	require.NoError(t, err)
-	message := messageExpr.Get(jsonObj)
-	require.Len(t, message, 1, "response should have one message: %+v", jsonObj)
-	assert.Equal(t, expectedErrorMessage, message[0])
+	assert.Equal(t, expectedErrorCode, resp.Code)
+	assert.Equal(t, expectedErrorMessage, resp.Message)
 }

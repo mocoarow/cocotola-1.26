@@ -3,19 +3,19 @@ package question_test
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"io"
 	"os"
 	"testing"
 
 	"github.com/gin-gonic/gin"
-	"github.com/ohler55/ojg/jp"
-	"github.com/ohler55/ojg/oj"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	libcontroller "github.com/mocoarow/cocotola-1.26/cocotola-lib/controller"
 	libhandler "github.com/mocoarow/cocotola-1.26/cocotola-lib/controller/handler"
 
+	questionapi "github.com/mocoarow/cocotola-1.26/cocotola-question/api"
 	"github.com/mocoarow/cocotola-1.26/cocotola-question/controller"
 	"github.com/mocoarow/cocotola-1.26/cocotola-question/controller/handler"
 	questionhandler "github.com/mocoarow/cocotola-1.26/cocotola-question/controller/handler/question"
@@ -42,9 +42,7 @@ func TestMain(m *testing.M) {
 			AllowHeaders: "Content-Type,Authorization,X-Service-Api-Key",
 		},
 		Log: libcontroller.LogConfig{
-			AccessLog:             false,
-			AccessLogRequestBody:  false,
-			AccessLogResponseBody: false,
+			AccessLog: false,
 		},
 		Debug: libcontroller.DebugConfig{
 			Gin:  false,
@@ -104,35 +102,27 @@ func readBytes(t *testing.T, b *bytes.Buffer) []byte {
 	return respBytes
 }
 
-func parseJSON(t *testing.T, data []byte) any {
-	t.Helper()
-	obj, err := oj.Parse(data)
-	require.NoError(t, err)
-	return obj
+// reclaimStaleAudioResponse mirrors the unexported response type of the reclaim-stale handler.
+type reclaimStaleAudioResponse struct {
+	Reclaimed int `json:"reclaimed"`
 }
 
-func parseExpr(t *testing.T, v string) jp.Expr {
+func decodeJSON(t *testing.T, data []byte, v any) {
 	t.Helper()
-	expr, err := jp.ParseString(v)
-	require.NoError(t, err)
-	return expr
+	require.NoError(t, json.Unmarshal(data, v))
 }
 
 func validateErrorCode(t *testing.T, respBytes []byte, expectedCode string) {
 	t.Helper()
-	jsonObj := parseJSON(t, respBytes)
-	codeExpr := parseExpr(t, "$.code")
-	code := codeExpr.Get(jsonObj)
-	require.Len(t, code, 1, "response should have one code: %+v", jsonObj)
-	assert.Equal(t, expectedCode, code[0])
+	var resp questionapi.ErrorResponse
+	decodeJSON(t, respBytes, &resp)
+	assert.Equal(t, expectedCode, resp.Code)
 }
 
 func validateErrorResponse(t *testing.T, respBytes []byte, expectedCode string, expectedMessage string) {
 	t.Helper()
-	validateErrorCode(t, respBytes, expectedCode)
-	jsonObj := parseJSON(t, respBytes)
-	messageExpr := parseExpr(t, "$.message")
-	message := messageExpr.Get(jsonObj)
-	require.Len(t, message, 1, "response should have one message: %+v", jsonObj)
-	assert.Equal(t, expectedMessage, message[0])
+	var resp questionapi.ErrorResponse
+	decodeJSON(t, respBytes, &resp)
+	assert.Equal(t, expectedCode, resp.Code)
+	assert.Equal(t, expectedMessage, resp.Message)
 }

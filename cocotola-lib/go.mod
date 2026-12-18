@@ -4,14 +4,12 @@ go 1.26.12
 
 require (
 	cloud.google.com/go/firestore v1.29.2
-	github.com/gin-contrib/cors v1.7.11
 	github.com/gin-gonic/gin v1.12.0
 	github.com/go-playground/validator/v10 v10.30.6
 	github.com/go-sql-driver/mysql v1.11.0
 	github.com/jackc/pgx/v5 v5.13.0
 	github.com/mocoarow/slogotel v0.1.0
 	github.com/prometheus/client_golang v1.25.0
-	github.com/samber/slog-gin v1.21.1
 	github.com/stretchr/testify v1.12.1
 	go.opentelemetry.io/contrib/bridges/otelslog v0.21.1
 	go.opentelemetry.io/contrib/instrumentation/github.com/gin-gonic/gin/otelgin v0.73.0

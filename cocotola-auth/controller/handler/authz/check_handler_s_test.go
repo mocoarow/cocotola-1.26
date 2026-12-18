@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	authapi "github.com/mocoarow/cocotola-1.26/cocotola-auth/api"
 	domainrbac "github.com/mocoarow/cocotola-1.26/cocotola-auth/domain/rbac"
 )
 
@@ -35,11 +36,9 @@ func Test_CheckHandler_Check_shouldReturnAllowedTrue_whenUserHasPermission(t *te
 	// then
 	assert.Equal(t, http.StatusOK, w.Code)
 
-	jsonObj := parseJSON(t, respBytes)
-	allowedExpr := parseExpr(t, "$.allowed")
-	allowed := allowedExpr.Get(jsonObj)
-	require.Len(t, allowed, 1)
-	assert.Equal(t, true, allowed[0])
+	var resp authapi.AuthzCheckResponse
+	decodeJSON(t, respBytes, &resp)
+	assert.True(t, resp.Allowed)
 }
 
 func Test_CheckHandler_Check_shouldReturnAllowedFalse_whenUserLacksPermission(t *testing.T) {
@@ -61,12 +60,7 @@ func Test_CheckHandler_Check_shouldReturnAllowedFalse_whenUserLacksPermission(t 
 
 	// then
 	assert.Equal(t, http.StatusOK, w.Code)
-
-	jsonObj := parseJSON(t, respBytes)
-	allowedExpr := parseExpr(t, "$.allowed")
-	allowed := allowedExpr.Get(jsonObj)
-	require.Len(t, allowed, 1)
-	assert.Equal(t, false, allowed[0])
+	assert.JSONEq(t, `{"allowed":false}`, string(respBytes))
 }
 
 func Test_CheckHandler_Check_shouldReturn400_whenOrgMissing(t *testing.T) {
@@ -111,11 +105,9 @@ func Test_CheckHandler_Check_shouldReturnAllowedTrue_whenPOSTWithValidBody(t *te
 	// then
 	assert.Equal(t, http.StatusOK, w.Code)
 
-	jsonObj := parseJSON(t, respBytes)
-	allowedExpr := parseExpr(t, "$.allowed")
-	allowed := allowedExpr.Get(jsonObj)
-	require.Len(t, allowed, 1)
-	assert.Equal(t, true, allowed[0])
+	var resp authapi.AuthzCheckResponse
+	decodeJSON(t, respBytes, &resp)
+	assert.True(t, resp.Allowed)
 }
 
 func Test_CheckHandler_Check_shouldReturn400_whenPOSTWithMalformedJSON(t *testing.T) {

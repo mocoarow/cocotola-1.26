@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	questionapi "github.com/mocoarow/cocotola-1.26/cocotola-question/api"
 	"github.com/mocoarow/cocotola-1.26/cocotola-question/domain"
 	studyservice "github.com/mocoarow/cocotola-1.26/cocotola-question/service/study"
 )
@@ -50,18 +51,12 @@ func Test_ListStudyRecordsHandler_shouldReturn200_whenValidRequest(t *testing.T)
 
 	// then
 	assert.Equal(t, http.StatusOK, w.Code)
-	jsonObj := parseJSON(t, respBytes)
+	var resp questionapi.ListStudyRecordsResponse
+	decodeJSON(t, respBytes, &resp)
 
-	records := parseExpr(t, "$.records").Get(jsonObj)
-	require.Len(t, records, 1)
-
-	qid := parseExpr(t, "$.records[0].questionId").Get(jsonObj)
-	require.Len(t, qid, 1)
-	assert.Equal(t, fixtureQuestionID, qid[0])
-
-	streak := parseExpr(t, "$.records[0].consecutiveCorrect").Get(jsonObj)
-	require.Len(t, streak, 1)
-	assert.EqualValues(t, 2, streak[0])
+	require.Len(t, resp.Records, 1)
+	assert.Equal(t, fixtureQuestionID, resp.Records[0].QuestionId)
+	assert.EqualValues(t, 2, resp.Records[0].ConsecutiveCorrect)
 }
 
 func Test_ListStudyRecordsHandler_shouldReturn200WithEmpty_whenNoRecords(t *testing.T) {
@@ -84,10 +79,10 @@ func Test_ListStudyRecordsHandler_shouldReturn200WithEmpty_whenNoRecords(t *test
 
 	// then
 	assert.Equal(t, http.StatusOK, w.Code)
-	jsonObj := parseJSON(t, respBytes)
-	records := parseExpr(t, "$.records").Get(jsonObj)
-	require.Len(t, records, 1)
-	assert.Empty(t, records[0])
+	var resp questionapi.ListStudyRecordsResponse
+	decodeJSON(t, respBytes, &resp)
+	require.NotNil(t, resp.Records)
+	assert.Empty(t, resp.Records)
 }
 
 func Test_ListStudyRecordsHandler_shouldReturn403_whenForbidden(t *testing.T) {

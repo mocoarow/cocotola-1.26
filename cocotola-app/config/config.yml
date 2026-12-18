@@ -40,8 +40,6 @@ server:
     allowCredentials: ${CORS_ALLOW_CREDENTIALS:-false}
   log:
     accessLog: ${APP_GIN_LOG_ACCESS_LOG:-true}
-    accessLogRequestBody: ${APP_GIN_LOG_ACCESS_LOG_REQUEST_BODY:-false}
-    accessLogResponseBody: ${APP_GIN_LOG_ACCESS_LOG_RESPONSE_BODY:-false}
   debug:
     gin: ${APP_GIN_DEBUG_GIN:-false}
     wait: ${APP_GIN_DEBUG_WAIT:-false}

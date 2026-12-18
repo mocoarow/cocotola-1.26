@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	authapi "github.com/mocoarow/cocotola-1.26/cocotola-auth/api"
 	"github.com/mocoarow/cocotola-1.26/cocotola-auth/domain"
 )
 
@@ -35,39 +36,18 @@ func Test_GetMeHandler_GetMe_shouldReturn200_whenAuthenticated(t *testing.T) {
 	// then
 	assert.Equal(t, http.StatusOK, w.Code)
 
-	jsonObj := parseJSON(t, respBytes)
-	userIDExpr := parseExpr(t, "$.userId")
-	userID := userIDExpr.Get(jsonObj)
-	require.Len(t, userID, 1)
-	assert.Equal(t, fixtureAppUserID.String(), userID[0])
-
-	loginIDExpr := parseExpr(t, "$.loginId")
-	loginID := loginIDExpr.Get(jsonObj)
-	require.Len(t, loginID, 1)
-	assert.Equal(t, "user42", loginID[0])
-
-	orgNameExpr := parseExpr(t, "$.organizationName")
-	orgName := orgNameExpr.Get(jsonObj)
-	require.Len(t, orgName, 1)
-	assert.Equal(t, "org1", orgName[0])
-
-	languageExpr := parseExpr(t, "$.language")
-	language := languageExpr.Get(jsonObj)
-	require.Len(t, language, 1)
-	assert.Equal(t, "ja", language[0])
+	var resp authapi.GetMeResponse
+	decodeJSON(t, respBytes, &resp)
+	assert.Equal(t, fixtureAppUserID.String(), resp.UserID.String())
+	assert.Equal(t, "user42", resp.LoginID)
+	assert.Equal(t, "org1", resp.OrganizationName)
+	assert.Equal(t, "ja", resp.Language)
 
 	// Persisted UserSetting overrides defaults — verify the non-default
 	// values flow through to the response so a regression in the
 	// preferences mapping cannot hide behind a default-equal value.
-	dailyGoalExpr := parseExpr(t, "$.dailyGoal")
-	dailyGoal := dailyGoalExpr.Get(jsonObj)
-	require.Len(t, dailyGoal, 1)
-	assert.EqualValues(t, 25, dailyGoal[0])
-
-	timezoneExpr := parseExpr(t, "$.timezone")
-	timezone := timezoneExpr.Get(jsonObj)
-	require.Len(t, timezone, 1)
-	assert.Equal(t, "America/Los_Angeles", timezone[0])
+	assert.Equal(t, 25, resp.DailyGoal)
+	assert.Equal(t, "America/Los_Angeles", resp.Timezone)
 }
 
 func Test_GetMeHandler_GetMe_shouldReturnDefaults_whenSettingNotFound(t *testing.T) {
@@ -90,22 +70,11 @@ func Test_GetMeHandler_GetMe_shouldReturnDefaults_whenSettingNotFound(t *testing
 	// then
 	assert.Equal(t, http.StatusOK, w.Code)
 
-	jsonObj := parseJSON(t, respBytes)
-
-	languageExpr := parseExpr(t, "$.language")
-	language := languageExpr.Get(jsonObj)
-	require.Len(t, language, 1)
-	assert.Equal(t, domain.DefaultLanguage(), language[0])
-
-	dailyGoalExpr := parseExpr(t, "$.dailyGoal")
-	dailyGoal := dailyGoalExpr.Get(jsonObj)
-	require.Len(t, dailyGoal, 1)
-	assert.EqualValues(t, domain.DefaultDailyGoal(), dailyGoal[0])
-
-	timezoneExpr := parseExpr(t, "$.timezone")
-	timezone := timezoneExpr.Get(jsonObj)
-	require.Len(t, timezone, 1)
-	assert.Equal(t, domain.DefaultTimezone(), timezone[0])
+	var resp authapi.GetMeResponse
+	decodeJSON(t, respBytes, &resp)
+	assert.Equal(t, domain.DefaultLanguage(), resp.Language)
+	assert.Equal(t, domain.DefaultDailyGoal(), resp.DailyGoal)
+	assert.Equal(t, domain.DefaultTimezone(), resp.Timezone)
 }
 
 func Test_GetMeHandler_GetMe_shouldReturn401_whenUserIDMissing(t *testing.T) {

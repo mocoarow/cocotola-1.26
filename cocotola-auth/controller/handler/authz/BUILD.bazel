@@ -32,6 +32,7 @@ smart_go_test(
     ],
     deps = [
         ":authz",
+        "//cocotola-auth/api",
         "//cocotola-auth/controller",
         "//cocotola-auth/domain",
         "//cocotola-auth/domain/rbac",
@@ -39,8 +40,6 @@ smart_go_test(
         "//cocotola-lib/controller",
         "//cocotola-lib/controller/handler",
         "@com_github_gin_gonic_gin//:gin",
-        "@com_github_ohler55_ojg//jp",
-        "@com_github_ohler55_ojg//oj",
         "@com_github_stretchr_testify//assert",
         "@com_github_stretchr_testify//mock",
         "@com_github_stretchr_testify//require",
