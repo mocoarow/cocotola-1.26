@@ -27,7 +27,6 @@
   {"ecosystem": "github-actions", "name": "bazel-contrib/setup-bazel", "maintainer": "org", "reason": "Install and cache Bazel in CI"},
   {"ecosystem": "github-actions", "name": "checkmarx/kics-github-action", "maintainer": "org", "reason": "KICS infrastructure scan"},
   {"ecosystem": "github-actions", "name": "codecov/codecov-action", "maintainer": "org", "reason": "Upload coverage reports"},
-  {"ecosystem": "github-actions", "name": "dependabot/fetch-metadata", "maintainer": "org", "reason": "Read Dependabot PR metadata for auto-merge"},
   {"ecosystem": "github-actions", "name": "ossf/scorecard-action", "maintainer": "org", "reason": "OpenSSF Scorecard analysis"},
   {"ecosystem": "github-actions", "name": "pnpm/action-setup", "maintainer": "org", "reason": "Install pnpm in CI"},
   {"ecosystem": "github-actions", "name": "aquaproj/aqua-installer", "maintainer": "individual", "reason": "Install aqua-managed CLI tools in CI"},

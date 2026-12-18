@@ -50,6 +50,9 @@ jobs:
       - name: markdownlint
         run: task markdownlint
 
+      - name: check-openapi-bundle
+        run: task check-openapi-bundle
+
   depallow:
     name: depallow
     permissions:

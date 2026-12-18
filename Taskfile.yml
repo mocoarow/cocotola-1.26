@@ -230,9 +230,18 @@ tasks:
       - task: yamllint
       - task: misspell
       - task: markdownlint
+      - task: check-openapi-bundle
       - task: gitleaks
       - task: trivy
       - task: govulncheck
+
+  check-openapi-bundle:
+    desc: "Fail when a committed OpenAPI bundle differs from what redocly generates"
+    deps: [install-node-tools]
+    set: [pipefail]
+    cmds:
+      - for: [cocotola-auth, cocotola-question]
+        cmd: node_modules/.bin/redocly bundle {{ .ITEM }}/api/openapi.yaml | diff -u {{ .ITEM }}/api/openapi-bundled.yaml -
 
   generate-openapi-auth:
     desc: "Bundle OpenAPI spec and generate Go types for cocotola-auth"
