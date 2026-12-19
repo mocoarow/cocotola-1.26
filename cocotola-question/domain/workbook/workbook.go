@@ -128,6 +128,11 @@ func (w *Workbook) Description() string { return w.description }
 // Visibility returns the visibility setting.
 func (w *Workbook) Visibility() Visibility { return w.visibility }
 
+// IsPublicIn reports whether the workbook is public and belongs to the given organization.
+func (w *Workbook) IsPublicIn(organizationID string) bool {
+	return w.visibility.IsPublic() && w.organizationID == organizationID
+}
+
 // Language returns the workbook language.
 func (w *Workbook) Language() Language { return w.language }
 

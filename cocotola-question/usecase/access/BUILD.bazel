@@ -1,0 +1,31 @@
+load("@rules_go//go:def.bzl", "go_library")
+load("//bazel:go_test.bzl", "smart_go_test")
+
+go_library(
+    name = "access",
+    srcs = [
+        "doc.go",
+        "workbook.go",
+    ],
+    importpath = "github.com/mocoarow/cocotola-1.26/cocotola-question/usecase/access",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//cocotola-question/domain",
+        "//cocotola-question/domain/workbook",
+    ],
+)
+
+smart_go_test(
+    name = "access_test",
+    srcs = [
+        "mocks_test.go",
+        "workbook_s_test.go",
+    ],
+    deps = [
+        ":access",
+        "//cocotola-question/domain",
+        "//cocotola-question/domain/workbook",
+        "@com_github_stretchr_testify//mock",
+        "@com_github_stretchr_testify//require",
+    ],
+)

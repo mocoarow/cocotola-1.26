@@ -10,8 +10,8 @@ import (
 	"github.com/mocoarow/cocotola-1.26/cocotola-question/domain"
 	domainquestion "github.com/mocoarow/cocotola-1.26/cocotola-question/domain/question"
 	domainstudy "github.com/mocoarow/cocotola-1.26/cocotola-question/domain/study"
-	domainworkbook "github.com/mocoarow/cocotola-1.26/cocotola-question/domain/workbook"
 	studyservice "github.com/mocoarow/cocotola-1.26/cocotola-question/service/study"
+	"github.com/mocoarow/cocotola-1.26/cocotola-question/usecase/access"
 
 	liblogging "github.com/mocoarow/cocotola-1.26/cocotola-lib/logging"
 )
@@ -54,28 +54,6 @@ func NewRecordAnswerCommand(
 		config:                config,
 		logger:                slog.Default().With(slog.String(liblogging.LoggerNameKey, "RecordAnswerCommand")),
 	}
-}
-
-func (c *RecordAnswerCommand) checkStudyAuthorization(ctx context.Context, input *studyservice.RecordAnswerInput, wb *domainworkbook.Workbook) error {
-	if wb.Visibility().IsPublic() {
-		return nil
-	}
-
-	resource, err := domain.ResourceWorkbook(wb.ID())
-	if err != nil {
-		return fmt.Errorf("resource workbook: %w", err)
-	}
-
-	allowed, err := c.authChecker.IsAllowed(ctx, input.OrganizationID, input.OperatorID, domain.ActionStudyWorkbook(), resource)
-	if err != nil {
-		return fmt.Errorf("authorization check: %w", err)
-	}
-
-	if !allowed {
-		return domain.ErrForbidden
-	}
-
-	return nil
 }
 
 // evaluateAnswer computes correctness per question type; word_fill trusts the client's boolean.
@@ -155,8 +133,8 @@ func (c *RecordAnswerCommand) RecordAnswer(ctx context.Context, input *studyserv
 		return nil, fmt.Errorf("find workbook: %w", err)
 	}
 
-	if err := c.checkStudyAuthorization(ctx, input, wb); err != nil {
-		return nil, fmt.Errorf("check study authorization: %w", err)
+	if err := access.AuthorizeWorkbook(ctx, c.authChecker, wb, input.OrganizationID, input.OperatorID, domain.ActionStudyWorkbook()); err != nil {
+		return nil, fmt.Errorf("authorize workbook: %w", err)
 	}
 
 	activeList, err := c.activeListRepo.FindByWorkbookID(ctx, input.WorkbookID)

@@ -49,7 +49,7 @@ func (q *ListSharedQuery) ListShared(ctx context.Context, input *referenceservic
 	items := make([]referenceservice.SharedItem, 0, len(refs))
 	for _, ref := range refs {
 		wb, ok := workbookByID[ref.WorkbookID()]
-		if !ok || !isListable(&wb, input) {
+		if !ok || !wb.IsPublicIn(input.OrganizationID) {
 			continue
 		}
 		items = append(items, referenceservice.SharedItem{
@@ -63,8 +63,4 @@ func (q *ListSharedQuery) ListShared(ctx context.Context, input *referenceservic
 	}
 
 	return &referenceservice.ListSharedOutput{References: items}, nil
-}
-
-func isListable(wb *domainworkbook.Workbook, input *referenceservice.ListSharedInput) bool {
-	return wb.Visibility().IsPublic() && wb.OrganizationID() == input.OrganizationID
 }

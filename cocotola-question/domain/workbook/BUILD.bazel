@@ -23,6 +23,7 @@ smart_go_test(
         "language_s_test.go",
         "visibility_s_test.go",
         "workbook_length_s_test.go",
+        "workbook_public_in_s_test.go",
         "workbook_s_test.go",
     ],
     embed = [":workbook"],

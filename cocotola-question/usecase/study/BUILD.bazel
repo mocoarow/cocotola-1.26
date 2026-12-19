@@ -23,6 +23,7 @@ go_library(
         "//cocotola-question/domain/workbook",
         "//cocotola-question/service/question",
         "//cocotola-question/service/study",
+        "//cocotola-question/usecase/access",
     ],
 )
 
@@ -36,6 +37,7 @@ smart_go_test(
         "get_study_summary_query_s_test.go",
         "list_study_records_query_s_test.go",
         "mocks_test.go",
+        "other_organization_s_test.go",
         "question_selection_s_test.go",
         "record_answer_command_s_test.go",
     ],

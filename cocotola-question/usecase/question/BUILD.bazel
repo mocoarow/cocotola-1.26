@@ -24,6 +24,7 @@ go_library(
         "//cocotola-question/domain/question",
         "//cocotola-question/domain/workbook",
         "//cocotola-question/service/question",
+        "//cocotola-question/usecase/access",
         "@com_github_google_uuid//:uuid",
     ],
 )
@@ -38,6 +39,7 @@ smart_go_test(
         "get_question_query_s_test.go",
         "list_questions_query_s_test.go",
         "mocks_test.go",
+        "other_organization_s_test.go",
         "update_question_command_s_test.go",
         "word_fill_audio_s_test.go",
     ],
