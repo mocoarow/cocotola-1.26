@@ -18,8 +18,8 @@ cloud.google.com/go/monitoring v1.31.0 h1:LCuAoYiq8snyL/eDAG/VC73uWFXeax8+YEfmoN
 cloud.google.com/go/monitoring v1.31.0/go.mod h1:7uk2dIJIf7ra64dI1VuQ0ttoFqvtKjdzq46u6zNP1hU=
 cloud.google.com/go/storage v1.71.1 h1:VV+UWTHX07FLnwNi2cGL9ECRHEnA9UzIMC6D88DrQgk=
 cloud.google.com/go/storage v1.71.1/go.mod h1:S4Fb7xUi2nm0TSlnl8V3Cc+Q0+g6AOBpzt57j5/jY8U=
-cloud.google.com/go/texttospeech v1.24.1 h1:SKiAtdswfnGi/DQDfDJn6QJSkY6OaBeIdmGHJOCs37Y=
-cloud.google.com/go/texttospeech v1.24.1/go.mod h1:iY63YX+FQoUXcd3o9xwTYt8cULfU5fcVsjSFV2Fmpq4=
+cloud.google.com/go/texttospeech v1.25.0 h1:+Om8TVwxTDczt6S+Ax4vj2fm1XyushCYw9/MWcocdPQ=
+cloud.google.com/go/texttospeech v1.25.0/go.mod h1:CpYJEUa1gw2bff06tySc7zrXnlEFhrCJy4pG6uPiIFk=
 cloud.google.com/go/trace v1.17.0 h1:7+RAkTVGq3rmO2G74BdhpP1Bvbk3rFWzGt1MfMfHBt8=
 cloud.google.com/go/trace v1.17.0/go.mod h1:GTuZUt8sliPaEYVumjlXAjc4ClYld/nxWBALepV7Mx4=
 github.com/GoogleCloudPlatform/opentelemetry-operations-go/exporter/metric v0.63.0 h1:IRqLaCkFN7i+bo7eZFIITa2HP2aXZQvU0VQBEqgUrDs=

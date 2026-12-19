@@ -4,7 +4,7 @@ go 1.26.12
 
 require (
 	cloud.google.com/go/storage v1.71.1
-	cloud.google.com/go/texttospeech v1.24.1
+	cloud.google.com/go/texttospeech v1.25.0
 	github.com/go-playground/validator/v10 v10.30.6
 	github.com/mocoarow/cocotola-1.26/cocotola-lib v0.0.0-20261126160911-2fb5e0488076
 	github.com/stretchr/testify v1.12.1
