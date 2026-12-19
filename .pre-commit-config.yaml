@@ -2,10 +2,14 @@
 # Pre-commit hooks configuration
 # See https://pre-commit.com for more information
 
+# Without a pin, pre-commit may pick a Node prerelease that its installer cannot parse.
+default_language_version:
+  node: 26.13.1
+
 repos:
   # Conventional Commits validation
   - repo: https://github.com/alessandrojcm/commitlint-pre-commit-hook
-    rev: v9.23.0
+    rev: v9.27.0
     hooks:
       - id: commitlint
         stages: [commit-msg]
