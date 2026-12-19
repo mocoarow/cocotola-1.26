@@ -6,6 +6,7 @@ import (
 
 	"github.com/mocoarow/cocotola-1.26/cocotola-question/domain"
 	questionservice "github.com/mocoarow/cocotola-1.26/cocotola-question/service/question"
+	"github.com/mocoarow/cocotola-1.26/cocotola-question/usecase/access"
 )
 
 // ListQuestionsQuery handles listing questions in a workbook.
@@ -31,18 +32,8 @@ func (q *ListQuestionsQuery) ListQuestions(ctx context.Context, input *questions
 		return nil, fmt.Errorf("find workbook: %w", err)
 	}
 
-	if !wb.Visibility().IsPublic() {
-		resource, err := domain.ResourceWorkbook(input.WorkbookID)
-		if err != nil {
-			return nil, fmt.Errorf("resource workbook: %w", err)
-		}
-		allowed, err := q.authChecker.IsAllowed(ctx, input.OrganizationID, input.OperatorID, domain.ActionViewWorkbook(), resource)
-		if err != nil {
-			return nil, fmt.Errorf("authorization check: %w", err)
-		}
-		if !allowed {
-			return nil, domain.ErrForbidden
-		}
+	if err := access.AuthorizeWorkbook(ctx, q.authChecker, wb, input.OrganizationID, input.OperatorID, domain.ActionViewWorkbook()); err != nil {
+		return nil, fmt.Errorf("authorize workbook: %w", err)
 	}
 
 	questions, err := q.questionRepo.FindByWorkbookID(ctx, input.WorkbookID)

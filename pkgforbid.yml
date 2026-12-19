@@ -147,6 +147,7 @@ forbidden:
     - github.com/mocoarow/cocotola-1.26/cocotola-auth/domain/token
     - github.com/mocoarow/cocotola-1.26/cocotola-auth/domain/user
     - github.com/mocoarow/cocotola-1.26/cocotola-question/usecase
+    - github.com/mocoarow/cocotola-1.26/cocotola-question/usecase/access
     - github.com/mocoarow/cocotola-1.26/cocotola-question/usecase/question
     - github.com/mocoarow/cocotola-1.26/cocotola-question/usecase/sharing
     - github.com/mocoarow/cocotola-1.26/cocotola-question/usecase/study
@@ -182,6 +183,7 @@ forbidden:
     - github.com/mocoarow/cocotola-1.26/cocotola-lib/controller/middleware
     - github.com/mocoarow/cocotola-1.26/cocotola-question/initialize
     - github.com/mocoarow/cocotola-1.26/cocotola-question/usecase
+    - github.com/mocoarow/cocotola-1.26/cocotola-question/usecase/access
     - github.com/mocoarow/cocotola-1.26/cocotola-question/usecase/question
     - github.com/mocoarow/cocotola-1.26/cocotola-question/usecase/sharing
     - github.com/mocoarow/cocotola-1.26/cocotola-question/usecase/study
@@ -277,6 +279,7 @@ forbidden:
     - github.com/mocoarow/cocotola-1.26/cocotola-question/service/study
     - github.com/mocoarow/cocotola-1.26/cocotola-question/service/workbook
     - github.com/mocoarow/cocotola-1.26/cocotola-question/usecase
+    - github.com/mocoarow/cocotola-1.26/cocotola-question/usecase/access
     - github.com/mocoarow/cocotola-1.26/cocotola-question/usecase/question
     - github.com/mocoarow/cocotola-1.26/cocotola-question/usecase/sharing
     - github.com/mocoarow/cocotola-1.26/cocotola-question/usecase/study
@@ -440,6 +443,7 @@ packageConfigs:
   "github.com/mocoarow/cocotola-1.26/cocotola-question/service/study": {forbiddenPackages: *question-domain}
   "github.com/mocoarow/cocotola-1.26/cocotola-question/service/workbook": {forbiddenPackages: *question-domain}
   "github.com/mocoarow/cocotola-1.26/cocotola-question/usecase": {forbiddenPackages: *question-usecase}
+  "github.com/mocoarow/cocotola-1.26/cocotola-question/usecase/access": {forbiddenPackages: *question-usecase}
   "github.com/mocoarow/cocotola-1.26/cocotola-question/usecase/question": {forbiddenPackages: *question-usecase}
   "github.com/mocoarow/cocotola-1.26/cocotola-question/usecase/sharing": {forbiddenPackages: *question-usecase}
   "github.com/mocoarow/cocotola-1.26/cocotola-question/usecase/study": {forbiddenPackages: *question-usecase}

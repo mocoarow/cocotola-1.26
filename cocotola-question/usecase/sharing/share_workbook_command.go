@@ -41,7 +41,7 @@ func (c *ShareWorkbookCommand) ShareWorkbook(ctx context.Context, input *referen
 		return nil, fmt.Errorf("find workbook: %w", err)
 	}
 
-	if !wb.Visibility().IsPublic() {
+	if !wb.IsPublicIn(input.OrganizationID) {
 		return nil, domain.ErrForbidden
 	}
 

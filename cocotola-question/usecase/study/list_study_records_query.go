@@ -6,6 +6,7 @@ import (
 
 	"github.com/mocoarow/cocotola-1.26/cocotola-question/domain"
 	studyservice "github.com/mocoarow/cocotola-1.26/cocotola-question/service/study"
+	"github.com/mocoarow/cocotola-1.26/cocotola-question/usecase/access"
 )
 
 // ListStudyRecordsQuery returns the operator's spaced-repetition records for a
@@ -36,18 +37,8 @@ func (q *ListStudyRecordsQuery) ListStudyRecords(ctx context.Context, input *stu
 		return nil, fmt.Errorf("find workbook: %w", err)
 	}
 
-	if !wb.Visibility().IsPublic() {
-		resource, err := domain.ResourceWorkbook(wb.ID())
-		if err != nil {
-			return nil, fmt.Errorf("resource workbook: %w", err)
-		}
-		allowed, err := q.authChecker.IsAllowed(ctx, input.OrganizationID, input.OperatorID, domain.ActionStudyWorkbook(), resource)
-		if err != nil {
-			return nil, fmt.Errorf("authorization check: %w", err)
-		}
-		if !allowed {
-			return nil, domain.ErrForbidden
-		}
+	if err := access.AuthorizeWorkbook(ctx, q.authChecker, wb, input.OrganizationID, input.OperatorID, domain.ActionStudyWorkbook()); err != nil {
+		return nil, fmt.Errorf("authorize workbook: %w", err)
 	}
 
 	records, err := q.studyRecordFinder.FindByWorkbookID(ctx, input.OperatorID, input.WorkbookID)

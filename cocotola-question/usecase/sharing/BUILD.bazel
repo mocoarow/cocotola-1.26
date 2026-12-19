@@ -28,6 +28,7 @@ smart_go_test(
         "list_shared_query_s_test.go",
         "mocks_test.go",
         "share_workbook_command_s_test.go",
+        "share_workbook_other_organization_s_test.go",
         "unshare_command_s_test.go",
     ],
     deps = [
