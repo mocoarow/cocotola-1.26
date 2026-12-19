@@ -75,8 +75,8 @@ github.com/googleapis/gax-go/v2 v2.27.1 h1:inIJN95bs7elpT5vLMPVrH15REtfKuny3Wpdc
 github.com/googleapis/gax-go/v2 v2.27.1/go.mod h1:pOEcLAqFkNzvxW2TbbXzRoOc7BFAoDWj7n0QniBN/9o=
 github.com/leodido/go-urn v1.5.0 h1:pLqT2kq1zpHW/1D18QMjMpdtX7cekxqtJJjg5ANyWw0=
 github.com/leodido/go-urn v1.5.0/go.mod h1:9BORnCDhdPBJNDEX+w1bJisa8yOKYi116VeO96s4ifE=
-github.com/mocoarow/cocotola-1.26/cocotola-lib v0.0.0-20261126160911-2fb5e0488076 h1:yKIqWTW+EPES9rrr9qpTc6VX3S+qDfi3EKJUZopakeM=
-github.com/mocoarow/cocotola-1.26/cocotola-lib v0.0.0-20261126160911-2fb5e0488076/go.mod h1:rOnWv4soj03IrzZCLUwGQv3QOCvY/7qe4x6OEZxAM5o=
+github.com/mocoarow/cocotola-1.26/cocotola-lib v0.0.0-20261219130247-aac302316509 h1:WtVsSPLiMKgYzLIQZJFS15cfgRi7c0Njj/hU11ZeJgI=
+github.com/mocoarow/cocotola-1.26/cocotola-lib v0.0.0-20261219130247-aac302316509/go.mod h1:dgCcumoZCFCMpGQfUV/UKNKKa/Fyd0yKooychVD+Aqw=
 github.com/planetscale/vtprotobuf v0.6.1-0.20250313105119-ba97887b0a25 h1:S1hI5JiKP7883xBzZAr1ydcxrKNSVNm7+3+JwjxZEsg=
 github.com/planetscale/vtprotobuf v0.6.1-0.20250313105119-ba97887b0a25/go.mod h1:ZQntvDG8TkPgljxtA0R9frDoND4QORU1VXz015N5Ks4=
 github.com/spiffe/go-spiffe/v2 v2.8.2 h1:jUEsvCMD6fH25J8K/w3q/XnIx8W1lb8+YLaEEHIjHmc=
