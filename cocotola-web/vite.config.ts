@@ -4,6 +4,10 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   plugins: [tailwindcss(), reactRouter()],
+  // Vite rebuilds dependencies it discovers late, which can leave an open page unhydrated.
+  optimizeDeps: {
+    entries: ["app/root.tsx", "app/routes/**/*.tsx", "!app/**/*.test.tsx"],
+  },
   resolve: {
     tsconfigPaths: true,
   },

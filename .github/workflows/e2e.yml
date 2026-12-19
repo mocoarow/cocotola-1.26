@@ -217,6 +217,17 @@ jobs:
       - name: Run Playwright suite
         run: task e2e-playwright
 
+      - name: Check Vite did not rebuild dependencies during the suite
+        run: |
+          if [ ! -s ci-logs/cocotola-web.log ]; then
+            echo "ci-logs/cocotola-web.log is missing or empty" >&2
+            exit 1
+          fi
+          if grep -F "optimized dependencies changed. reloading" ci-logs/cocotola-web.log; then
+            echo "Vite found dependencies after startup; check optimizeDeps.entries in cocotola-web/vite.config.ts" >&2
+            exit 1
+          fi
+
       - name: Upload Playwright report and traces
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
