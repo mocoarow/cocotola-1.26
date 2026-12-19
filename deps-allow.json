@@ -75,6 +75,5 @@
   {"ecosystem": "npm", "name": "remark-breaks", "maintainer": "individual", "reason": "Line breaks in rendered Markdown"},
   {"ecosystem": "npm", "name": "tailwind-merge", "maintainer": "individual", "reason": "Merge Tailwind class names"},
   {"ecosystem": "npm", "name": "tw-animate-css", "maintainer": "individual", "reason": "Tailwind animation utilities"},
-  {"ecosystem": "npm", "name": "zod", "maintainer": "individual", "reason": "Runtime schema validation"},
-  {"ecosystem": "npm", "name": "shadcn", "maintainer": "individual", "reason": "Task 8 で置き換える"}
+  {"ecosystem": "npm", "name": "zod", "maintainer": "individual", "reason": "Runtime schema validation"}
 ]
