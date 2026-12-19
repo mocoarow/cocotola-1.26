@@ -159,7 +159,7 @@ func Test_NewHTTPClient_shouldUseOtelTransport_whenAppEnvIsLocalOrTest(t *testin
 
 			// then
 			require.NoError(t, err)
-			assert.IsType(t, &otelhttp.Transport{}, client.Transport)
+			assert.IsType(t, otelhttp.NewTransport(http.DefaultTransport), client.Transport)
 		})
 	}
 }
