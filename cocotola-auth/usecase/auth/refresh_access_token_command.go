@@ -20,7 +20,6 @@ type RefreshAccessTokenCommand struct {
 	refreshWhitelistRepo WhitelistRepository
 	accessWhitelistRepo  WhitelistRepository
 	jwt                  jwtCreator
-	cache                accessTokenCacheSetter
 	organizationFinder   OrganizationFinder
 	privateSpaceEnsurer  privateSpaceEnsurer
 	config               UsecaseConfig
@@ -33,7 +32,6 @@ func NewRefreshAccessTokenCommand(
 	refreshWhitelistRepo WhitelistRepository,
 	accessWhitelistRepo WhitelistRepository,
 	jwt jwtCreator,
-	cache accessTokenCacheSetter,
 	organizationFinder OrganizationFinder,
 	privateSpaceEnsurer privateSpaceEnsurer,
 	config UsecaseConfig,
@@ -44,7 +42,6 @@ func NewRefreshAccessTokenCommand(
 		refreshWhitelistRepo: refreshWhitelistRepo,
 		accessWhitelistRepo:  accessWhitelistRepo,
 		jwt:                  jwt,
-		cache:                cache,
 		organizationFinder:   organizationFinder,
 		privateSpaceEnsurer:  privateSpaceEnsurer,
 		config:               config,
@@ -88,8 +85,6 @@ func (c *RefreshAccessTokenCommand) RefreshAccessToken(ctx context.Context, inpu
 	if err := c.accessRepo.Save(ctx, accessToken); err != nil {
 		return nil, fmt.Errorf("save access token: %w", err)
 	}
-
-	c.cache.SetAccessToken(accessID, accessToken)
 
 	// TX4: Update access token whitelist
 	entry := domaintoken.WhitelistEntry{ID: accessID, TouchedAt: now}

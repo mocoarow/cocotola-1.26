@@ -21,18 +21,14 @@ var whitelistUpdateFixtureNow = time.Date(2025, 6, 1, 12, 0, 0, 0, time.UTC)
 type whitelistUpdateMocks struct {
 	repo      *MockSessionTokenRepository
 	whitelist *MockWhitelistRepository
-	cache     *MockTokenCache
 }
 
 func newWhitelistUpdateMocks(t *testing.T) whitelistUpdateMocks {
 	t.Helper()
-	m := whitelistUpdateMocks{
+	return whitelistUpdateMocks{
 		repo:      NewMockSessionTokenRepository(t),
 		whitelist: NewMockWhitelistRepository(t),
-		cache:     NewMockTokenCache(t),
 	}
-	m.cache.On("SetSessionToken", mock.AnythingOfType("string"), mock.AnythingOfType("*token.SessionToken")).Return()
-	return m
 }
 
 func (m whitelistUpdateMocks) givenSessionTokenSaved() {
@@ -46,7 +42,7 @@ func (m whitelistUpdateMocks) givenFreshWhitelistOnEveryFind(t *testing.T) {
 }
 
 func (m whitelistUpdateMocks) newCommand() *authusecase.CreateSessionTokenCommand {
-	return authusecase.NewCreateSessionTokenCommand(m.repo, m.whitelist, m.cache, newCreateSessionTokenConfig(whitelistUpdateFixtureNow))
+	return authusecase.NewCreateSessionTokenCommand(m.repo, m.whitelist, newCreateSessionTokenConfig(whitelistUpdateFixtureNow))
 }
 
 func Test_CreateSessionTokenCommand_CreateSessionToken_shouldSucceed_whenWhitelistSaveConflictsOnce(t *testing.T) {

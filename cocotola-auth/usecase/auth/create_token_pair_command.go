@@ -23,7 +23,6 @@ type CreateTokenPairCommand struct {
 	refreshWhitelistRepo WhitelistRepository
 	accessWhitelistRepo  WhitelistRepository
 	jwt                  jwtCreator
-	cache                accessTokenCacheSetter
 	config               UsecaseConfig
 }
 
@@ -34,7 +33,6 @@ func NewCreateTokenPairCommand(
 	refreshWhitelistRepo WhitelistRepository,
 	accessWhitelistRepo WhitelistRepository,
 	jwt jwtCreator,
-	cache accessTokenCacheSetter,
 	config UsecaseConfig,
 ) *CreateTokenPairCommand {
 	return &CreateTokenPairCommand{
@@ -43,7 +41,6 @@ func NewCreateTokenPairCommand(
 		refreshWhitelistRepo: refreshWhitelistRepo,
 		accessWhitelistRepo:  accessWhitelistRepo,
 		jwt:                  jwt,
-		cache:                cache,
 		config:               config,
 	}
 }
@@ -86,8 +83,6 @@ func (c *CreateTokenPairCommand) CreateTokenPair(ctx context.Context, input *aut
 	if err := c.accessRepo.Save(ctx, accessToken); err != nil {
 		return nil, fmt.Errorf("save access token: %w", err)
 	}
-
-	c.cache.SetAccessToken(accessID, accessToken)
 
 	// TX3: Update refresh token whitelist
 	if err := c.addToWhitelist(ctx, c.refreshWhitelistRepo, input.UserID, domaintoken.WhitelistEntry{ID: refreshID, TouchedAt: now}); err != nil {

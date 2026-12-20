@@ -46,7 +46,7 @@ func reconstructValidSessionToken(createdAt, expiresAt time.Time, hash domain.To
 	)
 }
 
-func Test_ValidateSessionTokenQuery_ValidateSessionToken_shouldReturnOutput_whenTokenIsCachedAndValid(t *testing.T) {
+func Test_ValidateSessionTokenQuery_ValidateSessionToken_shouldReturnOutput_whenWhitelistContainsToken(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	now := time.Date(2025, 6, 1, 12, 0, 0, 0, time.UTC)
@@ -57,11 +57,13 @@ func Test_ValidateSessionTokenQuery_ValidateSessionToken_shouldReturnOutput_when
 	token := reconstructValidSessionToken(now.Add(-1*time.Minute), now.Add(30*time.Minute), hash, nil)
 
 	repoMock := NewMockSessionTokenRepository(t)
-	whitelistMock := NewMockWhitelistRepository(t)
-	cacheMock := NewMockTokenCache(t)
-	cacheMock.On("GetSessionToken", string(hash)).Return(token, true)
+	repoMock.On("FindByTokenHash", mock.Anything, string(hash)).Return(token, nil)
 
-	query := authusecase.NewValidateSessionTokenQuery(repoMock, whitelistMock, cacheMock, newValidateSessionTokenConfig(now))
+	whitelistMock := NewMockWhitelistRepository(t)
+	whitelistMock.On("FindByUserID", mock.Anything, fixtureAppUserID).
+		Return(newTestWhitelist(t, domaintoken.WhitelistEntry{ID: fixtureSessionTokenID, TouchedAt: now}), nil)
+
+	query := authusecase.NewValidateSessionTokenQuery(repoMock, whitelistMock, newValidateSessionTokenConfig(now))
 
 	// when
 	output, err := query.ValidateSessionToken(ctx, newValidateSessionTokenInput(t, raw))
@@ -71,40 +73,6 @@ func Test_ValidateSessionTokenQuery_ValidateSessionToken_shouldReturnOutput_when
 	assert.Equal(t, fixtureAppUserID, output.UserID)
 	assert.Equal(t, fixtureLoginID, output.LoginID)
 	assert.Equal(t, fixtureOrgName, output.OrganizationName)
-	repoMock.AssertNotCalled(t, "FindByTokenHash")
-	whitelistMock.AssertNotCalled(t, "FindByUserID")
-}
-
-func Test_ValidateSessionTokenQuery_ValidateSessionToken_shouldHydrateAndCache_whenCacheMissAndWhitelistContainsToken(t *testing.T) {
-	t.Parallel()
-	ctx := context.Background()
-	now := time.Date(2025, 6, 1, 12, 0, 0, 0, time.UTC)
-
-	// given
-	raw := "raw-session"
-	hash := domaintoken.HashToken(raw)
-	token := reconstructValidSessionToken(now.Add(-1*time.Minute), now.Add(30*time.Minute), hash, nil)
-
-	cacheMock := NewMockTokenCache(t)
-	cacheMock.On("GetSessionToken", string(hash)).Return(nil, false)
-	cacheMock.On("SetSessionToken", string(hash), token).Return()
-
-	repoMock := NewMockSessionTokenRepository(t)
-	repoMock.On("FindByTokenHash", mock.Anything, string(hash)).Return(token, nil)
-
-	whitelistMock := NewMockWhitelistRepository(t)
-	whitelistMock.On("FindByUserID", mock.Anything, fixtureAppUserID).
-		Return(newTestWhitelist(t, domaintoken.WhitelistEntry{ID: fixtureSessionTokenID, TouchedAt: now}), nil)
-
-	query := authusecase.NewValidateSessionTokenQuery(repoMock, whitelistMock, cacheMock, newValidateSessionTokenConfig(now))
-
-	// when
-	output, err := query.ValidateSessionToken(ctx, newValidateSessionTokenInput(t, raw))
-
-	// then
-	require.NoError(t, err)
-	assert.Equal(t, fixtureAppUserID, output.UserID)
-	cacheMock.AssertCalled(t, "SetSessionToken", string(hash), token)
 }
 
 func Test_ValidateSessionTokenQuery_ValidateSessionToken_shouldReturnErrTokenNotFound_whenWhitelistDoesNotContainToken(t *testing.T) {
@@ -117,9 +85,6 @@ func Test_ValidateSessionTokenQuery_ValidateSessionToken_shouldReturnErrTokenNot
 	hash := domaintoken.HashToken(raw)
 	token := reconstructValidSessionToken(now.Add(-1*time.Minute), now.Add(30*time.Minute), hash, nil)
 
-	cacheMock := NewMockTokenCache(t)
-	cacheMock.On("GetSessionToken", string(hash)).Return(nil, false)
-
 	repoMock := NewMockSessionTokenRepository(t)
 	repoMock.On("FindByTokenHash", mock.Anything, string(hash)).Return(token, nil)
 
@@ -127,14 +92,13 @@ func Test_ValidateSessionTokenQuery_ValidateSessionToken_shouldReturnErrTokenNot
 	whitelistMock.On("FindByUserID", mock.Anything, fixtureAppUserID).
 		Return(newTestWhitelist(t, domaintoken.WhitelistEntry{ID: "other-token-id", TouchedAt: now}), nil)
 
-	query := authusecase.NewValidateSessionTokenQuery(repoMock, whitelistMock, cacheMock, newValidateSessionTokenConfig(now))
+	query := authusecase.NewValidateSessionTokenQuery(repoMock, whitelistMock, newValidateSessionTokenConfig(now))
 
 	// when
 	_, err := query.ValidateSessionToken(ctx, newValidateSessionTokenInput(t, raw))
 
 	// then
 	require.ErrorIs(t, err, domain.ErrTokenNotFound)
-	cacheMock.AssertNotCalled(t, "SetSessionToken")
 }
 
 func Test_ValidateSessionTokenQuery_ValidateSessionToken_shouldReturnError_whenRepoFails(t *testing.T) {
@@ -146,16 +110,13 @@ func Test_ValidateSessionTokenQuery_ValidateSessionToken_shouldReturnError_whenR
 	raw := "raw-session"
 	hash := domaintoken.HashToken(raw)
 
-	cacheMock := NewMockTokenCache(t)
-	cacheMock.On("GetSessionToken", string(hash)).Return(nil, false)
-
 	repoErr := errors.New("db unavailable")
 	repoMock := NewMockSessionTokenRepository(t)
 	repoMock.On("FindByTokenHash", mock.Anything, string(hash)).Return(nil, repoErr)
 
 	whitelistMock := NewMockWhitelistRepository(t)
 
-	query := authusecase.NewValidateSessionTokenQuery(repoMock, whitelistMock, cacheMock, newValidateSessionTokenConfig(now))
+	query := authusecase.NewValidateSessionTokenQuery(repoMock, whitelistMock, newValidateSessionTokenConfig(now))
 
 	// when
 	_, err := query.ValidateSessionToken(ctx, newValidateSessionTokenInput(t, raw))
@@ -175,9 +136,6 @@ func Test_ValidateSessionTokenQuery_ValidateSessionToken_shouldReturnError_whenW
 	hash := domaintoken.HashToken(raw)
 	token := reconstructValidSessionToken(now.Add(-1*time.Minute), now.Add(30*time.Minute), hash, nil)
 
-	cacheMock := NewMockTokenCache(t)
-	cacheMock.On("GetSessionToken", string(hash)).Return(nil, false)
-
 	repoMock := NewMockSessionTokenRepository(t)
 	repoMock.On("FindByTokenHash", mock.Anything, string(hash)).Return(token, nil)
 
@@ -185,14 +143,13 @@ func Test_ValidateSessionTokenQuery_ValidateSessionToken_shouldReturnError_whenW
 	whitelistMock := NewMockWhitelistRepository(t)
 	whitelistMock.On("FindByUserID", mock.Anything, fixtureAppUserID).Return(nil, findErr)
 
-	query := authusecase.NewValidateSessionTokenQuery(repoMock, whitelistMock, cacheMock, newValidateSessionTokenConfig(now))
+	query := authusecase.NewValidateSessionTokenQuery(repoMock, whitelistMock, newValidateSessionTokenConfig(now))
 
 	// when
 	_, err := query.ValidateSessionToken(ctx, newValidateSessionTokenInput(t, raw))
 
 	// then
 	require.ErrorIs(t, err, findErr)
-	cacheMock.AssertNotCalled(t, "SetSessionToken")
 }
 
 func Test_ValidateSessionTokenQuery_ValidateSessionToken_shouldReturnErrTokenRevoked_whenTokenIsRevoked(t *testing.T) {
@@ -206,13 +163,13 @@ func Test_ValidateSessionTokenQuery_ValidateSessionToken_shouldReturnErrTokenRev
 	revokedAt := now.Add(-5 * time.Minute)
 	token := reconstructValidSessionToken(now.Add(-1*time.Hour), now.Add(30*time.Minute), hash, &revokedAt)
 
-	cacheMock := NewMockTokenCache(t)
-	cacheMock.On("GetSessionToken", string(hash)).Return(token, true)
-
 	repoMock := NewMockSessionTokenRepository(t)
+	repoMock.On("FindByTokenHash", mock.Anything, string(hash)).Return(token, nil)
 	whitelistMock := NewMockWhitelistRepository(t)
+	whitelistMock.On("FindByUserID", mock.Anything, fixtureAppUserID).
+		Return(newTestWhitelist(t, domaintoken.WhitelistEntry{ID: fixtureSessionTokenID, TouchedAt: now}), nil)
 
-	query := authusecase.NewValidateSessionTokenQuery(repoMock, whitelistMock, cacheMock, newValidateSessionTokenConfig(now))
+	query := authusecase.NewValidateSessionTokenQuery(repoMock, whitelistMock, newValidateSessionTokenConfig(now))
 
 	// when
 	_, err := query.ValidateSessionToken(ctx, newValidateSessionTokenInput(t, raw))
@@ -231,13 +188,13 @@ func Test_ValidateSessionTokenQuery_ValidateSessionToken_shouldReturnErrSessionE
 	hash := domaintoken.HashToken(raw)
 	token := reconstructValidSessionToken(now.Add(-1*time.Hour), now.Add(-1*time.Minute), hash, nil)
 
-	cacheMock := NewMockTokenCache(t)
-	cacheMock.On("GetSessionToken", string(hash)).Return(token, true)
-
 	repoMock := NewMockSessionTokenRepository(t)
+	repoMock.On("FindByTokenHash", mock.Anything, string(hash)).Return(token, nil)
 	whitelistMock := NewMockWhitelistRepository(t)
+	whitelistMock.On("FindByUserID", mock.Anything, fixtureAppUserID).
+		Return(newTestWhitelist(t, domaintoken.WhitelistEntry{ID: fixtureSessionTokenID, TouchedAt: now}), nil)
 
-	query := authusecase.NewValidateSessionTokenQuery(repoMock, whitelistMock, cacheMock, newValidateSessionTokenConfig(now))
+	query := authusecase.NewValidateSessionTokenQuery(repoMock, whitelistMock, newValidateSessionTokenConfig(now))
 
 	// when
 	_, err := query.ValidateSessionToken(ctx, newValidateSessionTokenInput(t, raw))
@@ -256,13 +213,13 @@ func Test_ValidateSessionTokenQuery_ValidateSessionToken_shouldReturnErrSessionE
 	hash := domaintoken.HashToken(raw)
 	token := reconstructValidSessionToken(now.Add(-9*time.Hour), now.Add(30*time.Minute), hash, nil)
 
-	cacheMock := NewMockTokenCache(t)
-	cacheMock.On("GetSessionToken", string(hash)).Return(token, true)
-
 	repoMock := NewMockSessionTokenRepository(t)
+	repoMock.On("FindByTokenHash", mock.Anything, string(hash)).Return(token, nil)
 	whitelistMock := NewMockWhitelistRepository(t)
+	whitelistMock.On("FindByUserID", mock.Anything, fixtureAppUserID).
+		Return(newTestWhitelist(t, domaintoken.WhitelistEntry{ID: fixtureSessionTokenID, TouchedAt: now}), nil)
 
-	query := authusecase.NewValidateSessionTokenQuery(repoMock, whitelistMock, cacheMock, newValidateSessionTokenConfig(now))
+	query := authusecase.NewValidateSessionTokenQuery(repoMock, whitelistMock, newValidateSessionTokenConfig(now))
 
 	// when
 	_, err := query.ValidateSessionToken(ctx, newValidateSessionTokenInput(t, raw))

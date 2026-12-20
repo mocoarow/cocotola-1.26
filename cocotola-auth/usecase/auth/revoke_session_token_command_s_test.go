@@ -34,14 +34,10 @@ func Test_RevokeSessionTokenCommand_RevokeSessionToken_shouldRevokeToken_whenTok
 	whitelistRepoMock.On("FindByUserID", mock.Anything, userID).Return(newTestWhitelist(t, domaintoken.WhitelistEntry{ID: tokenID, TouchedAt: now}), nil)
 	whitelistRepoMock.On("Save", mock.Anything, mock.Anything).Return(nil)
 
-	cacheMock := NewMockTokenCache(t)
-	cacheMock.On("GetSessionToken", hash).Return(nil, false)
-	cacheMock.On("DeleteSessionToken", hash).Return()
-
 	config := authusecase.UsecaseConfig{
 		ClockFunc: func() time.Time { return now },
 	}
-	cmd := authusecase.NewRevokeSessionTokenCommand(repoMock, whitelistRepoMock, cacheMock, config)
+	cmd := authusecase.NewRevokeSessionTokenCommand(repoMock, whitelistRepoMock, config)
 
 	input := &authservice.RevokeSessionTokenInput{RawToken: rawInput}
 
@@ -51,7 +47,6 @@ func Test_RevokeSessionTokenCommand_RevokeSessionToken_shouldRevokeToken_whenTok
 	// then
 	require.NoError(t, err)
 	repoMock.AssertCalled(t, "Save", mock.Anything, mock.Anything)
-	cacheMock.AssertCalled(t, "DeleteSessionToken", hash)
 	whitelistRepoMock.AssertCalled(t, "FindByUserID", mock.Anything, userID)
 	whitelistRepoMock.AssertCalled(t, "Save", mock.Anything, mock.Anything)
 }
@@ -73,11 +68,8 @@ func Test_RevokeSessionTokenCommand_RevokeSessionToken_shouldReturnErrTokenRevok
 
 	whitelistRepoMock := NewMockWhitelistRepository(t)
 
-	cacheMock := NewMockTokenCache(t)
-	cacheMock.On("GetSessionToken", hash).Return(nil, false)
-
 	config := authusecase.UsecaseConfig{}
-	cmd := authusecase.NewRevokeSessionTokenCommand(repoMock, whitelistRepoMock, cacheMock, config)
+	cmd := authusecase.NewRevokeSessionTokenCommand(repoMock, whitelistRepoMock, config)
 
 	input := &authservice.RevokeSessionTokenInput{RawToken: rawInput}
 

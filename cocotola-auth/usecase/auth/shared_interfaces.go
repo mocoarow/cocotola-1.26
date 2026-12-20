@@ -27,19 +27,10 @@ type jwtParser interface {
 	ParseAccessToken(tokenString string) (*authservice.UserInfo, string, error)
 }
 
-type accessTokenCacheSetter interface {
-	SetAccessToken(jti string, token *domaintoken.AccessToken)
-}
-
 type whitelistFinder interface {
 	FindByUserID(ctx context.Context, userID domain.AppUserID) (*domaintoken.Whitelist, error)
 }
 
 type sessionTokenFinder interface {
 	FindByTokenHash(ctx context.Context, hash string) (*domaintoken.SessionToken, error)
-}
-
-type sessionTokenCacheReadWriter interface {
-	GetSessionToken(hash string) (*domaintoken.SessionToken, bool)
-	SetSessionToken(hash string, token *domaintoken.SessionToken)
 }

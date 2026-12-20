@@ -16,15 +16,10 @@ type createSessionTokenRepo interface {
 	Save(ctx context.Context, token *domaintoken.SessionToken) error
 }
 
-type createSessionTokenCache interface {
-	SetSessionToken(hash string, token *domaintoken.SessionToken)
-}
-
 // CreateSessionTokenCommand creates a new session token for cookie-based authentication.
 type CreateSessionTokenCommand struct {
 	repo          createSessionTokenRepo
 	whitelistRepo WhitelistRepository
-	cache         createSessionTokenCache
 	config        UsecaseConfig
 }
 
@@ -32,13 +27,11 @@ type CreateSessionTokenCommand struct {
 func NewCreateSessionTokenCommand(
 	repo createSessionTokenRepo,
 	whitelistRepo WhitelistRepository,
-	cache createSessionTokenCache,
 	config UsecaseConfig,
 ) *CreateSessionTokenCommand {
 	return &CreateSessionTokenCommand{
 		repo:          repo,
 		whitelistRepo: whitelistRepo,
-		cache:         cache,
 		config:        config,
 	}
 }
@@ -63,8 +56,6 @@ func (c *CreateSessionTokenCommand) CreateSessionToken(ctx context.Context, inpu
 	if err := c.repo.Save(ctx, token); err != nil {
 		return nil, fmt.Errorf("save session token: %w", err)
 	}
-
-	c.cache.SetSessionToken(string(hash), token)
 
 	// TX2: Update whitelist (separate aggregate, separate transaction)
 	entry := domaintoken.WhitelistEntry{ID: id, TouchedAt: now}

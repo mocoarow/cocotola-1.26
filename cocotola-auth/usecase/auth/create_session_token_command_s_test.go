@@ -56,13 +56,9 @@ func Test_CreateSessionTokenCommand_CreateSessionToken_shouldReturnRawToken_when
 		Return(newTestWhitelist(t), nil)
 	whitelistMock.On("Save", mock.Anything, mock.AnythingOfType("*token.Whitelist")).Return(nil)
 
-	cacheMock := NewMockTokenCache(t)
-	cacheMock.On("SetSessionToken", mock.AnythingOfType("string"), mock.AnythingOfType("*token.SessionToken")).Return()
-
 	cmd := authusecase.NewCreateSessionTokenCommand(
 		repoMock,
 		whitelistMock,
-		cacheMock,
 		newCreateSessionTokenConfig(now),
 	)
 
@@ -80,45 +76,6 @@ func Test_CreateSessionTokenCommand_CreateSessionToken_shouldReturnRawToken_when
 	assert.Equal(t, domaintoken.HashToken(output.RawToken), savedToken.TokenHash())
 }
 
-func Test_CreateSessionTokenCommand_CreateSessionToken_shouldCacheTokenByHash_whenSucceeds(t *testing.T) {
-	t.Parallel()
-	ctx := context.Background()
-	now := time.Date(2025, 6, 1, 12, 0, 0, 0, time.UTC)
-
-	// given
-	repoMock := NewMockSessionTokenRepository(t)
-	repoMock.On("Save", mock.Anything, mock.AnythingOfType("*token.SessionToken")).Return(nil)
-
-	whitelistMock := NewMockWhitelistRepository(t)
-	whitelistMock.On("FindByUserID", mock.Anything, fixtureAppUserID).
-		Return(newTestWhitelist(t), nil)
-	whitelistMock.On("Save", mock.Anything, mock.AnythingOfType("*token.Whitelist")).Return(nil)
-
-	var cachedHash string
-	cacheMock := NewMockTokenCache(t)
-	cacheMock.On("SetSessionToken", mock.AnythingOfType("string"), mock.AnythingOfType("*token.SessionToken")).
-		Run(func(args mock.Arguments) {
-			h, ok := args.Get(0).(string)
-			require.True(t, ok, "first arg must be string")
-			cachedHash = h
-		}).
-		Return()
-
-	cmd := authusecase.NewCreateSessionTokenCommand(
-		repoMock,
-		whitelistMock,
-		cacheMock,
-		newCreateSessionTokenConfig(now),
-	)
-
-	// when
-	output, err := cmd.CreateSessionToken(ctx, newCreateSessionTokenInput(t))
-
-	// then
-	require.NoError(t, err)
-	assert.Equal(t, string(domaintoken.HashToken(output.RawToken)), cachedHash)
-}
-
 func Test_CreateSessionTokenCommand_CreateSessionToken_shouldReturnError_whenSessionTokenSaveFails(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -130,12 +87,10 @@ func Test_CreateSessionTokenCommand_CreateSessionToken_shouldReturnError_whenSes
 	repoMock.On("Save", mock.Anything, mock.AnythingOfType("*token.SessionToken")).Return(saveErr)
 
 	whitelistMock := NewMockWhitelistRepository(t)
-	cacheMock := NewMockTokenCache(t)
 
 	cmd := authusecase.NewCreateSessionTokenCommand(
 		repoMock,
 		whitelistMock,
-		cacheMock,
 		newCreateSessionTokenConfig(now),
 	)
 
@@ -144,7 +99,6 @@ func Test_CreateSessionTokenCommand_CreateSessionToken_shouldReturnError_whenSes
 
 	// then
 	require.ErrorIs(t, err, saveErr)
-	cacheMock.AssertNotCalled(t, "SetSessionToken")
 	whitelistMock.AssertNotCalled(t, "FindByUserID")
 }
 
@@ -161,13 +115,9 @@ func Test_CreateSessionTokenCommand_CreateSessionToken_shouldReturnError_whenWhi
 	whitelistMock := NewMockWhitelistRepository(t)
 	whitelistMock.On("FindByUserID", mock.Anything, fixtureAppUserID).Return(nil, findErr)
 
-	cacheMock := NewMockTokenCache(t)
-	cacheMock.On("SetSessionToken", mock.AnythingOfType("string"), mock.AnythingOfType("*token.SessionToken")).Return()
-
 	cmd := authusecase.NewCreateSessionTokenCommand(
 		repoMock,
 		whitelistMock,
-		cacheMock,
 		newCreateSessionTokenConfig(now),
 	)
 
@@ -194,13 +144,9 @@ func Test_CreateSessionTokenCommand_CreateSessionToken_shouldReturnError_whenWhi
 		Return(newTestWhitelist(t), nil)
 	whitelistMock.On("Save", mock.Anything, mock.AnythingOfType("*token.Whitelist")).Return(saveErr)
 
-	cacheMock := NewMockTokenCache(t)
-	cacheMock.On("SetSessionToken", mock.AnythingOfType("string"), mock.AnythingOfType("*token.SessionToken")).Return()
-
 	cmd := authusecase.NewCreateSessionTokenCommand(
 		repoMock,
 		whitelistMock,
-		cacheMock,
 		newCreateSessionTokenConfig(now),
 	)
 

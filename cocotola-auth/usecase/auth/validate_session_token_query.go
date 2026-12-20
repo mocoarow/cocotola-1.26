@@ -13,7 +13,6 @@ import (
 type ValidateSessionTokenQuery struct {
 	repo          sessionTokenFinder
 	whitelistRepo whitelistFinder
-	cache         sessionTokenCacheReadWriter
 	config        UsecaseConfig
 }
 
@@ -21,13 +20,11 @@ type ValidateSessionTokenQuery struct {
 func NewValidateSessionTokenQuery(
 	repo sessionTokenFinder,
 	whitelistRepo whitelistFinder,
-	cache sessionTokenCacheReadWriter,
 	config UsecaseConfig,
 ) *ValidateSessionTokenQuery {
 	return &ValidateSessionTokenQuery{
 		repo:          repo,
 		whitelistRepo: whitelistRepo,
-		cache:         cache,
 		config:        config,
 	}
 }
@@ -37,14 +34,9 @@ func (q *ValidateSessionTokenQuery) ValidateSessionToken(ctx context.Context, in
 	hash := string(domaintoken.HashToken(input.RawToken))
 	now := q.config.Now()
 
-	token, ok := q.cache.GetSessionToken(hash)
-	if !ok {
-		var err error
-		token, err = findWhitelistedSessionToken(ctx, q.repo, q.whitelistRepo, hash)
-		if err != nil {
-			return nil, err
-		}
-		q.cache.SetSessionToken(hash, token)
+	token, err := findWhitelistedSessionToken(ctx, q.repo, q.whitelistRepo, hash)
+	if err != nil {
+		return nil, err
 	}
 
 	maxTTL := time.Duration(q.config.SessionMaxTTLMin) * time.Minute

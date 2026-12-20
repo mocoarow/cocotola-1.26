@@ -84,16 +84,12 @@ func Test_CreateTokenPairCommand_CreateTokenPair_shouldReturnOutput_whenAllSucce
 	jwtMock := NewMockJWTManager(t)
 	expectJWTCreated(t, jwtMock)
 
-	cacheMock := NewMockTokenCache(t)
-	cacheMock.On("SetAccessToken", mock.AnythingOfType("string"), mock.AnythingOfType("*token.AccessToken")).Return()
-
 	cmd := authusecase.NewCreateTokenPairCommand(
 		refreshRepo,
 		accessRepo,
 		refreshWhitelistRepo,
 		accessWhitelistRepo,
 		jwtMock,
-		cacheMock,
 		newCreateTokenPairConfig(now),
 	)
 
@@ -157,10 +153,7 @@ func Test_CreateTokenPairCommand_CreateTokenPair_shouldEvictOldestAccessEntry_wh
 	jwtMock := NewMockJWTManager(t)
 	expectJWTCreated(t, jwtMock)
 
-	cacheMock := NewMockTokenCache(t)
-	cacheMock.On("SetAccessToken", mock.AnythingOfType("string"), mock.AnythingOfType("*token.AccessToken")).Return()
-
-	cmd := authusecase.NewCreateTokenPairCommand(refreshRepo, accessRepo, refreshWhitelistRepo, accessWhitelistRepo, jwtMock, cacheMock, newCreateTokenPairConfig(now))
+	cmd := authusecase.NewCreateTokenPairCommand(refreshRepo, accessRepo, refreshWhitelistRepo, accessWhitelistRepo, jwtMock, newCreateTokenPairConfig(now))
 
 	// when
 	_, err := cmd.CreateTokenPair(ctx, newCreateTokenPairInput(t))
@@ -168,67 +161,6 @@ func Test_CreateTokenPairCommand_CreateTokenPair_shouldEvictOldestAccessEntry_wh
 	// then
 	require.NoError(t, err)
 	assert.Equal(t, []string{"newer", savedAccess.ID()}, whitelistEntryIDs(savedAccessWhitelist))
-}
-
-func Test_CreateTokenPairCommand_CreateTokenPair_shouldCacheAccessTokenByID_whenSucceeds(t *testing.T) {
-	t.Parallel()
-	ctx := context.Background()
-	now := time.Date(2025, 6, 1, 12, 0, 0, 0, time.UTC)
-
-	// given
-	refreshRepo := NewMockRefreshTokenRepository(t)
-	refreshRepo.On("Save", mock.Anything, mock.AnythingOfType("*token.RefreshToken")).Return(nil)
-
-	var savedAccess *domaintoken.AccessToken
-	accessRepo := NewMockAccessTokenRepository(t)
-	accessRepo.On("Save", mock.Anything, mock.AnythingOfType("*token.AccessToken")).
-		Run(func(args mock.Arguments) {
-			tk, ok := args.Get(1).(*domaintoken.AccessToken)
-			require.True(t, ok, "second arg must be *AccessToken")
-			savedAccess = tk
-		}).
-		Return(nil)
-
-	refreshWhitelistRepo := NewMockWhitelistRepository(t)
-	refreshWhitelistRepo.On("FindByUserID", mock.Anything, fixtureAppUserID).
-		Return(newTestWhitelist(t), nil)
-	refreshWhitelistRepo.On("Save", mock.Anything, mock.AnythingOfType("*token.Whitelist")).Return(nil)
-
-	accessWhitelistRepo := NewMockWhitelistRepository(t)
-	accessWhitelistRepo.On("FindByUserID", mock.Anything, fixtureAppUserID).
-		Return(newTestWhitelist(t), nil)
-	accessWhitelistRepo.On("Save", mock.Anything, mock.AnythingOfType("*token.Whitelist")).Return(nil)
-
-	jwtMock := NewMockJWTManager(t)
-	expectJWTCreated(t, jwtMock)
-
-	var cachedJTI string
-	cacheMock := NewMockTokenCache(t)
-	cacheMock.On("SetAccessToken", mock.AnythingOfType("string"), mock.AnythingOfType("*token.AccessToken")).
-		Run(func(args mock.Arguments) {
-			jti, ok := args.Get(0).(string)
-			require.True(t, ok, "first arg must be string")
-			cachedJTI = jti
-		}).
-		Return()
-
-	cmd := authusecase.NewCreateTokenPairCommand(
-		refreshRepo,
-		accessRepo,
-		refreshWhitelistRepo,
-		accessWhitelistRepo,
-		jwtMock,
-		cacheMock,
-		newCreateTokenPairConfig(now),
-	)
-
-	// when
-	_, err := cmd.CreateTokenPair(ctx, newCreateTokenPairInput(t))
-
-	// then
-	require.NoError(t, err)
-	require.NotNil(t, savedAccess)
-	assert.Equal(t, savedAccess.ID(), cachedJTI)
 }
 
 func Test_CreateTokenPairCommand_CreateTokenPair_shouldReturnError_whenJWTCreationFails(t *testing.T) {
@@ -242,7 +174,6 @@ func Test_CreateTokenPairCommand_CreateTokenPair_shouldReturnError_whenJWTCreati
 	accessRepo := NewMockAccessTokenRepository(t)
 	refreshWhitelistRepo := NewMockWhitelistRepository(t)
 	accessWhitelistRepo := NewMockWhitelistRepository(t)
-	cacheMock := NewMockTokenCache(t)
 
 	jwtMock := NewMockJWTManager(t)
 	jwtMock.On(
@@ -259,7 +190,6 @@ func Test_CreateTokenPairCommand_CreateTokenPair_shouldReturnError_whenJWTCreati
 		refreshWhitelistRepo,
 		accessWhitelistRepo,
 		jwtMock,
-		cacheMock,
 		newCreateTokenPairConfig(now),
 	)
 
@@ -270,7 +200,6 @@ func Test_CreateTokenPairCommand_CreateTokenPair_shouldReturnError_whenJWTCreati
 	require.ErrorIs(t, err, jwtErr)
 	refreshRepo.AssertNotCalled(t, "Save")
 	accessRepo.AssertNotCalled(t, "Save")
-	cacheMock.AssertNotCalled(t, "SetAccessToken")
 }
 
 func Test_CreateTokenPairCommand_CreateTokenPair_shouldReturnError_whenRefreshTokenSaveFails(t *testing.T) {
@@ -286,7 +215,6 @@ func Test_CreateTokenPairCommand_CreateTokenPair_shouldReturnError_whenRefreshTo
 	accessRepo := NewMockAccessTokenRepository(t)
 	refreshWhitelistRepo := NewMockWhitelistRepository(t)
 	accessWhitelistRepo := NewMockWhitelistRepository(t)
-	cacheMock := NewMockTokenCache(t)
 
 	jwtMock := NewMockJWTManager(t)
 	expectJWTCreated(t, jwtMock)
@@ -297,7 +225,6 @@ func Test_CreateTokenPairCommand_CreateTokenPair_shouldReturnError_whenRefreshTo
 		refreshWhitelistRepo,
 		accessWhitelistRepo,
 		jwtMock,
-		cacheMock,
 		newCreateTokenPairConfig(now),
 	)
 
@@ -307,7 +234,6 @@ func Test_CreateTokenPairCommand_CreateTokenPair_shouldReturnError_whenRefreshTo
 	// then
 	require.ErrorIs(t, err, saveErr)
 	accessRepo.AssertNotCalled(t, "Save")
-	cacheMock.AssertNotCalled(t, "SetAccessToken")
 }
 
 func Test_CreateTokenPairCommand_CreateTokenPair_shouldReturnError_whenAccessTokenSaveFails(t *testing.T) {
@@ -325,7 +251,6 @@ func Test_CreateTokenPairCommand_CreateTokenPair_shouldReturnError_whenAccessTok
 
 	refreshWhitelistRepo := NewMockWhitelistRepository(t)
 	accessWhitelistRepo := NewMockWhitelistRepository(t)
-	cacheMock := NewMockTokenCache(t)
 
 	jwtMock := NewMockJWTManager(t)
 	expectJWTCreated(t, jwtMock)
@@ -336,7 +261,6 @@ func Test_CreateTokenPairCommand_CreateTokenPair_shouldReturnError_whenAccessTok
 		refreshWhitelistRepo,
 		accessWhitelistRepo,
 		jwtMock,
-		cacheMock,
 		newCreateTokenPairConfig(now),
 	)
 
@@ -345,7 +269,6 @@ func Test_CreateTokenPairCommand_CreateTokenPair_shouldReturnError_whenAccessTok
 
 	// then
 	require.ErrorIs(t, err, saveErr)
-	cacheMock.AssertNotCalled(t, "SetAccessToken")
 }
 
 func Test_CreateTokenPairCommand_CreateTokenPair_shouldReturnError_whenRefreshWhitelistFindFails(t *testing.T) {
@@ -366,9 +289,6 @@ func Test_CreateTokenPairCommand_CreateTokenPair_shouldReturnError_whenRefreshWh
 
 	accessWhitelistRepo := NewMockWhitelistRepository(t)
 
-	cacheMock := NewMockTokenCache(t)
-	cacheMock.On("SetAccessToken", mock.AnythingOfType("string"), mock.AnythingOfType("*token.AccessToken")).Return()
-
 	jwtMock := NewMockJWTManager(t)
 	expectJWTCreated(t, jwtMock)
 
@@ -378,7 +298,6 @@ func Test_CreateTokenPairCommand_CreateTokenPair_shouldReturnError_whenRefreshWh
 		refreshWhitelistRepo,
 		accessWhitelistRepo,
 		jwtMock,
-		cacheMock,
 		newCreateTokenPairConfig(now),
 	)
 
@@ -414,9 +333,6 @@ func Test_CreateTokenPairCommand_CreateTokenPair_shouldReturnError_whenAccessWhi
 		Return(newTestWhitelist(t), nil)
 	accessWhitelistRepo.On("Save", mock.Anything, mock.AnythingOfType("*token.Whitelist")).Return(saveErr)
 
-	cacheMock := NewMockTokenCache(t)
-	cacheMock.On("SetAccessToken", mock.AnythingOfType("string"), mock.AnythingOfType("*token.AccessToken")).Return()
-
 	jwtMock := NewMockJWTManager(t)
 	expectJWTCreated(t, jwtMock)
 
@@ -426,7 +342,6 @@ func Test_CreateTokenPairCommand_CreateTokenPair_shouldReturnError_whenAccessWhi
 		refreshWhitelistRepo,
 		accessWhitelistRepo,
 		jwtMock,
-		cacheMock,
 		newCreateTokenPairConfig(now),
 	)
 

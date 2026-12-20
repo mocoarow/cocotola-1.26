@@ -11,10 +11,6 @@ import (
 	"github.com/mocoarow/cocotola-1.26/cocotola-lib/usecase/occ"
 )
 
-type revokeTokenCache interface {
-	DeleteAccessToken(jti string)
-}
-
 // RevokeTokenCommand revokes a token. If the token is a JWT, it revokes the access token.
 // If the token is an opaque token, it revokes the refresh token and all associated access tokens.
 type RevokeTokenCommand struct {
@@ -23,7 +19,6 @@ type RevokeTokenCommand struct {
 	refreshWhitelistRepo WhitelistRepository
 	accessWhitelistRepo  WhitelistRepository
 	jwt                  jwtParser
-	cache                revokeTokenCache
 	config               UsecaseConfig
 }
 
@@ -34,7 +29,6 @@ func NewRevokeTokenCommand(
 	refreshWhitelistRepo WhitelistRepository,
 	accessWhitelistRepo WhitelistRepository,
 	jwt jwtParser,
-	cache revokeTokenCache,
 	config UsecaseConfig,
 ) *RevokeTokenCommand {
 	return &RevokeTokenCommand{
@@ -43,7 +37,6 @@ func NewRevokeTokenCommand(
 		refreshWhitelistRepo: refreshWhitelistRepo,
 		accessWhitelistRepo:  accessWhitelistRepo,
 		jwt:                  jwt,
-		cache:                cache,
 		config:               config,
 	}
 }
@@ -71,7 +64,6 @@ func (c *RevokeTokenCommand) revokeAccessToken(ctx context.Context, jti string) 
 	if err := c.accessRepo.Save(ctx, accessToken); err != nil {
 		return fmt.Errorf("save access token: %w", err)
 	}
-	c.cache.DeleteAccessToken(jti)
 
 	// TX2: Remove from access token whitelist
 	if err := c.removeFromWhitelist(ctx, c.accessWhitelistRepo, accessToken.UserID(), []string{jti}); err != nil {
@@ -98,7 +90,6 @@ func (c *RevokeTokenCommand) revokeRefreshToken(ctx context.Context, hash string
 		if err := c.accessRepo.Save(ctx, &accessTokens[i]); err != nil {
 			return fmt.Errorf("save access token %s: %w", accessTokens[i].ID(), err)
 		}
-		c.cache.DeleteAccessToken(accessTokens[i].ID())
 		revokedAccessIDs = append(revokedAccessIDs, accessTokens[i].ID())
 	}
 

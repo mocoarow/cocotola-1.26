@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
@@ -20,6 +21,9 @@ import (
 	"github.com/mocoarow/cocotola-1.26/cocotola-auth/api"
 	"github.com/mocoarow/cocotola-1.26/cocotola-auth/config"
 	"github.com/mocoarow/cocotola-1.26/cocotola-auth/controller"
+	"github.com/mocoarow/cocotola-1.26/cocotola-auth/domain"
+	domainuser "github.com/mocoarow/cocotola-1.26/cocotola-auth/domain/user"
+	"github.com/mocoarow/cocotola-1.26/cocotola-auth/gateway"
 	"github.com/mocoarow/cocotola-1.26/cocotola-auth/initialize"
 
 	"github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/postgrestest"
@@ -52,10 +56,12 @@ type errorResponse struct {
 var (
 	healthRoute = route{method: http.MethodGet, pattern: "/api/v1/auth/health"}
 	logoutRoute = route{method: http.MethodPost, pattern: "/api/v1/auth/logout"}
+	meRoute     = route{method: http.MethodGet, pattern: "/api/v1/auth/me"}
+	revokeRoute = route{method: http.MethodPost, pattern: "/api/v1/auth/revoke"}
 
 	externalRoutes = []route{
-		{method: http.MethodGet, pattern: "/api/v1/auth/me"},
-		{method: http.MethodPost, pattern: "/api/v1/auth/revoke"},
+		meRoute,
+		revokeRoute,
 		{method: http.MethodPut, pattern: "/api/v1/auth/user-setting/language"},
 		{method: http.MethodPut, pattern: "/api/v1/auth/user-setting/daily-goal"},
 		{method: http.MethodPut, pattern: "/api/v1/auth/user-setting/timezone"},
@@ -289,4 +295,144 @@ func Test_Initialize_shouldRegisterOnlyTheTestedRoutes_whenInitialized(t *testin
 
 	// then
 	assert.ElementsMatch(t, expected, routesOf(registered))
+}
+
+const testPassword = "password123"
+
+type credentials struct {
+	organizationName string
+	loginID          string
+}
+
+func seedUser(t *testing.T) credentials {
+	t.Helper()
+
+	ctx := context.Background()
+	db := testDB.Session(&gorm.Session{NewDB: true})
+	suffix := strings.ReplaceAll(uuid.NewString(), "-", "")
+
+	orgID, err := domain.NewOrganizationIDV7()
+	require.NoError(t, err)
+	org := domain.ReconstructOrganization(orgID, "org"+suffix[:12], 100, 50)
+	require.NoError(t, gateway.NewOrganizationRepository(db).Save(ctx, org))
+
+	hashed, err := gateway.NewBcryptHasher().Hash(testPassword)
+	require.NoError(t, err)
+	userID, err := domain.NewAppUserIDV7()
+	require.NoError(t, err)
+	loginID := domain.LoginID("user" + suffix)
+	user := domainuser.ReconstructAppUser(userID, orgID, loginID, hashed, true)
+	require.NoError(t, gateway.NewAppUserRepository(db).Save(ctx, user))
+
+	return credentials{organizationName: org.Name(), loginID: string(loginID)}
+}
+
+func login(t *testing.T, router *gin.Engine, creds credentials, tokenDelivery string) *httptest.ResponseRecorder {
+	t.Helper()
+
+	body := `{"loginId":"` + creds.loginID + `","password":"` + testPassword + `","organizationName":"` + creds.organizationName + `"}`
+	req, err := http.NewRequestWithContext(context.Background(), http.MethodPost, "/api/v1/auth/authenticate", strings.NewReader(body))
+	require.NoError(t, err)
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-Token-Delivery", tokenDelivery)
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, req)
+	require.Equal(t, http.StatusOK, w.Code)
+
+	return w
+}
+
+func loginForAccessToken(t *testing.T, router *gin.Engine, creds credentials) string {
+	t.Helper()
+
+	w := login(t, router, creds, "json")
+	var resp api.AuthenticateResponse
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &resp))
+	require.NotNil(t, resp.AccessToken)
+
+	return *resp.AccessToken
+}
+
+func loginForSessionCookie(t *testing.T, router *gin.Engine, creds credentials) *http.Cookie {
+	t.Helper()
+
+	w := login(t, router, creds, "cookie")
+	cookies := w.Result().Cookies()
+	require.Len(t, cookies, 1)
+
+	return cookies[0]
+}
+
+func serveAuthorized(t *testing.T, router *gin.Engine, r route, body string, authorize func(*http.Request)) *httptest.ResponseRecorder {
+	t.Helper()
+
+	req, err := http.NewRequestWithContext(context.Background(), r.method, r.pattern, strings.NewReader(body))
+	require.NoError(t, err)
+	req.Header.Set("Content-Type", "application/json")
+	authorize(req)
+	w := httptest.NewRecorder()
+	router.ServeHTTP(w, req)
+
+	return w
+}
+
+func bearer(token string) func(*http.Request) {
+	return func(req *http.Request) { req.Header.Set("Authorization", "Bearer "+token) }
+}
+
+func sessionCookie(cookie *http.Cookie) func(*http.Request) {
+	return func(req *http.Request) { req.AddCookie(cookie) }
+}
+
+func Test_Initialize_shouldRejectAccessToken_whenAnotherInstanceRevokedIt(t *testing.T) {
+	t.Parallel()
+
+	// given
+	routerA := setupRouter(t)
+	routerB := setupRouter(t)
+	token := loginForAccessToken(t, routerA, seedUser(t))
+	require.Equal(t, http.StatusOK, serveAuthorized(t, routerB, meRoute, "", bearer(token)).Code)
+
+	// when
+	revoked := serveAuthorized(t, routerA, revokeRoute, `{"token":"`+token+`"}`, bearer(token))
+	require.Equal(t, http.StatusNoContent, revoked.Code)
+	w := serveAuthorized(t, routerB, meRoute, "", bearer(token))
+
+	// then
+	assert.Equal(t, http.StatusUnauthorized, w.Code)
+}
+
+func Test_Initialize_shouldRejectSessionToken_whenAnotherInstanceLoggedOut(t *testing.T) {
+	t.Parallel()
+
+	// given
+	routerA := setupRouter(t)
+	routerB := setupRouter(t)
+	cookie := loginForSessionCookie(t, routerA, seedUser(t))
+	require.Equal(t, http.StatusOK, serveAuthorized(t, routerB, meRoute, "", sessionCookie(cookie)).Code)
+
+	// when
+	loggedOut := serveAuthorized(t, routerA, logoutRoute, "", sessionCookie(cookie))
+	require.Equal(t, http.StatusNoContent, loggedOut.Code)
+	w := serveAuthorized(t, routerB, meRoute, "", sessionCookie(cookie))
+
+	// then
+	assert.Equal(t, http.StatusUnauthorized, w.Code)
+}
+
+func Test_Initialize_shouldRejectAccessToken_whenWhitelistSizeIsExceededByLaterLogin(t *testing.T) {
+	t.Parallel()
+
+	// given
+	router := setupRouter(t)
+	creds := seedUser(t)
+	oldToken := loginForAccessToken(t, router, creds)
+	require.Equal(t, http.StatusOK, serveAuthorized(t, router, meRoute, "", bearer(oldToken)).Code)
+
+	// when
+	loginForAccessToken(t, router, creds)
+	w := serveAuthorized(t, router, meRoute, "", bearer(oldToken))
+
+	// then
+	assert.Equal(t, http.StatusUnauthorized, w.Code)
 }

@@ -23,7 +23,7 @@ func newExtendSessionTokenInput(t *testing.T, raw string) *authservice.ExtendSes
 	return input
 }
 
-func Test_ExtendSessionTokenCommand_ExtendSessionToken_shouldSaveExtendedExpiry_whenTokenIsCachedAndValid(t *testing.T) {
+func Test_ExtendSessionTokenCommand_ExtendSessionToken_shouldSaveExtendedExpiry_whenWhitelistContainsToken(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	now := time.Date(2025, 6, 1, 12, 0, 0, 0, time.UTC)
@@ -32,68 +32,6 @@ func Test_ExtendSessionTokenCommand_ExtendSessionToken_shouldSaveExtendedExpiry_
 	raw := "raw-session"
 	hash := domaintoken.HashToken(raw)
 	token := reconstructValidSessionToken(now.Add(-1*time.Minute), now.Add(5*time.Minute), hash, nil)
-
-	cacheMock := NewMockTokenCache(t)
-	cacheMock.On("GetSessionToken", string(hash)).Return(token, true)
-	cacheMock.On("SetSessionToken", string(hash), token).Return()
-
-	repoMock := NewMockSessionTokenRepository(t)
-	repoMock.On("Save", mock.Anything, token).Return(nil)
-
-	whitelistMock := NewMockWhitelistRepository(t)
-
-	command := authusecase.NewExtendSessionTokenCommand(repoMock, whitelistMock, cacheMock, newValidateSessionTokenConfig(now))
-
-	// when
-	err := command.ExtendSessionToken(ctx, newExtendSessionTokenInput(t, raw))
-
-	// then
-	require.NoError(t, err)
-	assert.Equal(t, now.Add(30*time.Minute), token.ExpiresAt())
-}
-
-func Test_ExtendSessionTokenCommand_ExtendSessionToken_shouldCacheToken_whenTokenIsSaved(t *testing.T) {
-	t.Parallel()
-	ctx := context.Background()
-	now := time.Date(2025, 6, 1, 12, 0, 0, 0, time.UTC)
-
-	// given
-	raw := "raw-session"
-	hash := domaintoken.HashToken(raw)
-	token := reconstructValidSessionToken(now.Add(-1*time.Minute), now.Add(5*time.Minute), hash, nil)
-
-	cacheMock := NewMockTokenCache(t)
-	cacheMock.On("GetSessionToken", string(hash)).Return(token, true)
-	cacheMock.On("SetSessionToken", string(hash), token).Return()
-
-	repoMock := NewMockSessionTokenRepository(t)
-	repoMock.On("Save", mock.Anything, token).Return(nil)
-
-	whitelistMock := NewMockWhitelistRepository(t)
-
-	command := authusecase.NewExtendSessionTokenCommand(repoMock, whitelistMock, cacheMock, newValidateSessionTokenConfig(now))
-
-	// when
-	err := command.ExtendSessionToken(ctx, newExtendSessionTokenInput(t, raw))
-
-	// then
-	require.NoError(t, err)
-	cacheMock.AssertCalled(t, "SetSessionToken", string(hash), token)
-}
-
-func Test_ExtendSessionTokenCommand_ExtendSessionToken_shouldSaveExtendedExpiry_whenCacheMissAndWhitelistContainsToken(t *testing.T) {
-	t.Parallel()
-	ctx := context.Background()
-	now := time.Date(2025, 6, 1, 12, 0, 0, 0, time.UTC)
-
-	// given
-	raw := "raw-session"
-	hash := domaintoken.HashToken(raw)
-	token := reconstructValidSessionToken(now.Add(-1*time.Minute), now.Add(5*time.Minute), hash, nil)
-
-	cacheMock := NewMockTokenCache(t)
-	cacheMock.On("GetSessionToken", string(hash)).Return(nil, false)
-	cacheMock.On("SetSessionToken", string(hash), token).Return()
 
 	repoMock := NewMockSessionTokenRepository(t)
 	repoMock.On("FindByTokenHash", mock.Anything, string(hash)).Return(token, nil)
@@ -103,7 +41,7 @@ func Test_ExtendSessionTokenCommand_ExtendSessionToken_shouldSaveExtendedExpiry_
 	whitelistMock.On("FindByUserID", mock.Anything, fixtureAppUserID).
 		Return(newTestWhitelist(t, domaintoken.WhitelistEntry{ID: fixtureSessionTokenID, TouchedAt: now}), nil)
 
-	command := authusecase.NewExtendSessionTokenCommand(repoMock, whitelistMock, cacheMock, newValidateSessionTokenConfig(now))
+	command := authusecase.NewExtendSessionTokenCommand(repoMock, whitelistMock, newValidateSessionTokenConfig(now))
 
 	// when
 	err := command.ExtendSessionToken(ctx, newExtendSessionTokenInput(t, raw))
@@ -123,9 +61,6 @@ func Test_ExtendSessionTokenCommand_ExtendSessionToken_shouldReturnErrTokenNotFo
 	hash := domaintoken.HashToken(raw)
 	token := reconstructValidSessionToken(now.Add(-1*time.Minute), now.Add(5*time.Minute), hash, nil)
 
-	cacheMock := NewMockTokenCache(t)
-	cacheMock.On("GetSessionToken", string(hash)).Return(nil, false)
-
 	repoMock := NewMockSessionTokenRepository(t)
 	repoMock.On("FindByTokenHash", mock.Anything, string(hash)).Return(token, nil)
 
@@ -133,7 +68,7 @@ func Test_ExtendSessionTokenCommand_ExtendSessionToken_shouldReturnErrTokenNotFo
 	whitelistMock.On("FindByUserID", mock.Anything, fixtureAppUserID).
 		Return(newTestWhitelist(t, domaintoken.WhitelistEntry{ID: "other-token-id", TouchedAt: now}), nil)
 
-	command := authusecase.NewExtendSessionTokenCommand(repoMock, whitelistMock, cacheMock, newValidateSessionTokenConfig(now))
+	command := authusecase.NewExtendSessionTokenCommand(repoMock, whitelistMock, newValidateSessionTokenConfig(now))
 
 	// when
 	err := command.ExtendSessionToken(ctx, newExtendSessionTokenInput(t, raw))
@@ -151,16 +86,13 @@ func Test_ExtendSessionTokenCommand_ExtendSessionToken_shouldReturnError_whenRep
 	raw := "raw-session"
 	hash := domaintoken.HashToken(raw)
 
-	cacheMock := NewMockTokenCache(t)
-	cacheMock.On("GetSessionToken", string(hash)).Return(nil, false)
-
 	repoErr := errors.New("db unavailable")
 	repoMock := NewMockSessionTokenRepository(t)
 	repoMock.On("FindByTokenHash", mock.Anything, string(hash)).Return(nil, repoErr)
 
 	whitelistMock := NewMockWhitelistRepository(t)
 
-	command := authusecase.NewExtendSessionTokenCommand(repoMock, whitelistMock, cacheMock, newValidateSessionTokenConfig(now))
+	command := authusecase.NewExtendSessionTokenCommand(repoMock, whitelistMock, newValidateSessionTokenConfig(now))
 
 	// when
 	err := command.ExtendSessionToken(ctx, newExtendSessionTokenInput(t, raw))
@@ -179,9 +111,6 @@ func Test_ExtendSessionTokenCommand_ExtendSessionToken_shouldReturnError_whenWhi
 	hash := domaintoken.HashToken(raw)
 	token := reconstructValidSessionToken(now.Add(-1*time.Minute), now.Add(5*time.Minute), hash, nil)
 
-	cacheMock := NewMockTokenCache(t)
-	cacheMock.On("GetSessionToken", string(hash)).Return(nil, false)
-
 	repoMock := NewMockSessionTokenRepository(t)
 	repoMock.On("FindByTokenHash", mock.Anything, string(hash)).Return(token, nil)
 
@@ -189,7 +118,7 @@ func Test_ExtendSessionTokenCommand_ExtendSessionToken_shouldReturnError_whenWhi
 	whitelistMock := NewMockWhitelistRepository(t)
 	whitelistMock.On("FindByUserID", mock.Anything, fixtureAppUserID).Return(nil, findErr)
 
-	command := authusecase.NewExtendSessionTokenCommand(repoMock, whitelistMock, cacheMock, newValidateSessionTokenConfig(now))
+	command := authusecase.NewExtendSessionTokenCommand(repoMock, whitelistMock, newValidateSessionTokenConfig(now))
 
 	// when
 	err := command.ExtendSessionToken(ctx, newExtendSessionTokenInput(t, raw))
@@ -209,13 +138,13 @@ func Test_ExtendSessionTokenCommand_ExtendSessionToken_shouldReturnErrTokenRevok
 	revokedAt := now.Add(-5 * time.Minute)
 	token := reconstructValidSessionToken(now.Add(-1*time.Hour), now.Add(30*time.Minute), hash, &revokedAt)
 
-	cacheMock := NewMockTokenCache(t)
-	cacheMock.On("GetSessionToken", string(hash)).Return(token, true)
-
 	repoMock := NewMockSessionTokenRepository(t)
+	repoMock.On("FindByTokenHash", mock.Anything, string(hash)).Return(token, nil)
 	whitelistMock := NewMockWhitelistRepository(t)
+	whitelistMock.On("FindByUserID", mock.Anything, fixtureAppUserID).
+		Return(newTestWhitelist(t, domaintoken.WhitelistEntry{ID: fixtureSessionTokenID, TouchedAt: now}), nil)
 
-	command := authusecase.NewExtendSessionTokenCommand(repoMock, whitelistMock, cacheMock, newValidateSessionTokenConfig(now))
+	command := authusecase.NewExtendSessionTokenCommand(repoMock, whitelistMock, newValidateSessionTokenConfig(now))
 
 	// when
 	err := command.ExtendSessionToken(ctx, newExtendSessionTokenInput(t, raw))
@@ -246,13 +175,13 @@ func Test_ExtendSessionTokenCommand_ExtendSessionToken_shouldReturnErrSessionExp
 			hash := domaintoken.HashToken(raw)
 			token := reconstructValidSessionToken(tt.createdAt, tt.expiresAt, hash, nil)
 
-			cacheMock := NewMockTokenCache(t)
-			cacheMock.On("GetSessionToken", string(hash)).Return(token, true)
-
 			repoMock := NewMockSessionTokenRepository(t)
+			repoMock.On("FindByTokenHash", mock.Anything, string(hash)).Return(token, nil)
 			whitelistMock := NewMockWhitelistRepository(t)
+			whitelistMock.On("FindByUserID", mock.Anything, fixtureAppUserID).
+				Return(newTestWhitelist(t, domaintoken.WhitelistEntry{ID: fixtureSessionTokenID, TouchedAt: now}), nil)
 
-			command := authusecase.NewExtendSessionTokenCommand(repoMock, whitelistMock, cacheMock, newValidateSessionTokenConfig(now))
+			command := authusecase.NewExtendSessionTokenCommand(repoMock, whitelistMock, newValidateSessionTokenConfig(now))
 
 			// when
 			err := command.ExtendSessionToken(ctx, newExtendSessionTokenInput(t, raw))
@@ -263,7 +192,7 @@ func Test_ExtendSessionTokenCommand_ExtendSessionToken_shouldReturnErrSessionExp
 	}
 }
 
-func Test_ExtendSessionTokenCommand_ExtendSessionToken_shouldNotCacheToken_whenSaveFails(t *testing.T) {
+func Test_ExtendSessionTokenCommand_ExtendSessionToken_shouldReturnError_whenSaveFails(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	now := time.Date(2025, 6, 1, 12, 0, 0, 0, time.UTC)
@@ -273,21 +202,20 @@ func Test_ExtendSessionTokenCommand_ExtendSessionToken_shouldNotCacheToken_whenS
 	hash := domaintoken.HashToken(raw)
 	token := reconstructValidSessionToken(now.Add(-1*time.Minute), now.Add(5*time.Minute), hash, nil)
 
-	cacheMock := NewMockTokenCache(t)
-	cacheMock.On("GetSessionToken", string(hash)).Return(token, true)
-
 	saveErr := errors.New("save failed")
 	repoMock := NewMockSessionTokenRepository(t)
+	repoMock.On("FindByTokenHash", mock.Anything, string(hash)).Return(token, nil)
 	repoMock.On("Save", mock.Anything, token).Return(saveErr)
 
 	whitelistMock := NewMockWhitelistRepository(t)
+	whitelistMock.On("FindByUserID", mock.Anything, fixtureAppUserID).
+		Return(newTestWhitelist(t, domaintoken.WhitelistEntry{ID: fixtureSessionTokenID, TouchedAt: now}), nil)
 
-	command := authusecase.NewExtendSessionTokenCommand(repoMock, whitelistMock, cacheMock, newValidateSessionTokenConfig(now))
+	command := authusecase.NewExtendSessionTokenCommand(repoMock, whitelistMock, newValidateSessionTokenConfig(now))
 
 	// when
 	err := command.ExtendSessionToken(ctx, newExtendSessionTokenInput(t, raw))
 
 	// then
 	require.ErrorIs(t, err, saveErr)
-	cacheMock.AssertNotCalled(t, "SetSessionToken")
 }

@@ -3,6 +3,9 @@ package auth
 import (
 	"context"
 	"fmt"
+	"runtime/debug"
+
+	"golang.org/x/sync/errgroup"
 
 	"github.com/mocoarow/cocotola-1.26/cocotola-auth/domain"
 	domaintoken "github.com/mocoarow/cocotola-1.26/cocotola-auth/domain/token"
@@ -13,18 +16,11 @@ type validateAccessTokenRepo interface {
 	FindByID(ctx context.Context, id string) (*domaintoken.AccessToken, error)
 }
 
-type validateAccessTokenCache interface {
-	GetAccessToken(jti string) (*domaintoken.AccessToken, bool)
-	SetAccessToken(jti string, token *domaintoken.AccessToken)
-	DeleteAccessToken(jti string)
-}
-
 // ValidateAccessTokenQuery validates a JWT access token against the whitelist.
 type ValidateAccessTokenQuery struct {
 	repo          validateAccessTokenRepo
 	whitelistRepo whitelistFinder
 	jwt           jwtParser
-	cache         validateAccessTokenCache
 	config        UsecaseConfig
 }
 
@@ -33,14 +29,12 @@ func NewValidateAccessTokenQuery(
 	repo validateAccessTokenRepo,
 	whitelistRepo whitelistFinder,
 	jwt jwtParser,
-	cache validateAccessTokenCache,
 	config UsecaseConfig,
 ) *ValidateAccessTokenQuery {
 	return &ValidateAccessTokenQuery{
 		repo:          repo,
 		whitelistRepo: whitelistRepo,
 		jwt:           jwt,
-		cache:         cache,
 		config:        config,
 	}
 }
@@ -54,30 +48,13 @@ func (q *ValidateAccessTokenQuery) ValidateAccessToken(ctx context.Context, inpu
 
 	now := q.config.Now()
 
-	token, ok := q.cache.GetAccessToken(jti)
-	if !ok {
-		// Check whitelist before loading full token
-		whitelist, err := q.whitelistRepo.FindByUserID(ctx, userInfo.UserID)
-		if err != nil {
-			return nil, fmt.Errorf("find access token whitelist: %w", err)
-		}
-		if !whitelist.ContainsToken(jti) {
-			return nil, domain.ErrTokenNotFound
-		}
-
-		token, err = q.repo.FindByID(ctx, jti)
-		if err != nil {
-			return nil, fmt.Errorf("find access token: %w", err)
-		}
+	token, err := q.loadWhitelistedToken(ctx, userInfo.UserID, jti)
+	if err != nil {
+		return nil, err
 	}
 
 	if token.IsRevoked() {
-		q.cache.DeleteAccessToken(jti)
 		return nil, domain.ErrTokenRevoked
-	}
-
-	if !ok {
-		q.cache.SetAccessToken(jti, token)
 	}
 	if token.IsExpired(now) {
 		return nil, domain.ErrSessionExpired
@@ -88,4 +65,53 @@ func (q *ValidateAccessTokenQuery) ValidateAccessToken(ctx context.Context, inpu
 		return nil, fmt.Errorf("create validate access token output: %w", err)
 	}
 	return output, nil
+}
+
+// loadWhitelistedToken reads the whitelist and the token concurrently to save a round trip.
+// Both results are kept apart so the outcome does not depend on which read finishes first.
+func (q *ValidateAccessTokenQuery) loadWhitelistedToken(ctx context.Context, userID domain.AppUserID, jti string) (*domaintoken.AccessToken, error) {
+	var (
+		whitelist    *domaintoken.Whitelist
+		whitelistErr error
+		token        *domaintoken.AccessToken
+		tokenErr     error
+	)
+
+	var g errgroup.Group
+	g.Go(func() (err error) {
+		defer recoverAsError(&err)
+		whitelist, whitelistErr = q.whitelistRepo.FindByUserID(ctx, userID)
+		return nil
+	})
+	g.Go(func() (err error) {
+		defer recoverAsError(&err)
+		token, tokenErr = q.repo.FindByID(ctx, jti)
+		return nil
+	})
+	if err := g.Wait(); err != nil {
+		return nil, fmt.Errorf("load access token: %w", err)
+	}
+
+	if whitelistErr != nil {
+		return nil, fmt.Errorf("find access token whitelist: %w", whitelistErr)
+	}
+	if !whitelist.ContainsToken(jti) {
+		return nil, domain.ErrTokenNotFound
+	}
+	if tokenErr != nil {
+		return nil, fmt.Errorf("find access token: %w", tokenErr)
+	}
+
+	return token, nil
+}
+
+// recoverAsError must be deferred directly: gin's recovery does not cover other goroutines.
+func recoverAsError(err *error) {
+	switch r := recover().(type) {
+	case nil:
+	case error:
+		*err = fmt.Errorf("recovered panic: %w\n%s", r, debug.Stack())
+	default:
+		*err = fmt.Errorf("recovered panic: %v\n%s", r, debug.Stack())
+	}
 }

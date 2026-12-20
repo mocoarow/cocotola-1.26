@@ -33,7 +33,6 @@ type refreshAccessTokenMocks struct {
 	accessRepo       *MockAccessTokenRepository
 	accessWhitelist  *MockWhitelistRepository
 	jwt              *MockJWTManager
-	cache            *MockTokenCache
 	orgFinder        *MockOrganizationFinder
 	ensurer          *mockprivateSpaceEnsurer
 }
@@ -46,7 +45,6 @@ func newRefreshAccessTokenMocks(t *testing.T) refreshAccessTokenMocks {
 		accessRepo:       NewMockAccessTokenRepository(t),
 		accessWhitelist:  NewMockWhitelistRepository(t),
 		jwt:              NewMockJWTManager(t),
-		cache:            NewMockTokenCache(t),
 		orgFinder:        NewMockOrganizationFinder(t),
 		ensurer:          newMockprivateSpaceEnsurer(t),
 	}
@@ -127,7 +125,6 @@ func (m refreshAccessTokenMocks) givenAccessTokenIssued(t *testing.T) {
 	t.Helper()
 	expectJWTCreated(t, m.jwt)
 	m.accessRepo.On("Save", mock.Anything, mock.AnythingOfType("*token.AccessToken")).Return(nil)
-	m.cache.On("SetAccessToken", mock.AnythingOfType("string"), mock.AnythingOfType("*token.AccessToken")).Return()
 	m.accessWhitelist.On("FindByUserID", mock.Anything, fixtureAppUserID).Return(newTestWhitelist(t), nil)
 	m.accessWhitelist.On("Save", mock.Anything, mock.AnythingOfType("*token.Whitelist")).Return(nil)
 }
@@ -172,7 +169,7 @@ func (m refreshAccessTokenMocks) captureSavedAccessWhitelist(t *testing.T) *doma
 }
 
 func (m refreshAccessTokenMocks) newCommand() *authusecase.RefreshAccessTokenCommand {
-	return authusecase.NewRefreshAccessTokenCommand(m.refreshRepo, m.accessRepo, m.refreshWhitelist, m.accessWhitelist, m.jwt, m.cache, m.orgFinder, m.ensurer, authusecase.UsecaseConfig{
+	return authusecase.NewRefreshAccessTokenCommand(m.refreshRepo, m.accessRepo, m.refreshWhitelist, m.accessWhitelist, m.jwt, m.orgFinder, m.ensurer, authusecase.UsecaseConfig{
 		AccessTokenTTLMin:     15,
 		RefreshTokenTTLMin:    int(refreshFixtureTTL / time.Minute),
 		RefreshTokenMaxTTLMin: int(refreshFixtureMaxTTL / time.Minute),
@@ -196,7 +193,6 @@ func Test_RefreshAccessTokenCommand_RefreshAccessToken_shouldSaveWhitelistContai
 	m.givenUsableRefreshTokenExtended(t)
 	m.givenPrivateSpaceEnsured()
 	expectJWTCreated(t, m.jwt)
-	m.cache.On("SetAccessToken", mock.AnythingOfType("string"), mock.AnythingOfType("*token.AccessToken")).Return()
 	m.accessWhitelist.On("FindByUserID", mock.Anything, fixtureAppUserID).Return(newTestWhitelist(t), nil)
 	savedAccess := m.captureSavedAccessToken(t)
 	saved := m.captureSavedAccessWhitelist(t)
@@ -217,7 +213,6 @@ func Test_RefreshAccessTokenCommand_RefreshAccessToken_shouldEvictOldestEntry_wh
 	m.givenUsableRefreshTokenExtended(t)
 	m.givenPrivateSpaceEnsured()
 	expectJWTCreated(t, m.jwt)
-	m.cache.On("SetAccessToken", mock.AnythingOfType("string"), mock.AnythingOfType("*token.AccessToken")).Return()
 	m.accessWhitelist.On("FindByUserID", mock.Anything, fixtureAppUserID).Return(fullTestWhitelist(t, refreshFixtureNow), nil)
 	savedAccess := m.captureSavedAccessToken(t)
 	saved := m.captureSavedAccessWhitelist(t)
@@ -238,7 +233,6 @@ func Test_RefreshAccessTokenCommand_RefreshAccessToken_shouldReturnError_whenAcc
 	m.givenUsableRefreshTokenExtended(t)
 	m.givenPrivateSpaceEnsured()
 	expectJWTCreated(t, m.jwt)
-	m.cache.On("SetAccessToken", mock.AnythingOfType("string"), mock.AnythingOfType("*token.AccessToken")).Return()
 	m.accessWhitelist.On("FindByUserID", mock.Anything, fixtureAppUserID).Return(newTestWhitelist(t), nil)
 	saveErr := errors.New("whitelist save failed")
 	m.accessRepo.On("Save", mock.Anything, mock.AnythingOfType("*token.AccessToken")).Return(nil)
