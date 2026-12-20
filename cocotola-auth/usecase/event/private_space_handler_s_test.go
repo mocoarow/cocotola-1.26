@@ -229,4 +229,5 @@ func Test_PrivateSpaceHandler_Handle_shouldReturnError_whenEventTypeIsWrong(t *t
 type badEvent struct{}
 
 func (badEvent) EventType() string     { return "bad" }
+func (badEvent) AggregateID() string   { return "bad-id" }
 func (badEvent) OccurredAt() time.Time { return time.Now() }

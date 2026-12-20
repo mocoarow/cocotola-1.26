@@ -20,7 +20,7 @@ type organizationFinderByName interface {
 }
 
 type eventPublisher interface {
-	Publish(event domain.Event)
+	Publish(ctx context.Context, event domain.Event)
 }
 
 type authorizationChecker interface {
@@ -70,7 +70,7 @@ func (c *CreateGroupCommand) CreateGroup(ctx context.Context, input *groupservic
 		return nil, fmt.Errorf("provision group: %w", err)
 	}
 
-	c.publisher.Publish(domain.NewGroupCreated(group.ID(), org.ID(), input.GroupName, time.Now()))
+	c.publisher.Publish(ctx, domain.NewGroupCreated(group.ID(), org.ID(), input.GroupName, time.Now()))
 
 	output, err := groupservice.NewCreateGroupOutput(group.ID(), org.ID(), input.GroupName, true)
 	if err != nil {

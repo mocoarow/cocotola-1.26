@@ -94,7 +94,7 @@ func Test_SupabaseExchangeCommand_SupabaseExchange_shouldCreateUserAndLink_whenU
 	orgFinderMock.On("FindByName", mock.Anything, "test-org").Return(org, nil)
 
 	publisherMock := newMockeventPublisher(t)
-	publisherMock.On("Publish", mock.Anything).Return()
+	publisherMock.On("Publish", mock.Anything, mock.Anything).Return()
 	cmd := authusecase.NewSupabaseExchangeCommand(verifierMock, providerFinderMock, providerSaverMock, appUserByIDFinderMock, loginIDFinderMock, saverMock, orgFinderMock, publisherMock, newAcceptingPrivateSpaceEnsurer(t))
 	input, err := authservice.NewSupabaseExchangeInput("supabase-jwt", "test-org")
 	require.NoError(t, err)
@@ -107,7 +107,7 @@ func Test_SupabaseExchangeCommand_SupabaseExchange_shouldCreateUserAndLink_whenU
 	assert.False(t, output.UserID.IsZero())
 	assert.Equal(t, "new@example.com", output.LoginID)
 	assert.Equal(t, "test-org", output.OrganizationName)
-	publisherMock.AssertCalled(t, "Publish", mock.Anything)
+	publisherMock.AssertCalled(t, "Publish", mock.Anything, mock.Anything)
 }
 
 func Test_SupabaseExchangeCommand_SupabaseExchange_shouldReturnError_whenTokenIsInvalid(t *testing.T) {
@@ -348,14 +348,15 @@ func Test_SupabaseExchangeCommand_SupabaseExchange_shouldPublishAppUserCreatedFo
 	t.Parallel()
 
 	// given
+	ctx := t.Context()
 	publisherMock := newMockeventPublisher(t)
-	publisherMock.On("Publish", mock.MatchedBy(func(e domain.AppUserCreated) bool {
+	publisherMock.On("Publish", ctx, mock.MatchedBy(func(e domain.AppUserCreated) bool {
 		return e.LoginID() == "new-race@example.com" && !e.AppUserID().Equal(fixtureSupaUserID2)
 	})).Return().Once()
 	cmd, input := newUserLinkRaceCommand(t, publisherMock)
 
 	// when
-	_, err := cmd.SupabaseExchange(context.Background(), input)
+	_, err := cmd.SupabaseExchange(ctx, input)
 
 	// then
 	require.NoError(t, err)
@@ -366,7 +367,7 @@ func Test_SupabaseExchangeCommand_SupabaseExchange_shouldReturnLinkedUser_whenNe
 
 	// given
 	publisherMock := newMockeventPublisher(t)
-	publisherMock.On("Publish", mock.Anything).Return()
+	publisherMock.On("Publish", mock.Anything, mock.Anything).Return()
 	cmd, input := newUserLinkRaceCommand(t, publisherMock)
 
 	// when
@@ -673,7 +674,7 @@ func Test_SupabaseExchangeCommand_SupabaseExchange_shouldEnsurePrivateSpaceOfNew
 	orgFinderMock := NewMockOrganizationFinder(t)
 	orgFinderMock.On("FindByName", mock.Anything, "test-org").Return(domain.ReconstructOrganization(fixtureOrgID, "test-org", 100, 50), nil)
 	publisherMock := newMockeventPublisher(t)
-	publisherMock.On("Publish", mock.Anything).Return()
+	publisherMock.On("Publish", mock.Anything, mock.Anything).Return()
 	ensurerMock := newMockprivateSpaceEnsurer(t)
 	ensurerMock.On("EnsurePrivateSpace", mock.Anything, fixtureOrgID, mock.MatchedBy(func(id domain.AppUserID) bool {
 		return id.Equal(savedUserID)

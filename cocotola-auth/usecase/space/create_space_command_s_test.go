@@ -45,7 +45,7 @@ func Test_CreateSpaceCommand_CreateSpace_shouldReturnOutput_whenSpaceTypeIsPubli
 	spaceRepo.On("Save", mock.Anything, mock.AnythingOfType("*space.Space")).Return(nil)
 
 	publisher := newMockeventPublisher(t)
-	publisher.On("Publish", mock.AnythingOfType("domain.SpaceCreated")).Return()
+	publisher.On("Publish", mock.Anything, mock.AnythingOfType("domain.SpaceCreated")).Return()
 
 	cmd := spaceusecase.NewCreateSpaceCommand(spaceRepo, orgRepo, publisher, authChecker)
 	input := newCreateSpaceInput(t, "public")
@@ -66,7 +66,7 @@ func Test_CreateSpaceCommand_CreateSpace_shouldReturnOutput_whenSpaceTypeIsPubli
 
 func Test_CreateSpaceCommand_CreateSpace_shouldPublishSpaceCreatedEvent_whenSpaceTypeIsPublic(t *testing.T) {
 	t.Parallel()
-	ctx := context.Background()
+	ctx := t.Context()
 
 	// given
 	org := fixtureOrganization(t)
@@ -88,9 +88,9 @@ func Test_CreateSpaceCommand_CreateSpace_shouldPublishSpaceCreatedEvent_whenSpac
 
 	var published domain.SpaceCreated
 	publisher := newMockeventPublisher(t)
-	publisher.On("Publish", mock.AnythingOfType("domain.SpaceCreated")).
+	publisher.On("Publish", ctx, mock.AnythingOfType("domain.SpaceCreated")).
 		Run(func(args mock.Arguments) {
-			event, ok := args.Get(0).(domain.SpaceCreated)
+			event, ok := args.Get(1).(domain.SpaceCreated)
 			require.True(t, ok, "event must be domain.SpaceCreated")
 			published = event
 		}).

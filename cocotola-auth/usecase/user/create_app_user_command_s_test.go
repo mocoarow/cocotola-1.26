@@ -38,7 +38,8 @@ func Test_CreateAppUserCommand_CreateAppUser_shouldCreateUser_whenOrganizationHa
 	orgRepoMock.On("FindByName", mock.Anything, orgName).Return(org, nil)
 
 	publisherMock := newMockeventPublisher(t)
-	publisherMock.On("Publish", mock.Anything)
+	ctx := t.Context()
+	publisherMock.On("Publish", ctx, mock.Anything)
 
 	hasherMock := newMockpasswordHasher(t)
 	hasherMock.On("Hash", password).Return(hashedPassword, nil)
@@ -50,7 +51,7 @@ func Test_CreateAppUserCommand_CreateAppUser_shouldCreateUser_whenOrganizationHa
 	input := &userservice.CreateAppUserInput{OperatorID: operatorID, OrganizationName: orgName, LoginID: loginID, Password: password}
 
 	// when
-	output, err := cmd.CreateAppUser(context.Background(), input)
+	output, err := cmd.CreateAppUser(ctx, input)
 
 	// then
 	require.NoError(t, err)
@@ -58,7 +59,7 @@ func Test_CreateAppUserCommand_CreateAppUser_shouldCreateUser_whenOrganizationHa
 	require.True(t, orgID.Equal(output.OrganizationID))
 	require.Equal(t, loginID, output.LoginID)
 	require.True(t, output.Enabled)
-	publisherMock.AssertCalled(t, "Publish", mock.Anything)
+	publisherMock.AssertCalled(t, "Publish", ctx, mock.Anything)
 }
 
 func Test_CreateAppUserCommand_CreateAppUser_shouldReturnForbidden_whenNotAuthorized(t *testing.T) {
