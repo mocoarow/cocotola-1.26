@@ -52,16 +52,6 @@ type GroupFinder interface {
 	GetGroupsForUser(ctx context.Context, organizationID domain.OrganizationID, userID domain.AppUserID) ([]string, error)
 }
 
-// TokenCache provides in-memory caching for session and access tokens.
-type TokenCache interface {
-	SetSessionToken(hash string, token *domaintoken.SessionToken)
-	GetSessionToken(hash string) (*domaintoken.SessionToken, bool)
-	DeleteSessionToken(hash string)
-	SetAccessToken(jti string, token *domaintoken.AccessToken)
-	GetAccessToken(jti string) (*domaintoken.AccessToken, bool)
-	DeleteAccessToken(jti string)
-}
-
 // UsecaseConfig holds TTL and whitelist configuration.
 type UsecaseConfig struct {
 	SessionTokenTTLMin    int
@@ -133,12 +123,11 @@ func NewQuery(
 	accessTokenRepo AccessTokenRepository,
 	accessTokenWhitelistRepo WhitelistRepository,
 	jwtManager JWTManager,
-	tokenCache TokenCache,
 	config UsecaseConfig,
 ) *Query {
 	return &Query{
 		GuestAuthenticateQuery:    NewGuestAuthenticateQuery(organizationFinder, appUserByLoginIDFinder),
-		ValidateSessionTokenQuery: NewValidateSessionTokenQuery(sessionTokenRepo, sessionTokenWhitelistRepo, tokenCache, config),
-		ValidateAccessTokenQuery:  NewValidateAccessTokenQuery(accessTokenRepo, accessTokenWhitelistRepo, jwtManager, tokenCache, config),
+		ValidateSessionTokenQuery: NewValidateSessionTokenQuery(sessionTokenRepo, sessionTokenWhitelistRepo, config),
+		ValidateAccessTokenQuery:  NewValidateAccessTokenQuery(accessTokenRepo, accessTokenWhitelistRepo, jwtManager, config),
 	}
 }

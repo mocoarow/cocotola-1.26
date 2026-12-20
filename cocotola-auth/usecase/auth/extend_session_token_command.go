@@ -13,7 +13,6 @@ import (
 type ExtendSessionTokenCommand struct {
 	repo          SessionTokenRepository
 	whitelistRepo whitelistFinder
-	cache         sessionTokenCacheReadWriter
 	config        UsecaseConfig
 }
 
@@ -21,13 +20,11 @@ type ExtendSessionTokenCommand struct {
 func NewExtendSessionTokenCommand(
 	repo SessionTokenRepository,
 	whitelistRepo whitelistFinder,
-	cache sessionTokenCacheReadWriter,
 	config UsecaseConfig,
 ) *ExtendSessionTokenCommand {
 	return &ExtendSessionTokenCommand{
 		repo:          repo,
 		whitelistRepo: whitelistRepo,
-		cache:         cache,
 		config:        config,
 	}
 }
@@ -37,13 +34,9 @@ func (c *ExtendSessionTokenCommand) ExtendSessionToken(ctx context.Context, inpu
 	hash := string(domaintoken.HashToken(input.RawToken))
 	now := c.config.Now()
 
-	token, ok := c.cache.GetSessionToken(hash)
-	if !ok {
-		var err error
-		token, err = findWhitelistedSessionToken(ctx, c.repo, c.whitelistRepo, hash)
-		if err != nil {
-			return err
-		}
+	token, err := findWhitelistedSessionToken(ctx, c.repo, c.whitelistRepo, hash)
+	if err != nil {
+		return err
 	}
 
 	maxTTL := time.Duration(c.config.SessionMaxTTLMin) * time.Minute
@@ -57,8 +50,6 @@ func (c *ExtendSessionTokenCommand) ExtendSessionToken(ctx context.Context, inpu
 	if err := c.repo.Save(ctx, token); err != nil {
 		return fmt.Errorf("save session token: %w", err)
 	}
-
-	c.cache.SetSessionToken(hash, token)
 
 	return nil
 }

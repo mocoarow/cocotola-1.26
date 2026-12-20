@@ -71,7 +71,6 @@ func Initialize(ctx context.Context, parent gin.IRouter, db *gorm.DB, authConfig
 type gateways struct {
 	jwtManager            *gateway.JWTManager
 	bcryptHasher          *gateway.BcryptHasher
-	tokenCache            *gateway.TokenCache
 	rbac                  *gateway.RBACRepository
 	sessionToken          *gateway.SessionTokenRepository
 	sessionTokenWhitelist *gateway.SessionTokenWhitelistRepository
@@ -109,7 +108,6 @@ func newGateways(ctx context.Context, db *gorm.DB, authConfig config.AuthConfig)
 			time.Duration(authConfig.AccessTokenTTLMin)*time.Minute,
 		),
 		bcryptHasher:          gateway.NewBcryptHasher(),
-		tokenCache:            gateway.NewTokenCache(),
 		rbac:                  rbacRepo,
 		sessionToken:          gateway.NewSessionTokenRepository(db),
 		sessionTokenWhitelist: gateway.NewSessionTokenWhitelistRepository(db),
@@ -175,7 +173,6 @@ func newUsecases(gw gateways, eventBus *gateway.EventBus, privateSpaceHandler *e
 			gw.accessToken,
 			gw.accessTokenWhitelist,
 			gw.jwtManager,
-			gw.tokenCache,
 			usecaseConfig,
 			gw.supabaseVerifier,
 			gw.appUserProvider,

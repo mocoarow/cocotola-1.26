@@ -40,7 +40,6 @@ type revokeTokenMocks struct {
 	accessRepo       *MockAccessTokenRepository
 	refreshWhitelist *MockWhitelistRepository
 	accessWhitelist  *MockWhitelistRepository
-	cache            *MockTokenCache
 }
 
 func newRevokeTokenMocks(t *testing.T) revokeTokenMocks {
@@ -51,7 +50,6 @@ func newRevokeTokenMocks(t *testing.T) revokeTokenMocks {
 		accessRepo:       NewMockAccessTokenRepository(t),
 		refreshWhitelist: NewMockWhitelistRepository(t),
 		accessWhitelist:  NewMockWhitelistRepository(t),
-		cache:            NewMockTokenCache(t),
 	}
 }
 
@@ -62,7 +60,6 @@ func (m revokeTokenMocks) newCommand() *authusecase.RevokeTokenCommand {
 		m.refreshWhitelist,
 		m.accessWhitelist,
 		m.jwt,
-		m.cache,
 		authusecase.UsecaseConfig{
 			ClockFunc: func() time.Time { return revokeFixtureNow },
 		},
@@ -154,11 +151,6 @@ func givenJWTAccessTokenFound(m revokeTokenMocks) {
 	m.accessRepo.On("FindByID", mock.Anything, revokeFixtureJTI).Return(newRevokeFixtureAccessToken(revokeFixtureJTI, nil), nil)
 }
 
-func givenJWTAccessTokenRevocable(m revokeTokenMocks) {
-	givenJWTAccessTokenFound(m)
-	m.cache.On("DeleteAccessToken", revokeFixtureJTI).Return()
-}
-
 type savedRefreshToken struct {
 	token *domaintoken.RefreshToken
 }
@@ -193,17 +185,12 @@ func newRevokeFixtureLinkedAccessTokens() []domaintoken.AccessToken {
 	}
 }
 
-func givenLinkedAccessTokensRevocable(m revokeTokenMocks) {
-	m.cache.On("DeleteAccessToken", revokeFixtureActiveID1).Return()
-	m.cache.On("DeleteAccessToken", revokeFixtureActiveID2).Return()
-}
-
 func Test_RevokeTokenCommand_RevokeToken_shouldSaveAccessTokenRevokedAtNow_whenTokenIsJWT(t *testing.T) {
 	t.Parallel()
 
 	// given
 	m := newRevokeTokenMocks(t)
-	givenJWTAccessTokenRevocable(m)
+	givenJWTAccessTokenFound(m)
 	saved := expectAccessTokensSaved(t, m.accessRepo)
 	expectWhitelistSaved(t, m.accessWhitelist, newRevokeFixtureWhitelistEntries(revokeFixtureJTI))
 
@@ -222,7 +209,7 @@ func Test_RevokeTokenCommand_RevokeToken_shouldRemoveOnlyJTIFromAccessWhitelist_
 
 	// given
 	m := newRevokeTokenMocks(t)
-	givenJWTAccessTokenRevocable(m)
+	givenJWTAccessTokenFound(m)
 	expectAccessTokensSaved(t, m.accessRepo)
 	saved := expectWhitelistSaved(t, m.accessWhitelist, newRevokeFixtureWhitelistEntries(revokeFixtureOtherTokenID, revokeFixtureJTI))
 
@@ -273,7 +260,6 @@ func Test_RevokeTokenCommand_RevokeToken_shouldSaveOnlyActiveLinkedAccessTokens_
 	// given
 	m := newRevokeTokenMocks(t)
 	givenOpaqueRefreshToken(t, m, newRevokeFixtureLinkedAccessTokens())
-	givenLinkedAccessTokensRevocable(m)
 	saved := expectAccessTokensSaved(t, m.accessRepo)
 	expectWhitelistSaved(t, m.refreshWhitelist, newRevokeFixtureWhitelistEntries(revokeFixtureRefreshID))
 	expectWhitelistSaved(t, m.accessWhitelist, newRevokeFixtureWhitelistEntries(revokeFixtureActiveID1, revokeFixtureActiveID2))
@@ -292,7 +278,6 @@ func Test_RevokeTokenCommand_RevokeToken_shouldSaveLinkedAccessTokensRevokedAtNo
 	// given
 	m := newRevokeTokenMocks(t)
 	givenOpaqueRefreshToken(t, m, newRevokeFixtureLinkedAccessTokens())
-	givenLinkedAccessTokensRevocable(m)
 	saved := expectAccessTokensSaved(t, m.accessRepo)
 	expectWhitelistSaved(t, m.refreshWhitelist, newRevokeFixtureWhitelistEntries(revokeFixtureRefreshID))
 	expectWhitelistSaved(t, m.accessWhitelist, newRevokeFixtureWhitelistEntries(revokeFixtureActiveID1, revokeFixtureActiveID2))
@@ -327,7 +312,6 @@ func Test_RevokeTokenCommand_RevokeToken_shouldRemoveRevokedAccessTokensFromAcce
 	// given
 	m := newRevokeTokenMocks(t)
 	givenOpaqueRefreshToken(t, m, newRevokeFixtureLinkedAccessTokens())
-	givenLinkedAccessTokensRevocable(m)
 	expectAccessTokensSaved(t, m.accessRepo)
 	expectWhitelistSaved(t, m.refreshWhitelist, newRevokeFixtureWhitelistEntries(revokeFixtureRefreshID))
 	saved := expectWhitelistSaved(t, m.accessWhitelist, newRevokeFixtureWhitelistEntries(revokeFixtureActiveID1, revokeFixtureOtherTokenID, revokeFixtureActiveID2))
@@ -509,7 +493,7 @@ func Test_RevokeTokenCommand_RevokeToken_shouldReturnError_whenAccessWhitelistFi
 
 	// given
 	m := newRevokeTokenMocks(t)
-	givenJWTAccessTokenRevocable(m)
+	givenJWTAccessTokenFound(m)
 	expectAccessTokensSaved(t, m.accessRepo)
 	m.accessWhitelist.On("FindByUserID", mock.Anything, fixtureAppUserID).Return(nil, errRevokeFixtureRepo)
 
@@ -525,7 +509,7 @@ func Test_RevokeTokenCommand_RevokeToken_shouldReturnError_whenAccessWhitelistSa
 
 	// given
 	m := newRevokeTokenMocks(t)
-	givenJWTAccessTokenRevocable(m)
+	givenJWTAccessTokenFound(m)
 	expectAccessTokensSaved(t, m.accessRepo)
 	m.accessWhitelist.On("FindByUserID", mock.Anything, fixtureAppUserID).Return(newTestWhitelist(t, newRevokeFixtureWhitelistEntries(revokeFixtureJTI)...), nil)
 	m.accessWhitelist.On("Save", mock.Anything, mock.AnythingOfType("*token.Whitelist")).Return(errRevokeFixtureRepo)
@@ -543,7 +527,6 @@ func Test_RevokeTokenCommand_RevokeToken_shouldReturnError_whenRefreshWhitelistF
 	// given
 	m := newRevokeTokenMocks(t)
 	givenOpaqueRefreshToken(t, m, newRevokeFixtureLinkedAccessTokens())
-	givenLinkedAccessTokensRevocable(m)
 	expectAccessTokensSaved(t, m.accessRepo)
 	m.refreshWhitelist.On("FindByUserID", mock.Anything, fixtureAppUserID).Return(nil, errRevokeFixtureRepo)
 
@@ -560,7 +543,6 @@ func Test_RevokeTokenCommand_RevokeToken_shouldReturnError_whenLinkedAccessWhite
 	// given
 	m := newRevokeTokenMocks(t)
 	givenOpaqueRefreshToken(t, m, newRevokeFixtureLinkedAccessTokens())
-	givenLinkedAccessTokensRevocable(m)
 	expectAccessTokensSaved(t, m.accessRepo)
 	expectWhitelistSaved(t, m.refreshWhitelist, newRevokeFixtureWhitelistEntries(revokeFixtureRefreshID))
 	m.accessWhitelist.On("FindByUserID", mock.Anything, fixtureAppUserID).Return(nil, errRevokeFixtureRepo)
