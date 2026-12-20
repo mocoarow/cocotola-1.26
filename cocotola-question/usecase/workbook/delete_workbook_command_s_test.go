@@ -209,6 +209,23 @@ func Test_DeleteWorkbookCommand_shouldReturnConcurrentModification_whenOwnedList
 	require.ErrorIs(t, err, libversioned.ErrConcurrentModification)
 }
 
+func Test_DeleteWorkbookCommand_shouldIdentifyWorkbookAndOwnerInError_whenOwnedListSaveFails(t *testing.T) {
+	t.Parallel()
+
+	// given
+	listFinder := newMockownedWorkbookListFinder(t)
+	listFinder.On("FindByOwnerID", mock.Anything, fixtureOperatorID).Return(fixtureVersionedOwnedList(t, 1, fixtureWorkbookID), nil)
+	listSaver := newMockownedWorkbookListSaver(t)
+	listSaver.On("Save", mock.Anything, mock.Anything).Return(errors.New("firestore unavailable"))
+	cmd := newDeletingCommand(t, listFinder, listSaver)
+
+	// when
+	err := cmd.DeleteWorkbook(context.Background(), newDeleteWorkbookInput(t))
+
+	// then
+	require.ErrorContains(t, err, "workbook "+fixtureWorkbookID+" from owned list of "+fixtureOperatorID)
+}
+
 func Test_DeleteWorkbookCommand_shouldReturnError_whenOwnedListSaveFails(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()

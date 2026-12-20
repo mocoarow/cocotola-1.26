@@ -3,7 +3,6 @@ package workbook
 import (
 	"context"
 	"fmt"
-	"log/slog"
 
 	"github.com/mocoarow/cocotola-1.26/cocotola-lib/usecase/occ"
 
@@ -68,12 +67,7 @@ func (c *DeleteWorkbookCommand) DeleteWorkbook(ctx context.Context, input *workb
 	if err := occ.Retry(func() error {
 		return c.removeFromOwnedList(ctx, input.OperatorID, input.WorkbookID)
 	}); err != nil {
-		slog.ErrorContext(ctx, "owned list update failed after workbook deletion",
-			slog.String("workbook_id", input.WorkbookID),
-			slog.String("owner_id", input.OperatorID),
-			slog.Any("error", err),
-		)
-		return fmt.Errorf("update owned workbook list: %w", err)
+		return fmt.Errorf("remove workbook %s from owned list of %s: %w", input.WorkbookID, input.OperatorID, err)
 	}
 
 	return nil
