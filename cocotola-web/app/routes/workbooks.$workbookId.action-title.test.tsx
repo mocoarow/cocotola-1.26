@@ -53,14 +53,12 @@ const UPDATE_TITLE_ENTRIES = {
   intent: "updateTitle",
   title: "Phrasal verbs",
   description: "",
-  visibility: "private",
 };
 
 const SUBMITTED_TITLE_ENTRIES = {
   ...UPDATE_TITLE_ENTRIES,
   title: "  Phrasal verbs  ",
   description: "Common phrasal verbs",
-  visibility: "public",
   language: "fr",
 };
 
@@ -103,7 +101,6 @@ describe("WorkbookDetail action updateTitle intent", () => {
     expect(updateWorkbook).toHaveBeenCalledWith(backendClient, "wb-1", {
       title: "Phrasal verbs",
       description: "Common phrasal verbs",
-      visibility: "public",
       language: "fr",
     });
   });
@@ -117,17 +114,6 @@ describe("WorkbookDetail action updateTitle intent", () => {
 
     // then
     expect(vi.mocked(updateWorkbook).mock.calls[0][0]).toBe(backendClient);
-  });
-
-  it("should send private visibility when the submitted visibility is unknown", async () => {
-    // given
-    const args = buildActionArgs({ ...SUBMITTED_TITLE_ENTRIES, visibility: "everyone" });
-
-    // when
-    await action(args);
-
-    // then
-    expect(vi.mocked(updateWorkbook).mock.calls[0][2].visibility).toBe("private");
   });
 
   it("should return the title required error key when the title is blank", async () => {

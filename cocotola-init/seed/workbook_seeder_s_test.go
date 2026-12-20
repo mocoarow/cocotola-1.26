@@ -558,7 +558,6 @@ func legacyWorkbook() seed.WorkbookListItem {
 		WorkbookID:  "wb-legacy",
 		Title:       "Old Title",
 		Description: legacyDescription,
-		Visibility:  "public",
 		Language:    "ja",
 		SeedKey:     "",
 	}
@@ -590,7 +589,6 @@ func Test_WorkbookSeeder_SeedWorkbooks_shouldAssignSeedKeyWithoutChangingDescrip
 	client.EXPECT().UpdateWorkbook(ctx, testOrgID, "wb-legacy", seed.UpdateWorkbookInput{
 		Title:       "Old Title",
 		Description: legacyDescription,
-		Visibility:  "public",
 		Language:    "ja",
 		SeedKey:     "vocab-v1",
 	}).Return("vocab-v1", nil).Once()
@@ -616,7 +614,6 @@ func Test_WorkbookSeeder_SeedWorkbooks_shouldRemoveMarkerAfterStoringSeedKey_whe
 	client.EXPECT().UpdateWorkbook(ctx, testOrgID, "wb-legacy", seed.UpdateWorkbookInput{
 		Title:       "Old Title",
 		Description: "vocab desc",
-		Visibility:  "public",
 		Language:    "ja",
 		SeedKey:     "vocab-v1",
 	}).Return("vocab-v1", nil).Once()
@@ -808,7 +805,6 @@ func Test_WorkbookSeeder_SeedWorkbooks_shouldPutMarkerBack_whenMarkerRemovalResp
 	client.EXPECT().UpdateWorkbook(ctx, testOrgID, "wb-legacy", seed.UpdateWorkbookInput{
 		Title:       "Old Title",
 		Description: legacyDescription,
-		Visibility:  "public",
 		Language:    "ja",
 		SeedKey:     "vocab-v1",
 	}).Return("", nil).Once()

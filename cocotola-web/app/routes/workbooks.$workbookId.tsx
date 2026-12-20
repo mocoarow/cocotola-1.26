@@ -84,10 +84,8 @@ async function handleUpdateTitleIntent(
     return { ok: false, errorKey: "workbooks.detail.errors.invalid" };
   }
   const description = String(formData.get("description") ?? "");
-  const rawVisibility = String(formData.get("visibility") ?? "private");
-  const visibility = rawVisibility === "public" ? "public" : "private";
   try {
-    await updateWorkbook(client, workbookId, { title, description, visibility, language });
+    await updateWorkbook(client, workbookId, { title, description, language });
   } catch (error) {
     if (error instanceof WorkbookValidationError) {
       return { ok: false, errorKey: "workbooks.detail.errors.invalid" };
@@ -309,7 +307,6 @@ export default function WorkbookDetail() {
       <WorkbookHeader
         title={workbook.title}
         description={workbook.description}
-        visibility={workbook.visibility}
         language={workbook.language}
       />
 

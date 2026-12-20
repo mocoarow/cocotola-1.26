@@ -39,7 +39,6 @@ type WorkbookListItem struct {
 	WorkbookID  string
 	Title       string
 	Description string
-	Visibility  string
 	Language    string
 	SeedKey     string
 }
@@ -63,7 +62,6 @@ type CreateWorkbookOutput struct {
 type UpdateWorkbookInput struct {
 	Title       string
 	Description string
-	Visibility  string
 	Language    string
 	SeedKey     string
 }
@@ -235,7 +233,7 @@ func (s *WorkbookSeeder) ensureWorkbook(ctx context.Context, organizationID, pub
 
 func (s *WorkbookSeeder) migrateLegacySeedKey(ctx context.Context, organizationID, seedKey string, wb WorkbookListItem) error {
 	if wb.SeedKey == "" {
-		input := UpdateWorkbookInput{Title: wb.Title, Description: wb.Description, Visibility: wb.Visibility, Language: wb.Language, SeedKey: seedKey}
+		input := UpdateWorkbookInput{Title: wb.Title, Description: wb.Description, Language: wb.Language, SeedKey: seedKey}
 		stored, err := s.client.UpdateWorkbook(ctx, organizationID, wb.WorkbookID, input)
 		if err != nil {
 			return fmt.Errorf("assign seed key to workbook %s: %w", wb.WorkbookID, err)
@@ -250,7 +248,7 @@ func (s *WorkbookSeeder) migrateLegacySeedKey(ctx context.Context, organizationI
 	if !found {
 		return nil
 	}
-	input := UpdateWorkbookInput{Title: wb.Title, Description: description, Visibility: wb.Visibility, Language: wb.Language, SeedKey: seedKey}
+	input := UpdateWorkbookInput{Title: wb.Title, Description: description, Language: wb.Language, SeedKey: seedKey}
 	stored, err := s.client.UpdateWorkbook(ctx, organizationID, wb.WorkbookID, input)
 	if err != nil {
 		return fmt.Errorf("remove seed key marker from workbook %s: %w", wb.WorkbookID, err)
@@ -264,7 +262,7 @@ func (s *WorkbookSeeder) migrateLegacySeedKey(ctx context.Context, organizationI
 
 func (s *WorkbookSeeder) restoreSeedKeyMarker(ctx context.Context, organizationID, seedKey string, wb WorkbookListItem, stored string) error {
 	notStored := fmt.Errorf("remove seed key marker from workbook %s: got seed key %q: %w", wb.WorkbookID, stored, ErrSeedKeyNotStored)
-	input := UpdateWorkbookInput{Title: wb.Title, Description: wb.Description, Visibility: wb.Visibility, Language: wb.Language, SeedKey: seedKey}
+	input := UpdateWorkbookInput{Title: wb.Title, Description: wb.Description, Language: wb.Language, SeedKey: seedKey}
 	if _, err := s.client.UpdateWorkbook(ctx, organizationID, wb.WorkbookID, input); err != nil {
 		return fmt.Errorf("restore seed key marker of workbook %s: %w", wb.WorkbookID, errors.Join(notStored, err))
 	}
