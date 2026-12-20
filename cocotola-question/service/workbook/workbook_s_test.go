@@ -13,6 +13,11 @@ import (
 	workbookservice "github.com/mocoarow/cocotola-1.26/cocotola-question/service/workbook"
 )
 
+type workbookFieldVariant struct {
+	name   string
+	fields workbookFields
+}
+
 type workbookFields struct {
 	operatorID     string
 	organizationID string
@@ -37,70 +42,56 @@ func validWorkbookFields() workbookFields {
 	}
 }
 
-func validWorkbookFieldVariants() []struct {
-	name   string
-	fields workbookFields
-} {
+func workbookFieldsWith(set func(f *workbookFields)) workbookFields {
+	f := validWorkbookFields()
+	set(&f)
+	return f
+}
+
+func validWorkbookFieldVariants() []workbookFieldVariant {
 	titleAtMax := validWorkbookFields()
 	titleAtMax.title = strings.Repeat("a", 200)
 	descriptionAtMax := validWorkbookFields()
 	descriptionAtMax.description = strings.Repeat("d", 1000)
 	emptyDescription := validWorkbookFields()
 	emptyDescription.description = ""
-	public := validWorkbookFields()
-	public.visibility = "public"
 	seedKeyAtMax := validWorkbookFields()
 	seedKeyAtMax.seedKey = strings.Repeat("s", 100)
 	emptySeedKey := validWorkbookFields()
 	emptySeedKey.seedKey = ""
 
-	return []struct {
-		name   string
-		fields workbookFields
-	}{
+	return []workbookFieldVariant{
 		{name: "all fields valid", fields: validWorkbookFields()},
 		{name: "title at max length", fields: titleAtMax},
 		{name: "description at max length", fields: descriptionAtMax},
 		{name: "description empty", fields: emptyDescription},
-		{name: "visibility public", fields: public},
 		{name: "seedKey at max length", fields: seedKeyAtMax},
 		{name: "seedKey empty", fields: emptySeedKey},
 	}
 }
 
-func invalidWorkbookFieldVariants() []struct {
-	name   string
-	fields workbookFields
-} {
-	with := func(set func(f *workbookFields)) workbookFields {
-		f := validWorkbookFields()
-		set(&f)
-		return f
-	}
-
-	return []struct {
-		name   string
-		fields workbookFields
-	}{
-		{name: "operatorID empty", fields: with(func(f *workbookFields) { f.operatorID = "" })},
-		{name: "organizationID empty", fields: with(func(f *workbookFields) { f.organizationID = "" })},
-		{name: "targetID empty", fields: with(func(f *workbookFields) { f.targetID = "" })},
-		{name: "title empty", fields: with(func(f *workbookFields) { f.title = "" })},
-		{name: "title over max length", fields: with(func(f *workbookFields) { f.title = strings.Repeat("a", 201) })},
-		{name: "description over max length", fields: with(func(f *workbookFields) { f.description = strings.Repeat("d", 1001) })},
-		{name: "visibility empty", fields: with(func(f *workbookFields) { f.visibility = "" })},
-		{name: "visibility unknown", fields: with(func(f *workbookFields) { f.visibility = "restricted" })},
-		{name: "language empty", fields: with(func(f *workbookFields) { f.language = "" })},
-		{name: "language one letter", fields: with(func(f *workbookFields) { f.language = "e" })},
-		{name: "language three letters", fields: with(func(f *workbookFields) { f.language = "eng" })},
-		{name: "seedKey over max length", fields: with(func(f *workbookFields) { f.seedKey = strings.Repeat("s", 101) })},
+func invalidWorkbookFieldVariants() []workbookFieldVariant {
+	return []workbookFieldVariant{
+		{name: "operatorID empty", fields: workbookFieldsWith(func(f *workbookFields) { f.operatorID = "" })},
+		{name: "organizationID empty", fields: workbookFieldsWith(func(f *workbookFields) { f.organizationID = "" })},
+		{name: "targetID empty", fields: workbookFieldsWith(func(f *workbookFields) { f.targetID = "" })},
+		{name: "title empty", fields: workbookFieldsWith(func(f *workbookFields) { f.title = "" })},
+		{name: "title over max length", fields: workbookFieldsWith(func(f *workbookFields) { f.title = strings.Repeat("a", 201) })},
+		{name: "description over max length", fields: workbookFieldsWith(func(f *workbookFields) { f.description = strings.Repeat("d", 1001) })},
+		{name: "language empty", fields: workbookFieldsWith(func(f *workbookFields) { f.language = "" })},
+		{name: "language one letter", fields: workbookFieldsWith(func(f *workbookFields) { f.language = "e" })},
+		{name: "language three letters", fields: workbookFieldsWith(func(f *workbookFields) { f.language = "eng" })},
+		{name: "seedKey over max length", fields: workbookFieldsWith(func(f *workbookFields) { f.seedKey = strings.Repeat("s", 101) })},
 	}
 }
 
 func Test_NewCreateWorkbookInput_shouldReturnInput_whenFieldsAreValid(t *testing.T) {
 	t.Parallel()
 
-	for _, tt := range validWorkbookFieldVariants() {
+	tests := append(validWorkbookFieldVariants(),
+		workbookFieldVariant{name: "visibility public", fields: workbookFieldsWith(func(f *workbookFields) { f.visibility = "public" })},
+	)
+	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
@@ -129,7 +120,11 @@ func Test_NewCreateWorkbookInput_shouldReturnInput_whenFieldsAreValid(t *testing
 func Test_NewCreateWorkbookInput_shouldReturnErrInvalidArgument_whenFieldIsInvalid(t *testing.T) {
 	t.Parallel()
 
-	for _, tt := range invalidWorkbookFieldVariants() {
+	tests := append(invalidWorkbookFieldVariants(),
+		workbookFieldVariant{name: "visibility empty", fields: workbookFieldsWith(func(f *workbookFields) { f.visibility = "" })},
+		workbookFieldVariant{name: "visibility unknown", fields: workbookFieldsWith(func(f *workbookFields) { f.visibility = "restricted" })},
+	)
+	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
@@ -156,7 +151,7 @@ func Test_NewUpdateWorkbookInput_shouldReturnInput_whenFieldsAreValid(t *testing
 			f := tt.fields
 
 			// when
-			input, err := workbookservice.NewUpdateWorkbookInput(f.operatorID, f.organizationID, f.targetID, f.title, f.description, f.visibility, f.language, f.seedKey)
+			input, err := workbookservice.NewUpdateWorkbookInput(f.operatorID, f.organizationID, f.targetID, f.title, f.description, f.language, f.seedKey)
 
 			// then
 			require.NoError(t, err)
@@ -166,7 +161,6 @@ func Test_NewUpdateWorkbookInput_shouldReturnInput_whenFieldsAreValid(t *testing
 				WorkbookID:     f.targetID,
 				Title:          f.title,
 				Description:    f.description,
-				Visibility:     f.visibility,
 				Language:       f.language,
 				SeedKey:        f.seedKey,
 			}, *input)
@@ -185,7 +179,7 @@ func Test_NewUpdateWorkbookInput_shouldReturnErrInvalidArgument_whenFieldIsInval
 			f := tt.fields
 
 			// when
-			_, err := workbookservice.NewUpdateWorkbookInput(f.operatorID, f.organizationID, f.targetID, f.title, f.description, f.visibility, f.language, f.seedKey)
+			_, err := workbookservice.NewUpdateWorkbookInput(f.operatorID, f.organizationID, f.targetID, f.title, f.description, f.language, f.seedKey)
 
 			// then
 			require.ErrorIs(t, err, domain.ErrInvalidArgument)

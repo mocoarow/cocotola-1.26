@@ -192,20 +192,6 @@ func Test_ReconstructWorkbook_shouldReturnWorkbook(t *testing.T) {
 	assert.Equal(t, 3, wb.Version())
 }
 
-func Test_Workbook_ChangeVisibility_shouldUpdateVisibility(t *testing.T) {
-	t.Parallel()
-
-	// given
-	id, spaceID, ownerID, orgID, title, desc, _, lang, createdAt, updatedAt := validWorkbookArgs()
-	wb, _ := workbook.NewWorkbook(id, spaceID, ownerID, orgID, title, desc, workbook.VisibilityPrivate(), lang, createdAt, updatedAt)
-
-	// when
-	wb.ChangeVisibility(workbook.VisibilityPublic())
-
-	// then
-	assert.True(t, wb.Visibility().IsPublic())
-}
-
 func Test_Workbook_ChangeLanguage_shouldUpdateLanguage(t *testing.T) {
 	t.Parallel()
 

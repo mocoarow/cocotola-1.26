@@ -22,7 +22,7 @@ func newUpdateWorkbookInput(t *testing.T, language string) *workbookservice.Upda
 
 func newUpdateWorkbookInputWithSeedKey(t *testing.T, language string, seedKey string) *workbookservice.UpdateWorkbookInput {
 	t.Helper()
-	input, err := workbookservice.NewUpdateWorkbookInput(fixtureOperatorID, fixtureOrganizationID, fixtureWorkbookID, "Updated Title", "updated desc", "private", language, seedKey)
+	input, err := workbookservice.NewUpdateWorkbookInput(fixtureOperatorID, fixtureOrganizationID, fixtureWorkbookID, "Updated Title", "updated desc", language, seedKey)
 	require.NoError(t, err)
 	return input
 }
@@ -132,7 +132,6 @@ func Test_UpdateWorkbookCommand_shouldReturnError_whenLanguageFailsDomainValidat
 		WorkbookID:     fixtureWorkbookID,
 		Title:          "Title",
 		Description:    "desc",
-		Visibility:     "private",
 		Language:       "JA",
 	}
 
@@ -278,4 +277,23 @@ func Test_UpdateWorkbookCommand_shouldReturnErrInvalidArgument_whenSeedKeyDiffer
 
 	// then
 	require.ErrorIs(t, err, domain.ErrInvalidArgument)
+}
+
+func Test_UpdateWorkbookCommand_shouldKeepVisibility_whenWorkbookIsPublic(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+
+	// given
+	publicWB := domainworkbook.ReconstructWorkbook(fixtureWorkbookID, fixtureSpaceID, fixtureOperatorID, fixtureOrganizationID, "Old Title", "old desc", domainworkbook.VisibilityPublic(), domainworkbook.LanguageJa(), "", 1, fixtureLoadedTime, fixtureLoadedTime)
+	authChecker, wbFinder := newAllowedUpdateMocks(t, publicWB)
+	wbSaver := newMockworkbookSaver(t)
+	wbSaver.On("Save", mock.Anything, mock.Anything).Return(nil)
+	cmd := workbookusecase.NewUpdateWorkbookCommand(wbFinder, wbSaver, authChecker)
+
+	// when
+	_, err := cmd.UpdateWorkbook(ctx, newUpdateWorkbookInput(t, "ja"))
+
+	// then
+	require.NoError(t, err)
+	assert.True(t, publicWB.Visibility().IsPublic())
 }

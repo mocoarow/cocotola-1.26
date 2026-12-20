@@ -90,7 +90,7 @@ func Test_WorkbookRepository_Save_shouldUpdateAndBumpVersion_whenVersionMatches(
 	wb := newWorkbook(t, id, "space-3", "owner-3", "org-3")
 	require.NoError(t, repo.Save(ctx, wb))
 
-	wb.ChangeVisibility(domainworkbook.VisibilityPublic())
+	require.NoError(t, wb.UpdateTitle("Updated Workbook"))
 
 	// when
 	err := repo.Save(ctx, wb)
@@ -101,7 +101,7 @@ func Test_WorkbookRepository_Save_shouldUpdateAndBumpVersion_whenVersionMatches(
 
 	loaded, err := repo.FindByID(ctx, id)
 	require.NoError(t, err)
-	assert.True(t, loaded.Visibility().IsPublic())
+	assert.Equal(t, "Updated Workbook", loaded.Title())
 	assert.Equal(t, 2, loaded.Version())
 }
 
@@ -143,7 +143,7 @@ func Test_WorkbookRepository_Save_shouldReturnErrWorkbookNotFound_whenDocWasDele
 	require.NoError(t, err)
 
 	// when: the stale loaded aggregate tries to save
-	loaded.ChangeVisibility(domainworkbook.VisibilityPublic())
+	require.NoError(t, loaded.UpdateTitle("Updated Workbook"))
 	err = repo.Save(ctx, loaded)
 
 	// then: callers see a domain not-found, not a generic error
