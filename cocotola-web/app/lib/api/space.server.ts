@@ -24,23 +24,14 @@ const listSpacesResponseSchema = z.object({
 const parseSpaceList = (raw: unknown): Space[] => listSpacesResponseSchema.parse(raw).spaces;
 
 export async function listSpaces(client: BackendClient): Promise<Space[]> {
-  console.info("[space] listSpaces called");
-
-  const spaces = await client.get("auth", "/api/v1/auth/space", {
+  return client.get("auth", "/api/v1/auth/space", {
     source: "space:listSpaces",
     errorMessage: "Failed to fetch spaces",
     parse: parseSpaceList,
   });
-  console.info(`[space] listSpaces succeeded: count=${spaces.length}`);
-  return spaces;
 }
 
 export async function findPrivateSpace(client: BackendClient): Promise<Space | undefined> {
-  console.info("[space] findPrivateSpace called");
   const spaces = await listSpaces(client);
-  const privateSpace = spaces.find((s) => s.spaceType === "private" && !s.deleted);
-  console.info(
-    `[space] findPrivateSpace result: found=${!!privateSpace}, spaceId=${privateSpace?.spaceId ?? "none"}`,
-  );
-  return privateSpace;
+  return spaces.find((s) => s.spaceType === "private" && !s.deleted);
 }

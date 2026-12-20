@@ -451,6 +451,37 @@ describe("getUserPreferencesOrNull", () => {
     expect(prefs).toBeNull();
   });
 
+  it.each([
+    {
+      name: "/auth/me returns 503",
+      arrange: () => fetchMock.mockResolvedValue(new Response(null, { status: 503 })),
+    },
+    {
+      name: "the /auth/me body is not JSON",
+      arrange: () => fetchMock.mockResolvedValue(new Response("<html>", { status: 200 })),
+    },
+    {
+      name: "fetch rejects",
+      arrange: () => fetchMock.mockRejectedValue(new TypeError("network")),
+    },
+    {
+      name: "the metadata server returns 503",
+      arrange: () => {
+        vi.stubEnv("APP_ENV", "production");
+        fetchMock.mockResolvedValue(new Response(null, { status: 503 }));
+      },
+    },
+  ])("should log one error when $name", async ({ arrange }) => {
+    // given
+    arrange();
+
+    // when
+    await getUserPreferencesOrNull(newClient());
+
+    // then
+    expect(console.error).toHaveBeenCalledOnce();
+  });
+
   it("should throw redirect to /login when /auth/me returns 401", async () => {
     // given
     fetchMock.mockResolvedValue(unauthorizedResponse());

@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import "~/i18n/config";
 
@@ -67,7 +67,7 @@ vi.mock("react-router", async (importOriginal) => {
 import { useLoaderData, useNavigate } from "react-router";
 import { createBackendClient } from "~/lib/api/client.server";
 import { getStudyQuestions, recordAnswer } from "~/lib/api/study.server";
-import { backendClientSentinel } from "~/lib/api/test-helpers";
+import { backendClientSentinel, spyConsoleOutput } from "~/lib/api/test-helpers";
 import { getUserPreferencesOrNull } from "~/lib/api/user-setting.server";
 import { getWorkbook } from "~/lib/api/workbook.server";
 import { requireAuth } from "~/lib/auth/require-auth.server";
@@ -1104,6 +1104,10 @@ describe("StudyPage action", () => {
     });
   });
 
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   function buildActionArgs(answer: string, url = "http://localhost/workbooks/wb-1/study") {
     const request = new Request(url, {
       method: "POST",
@@ -1199,6 +1203,21 @@ describe("StudyPage action", () => {
 
     // then
     expect(result).toEqual({ ok: false, errorKey: "workbooks.study.errors.answerNotSaved" });
+  });
+
+  it.each([
+    409, 503,
+  ])("should not log again when the client already logged a %i failure", async (status) => {
+    // given
+    const consoleOutput = spyConsoleOutput();
+    vi.mocked(recordAnswer).mockRejectedValue(new Response("", { status }));
+    const args = buildActionArgs(JSON.stringify({ type: "word_fill", correct: true }));
+
+    // when
+    await action(args);
+
+    // then
+    expect(consoleOutput()).toBe("");
   });
 
   it.each([401, 403, 404])("should rethrow when recording fails with %i", async (status) => {

@@ -1,4 +1,5 @@
 import { fetchWithIdToken, getAuthUrl } from "./fetch.server";
+import { UpstreamError } from "./upstream-error";
 
 type ExchangeResult = {
   accessToken: string;
@@ -9,10 +10,6 @@ export async function exchangeSupabaseToken(
   supabaseJwt: string,
   organizationName: string,
 ): Promise<ExchangeResult> {
-  console.info(
-    `[auth] exchangeSupabaseToken called: organizationName=${organizationName}, jwtLength=${supabaseJwt.length}`,
-  );
-
   const authUrl = getAuthUrl();
 
   const apiKey = process.env.AUTH_API_KEY;
@@ -21,8 +18,6 @@ export async function exchangeSupabaseToken(
   }
 
   const url = `${authUrl}/api/v1/internal/auth/supabase/exchange`;
-  console.info(`[auth] calling token exchange: url=${url}`);
-
   const response = await fetchWithIdToken(authUrl, url, {
     method: "POST",
     headers: {
@@ -33,13 +28,10 @@ export async function exchangeSupabaseToken(
   });
 
   if (!response.ok) {
-    console.error(`[auth] token exchange failed: status=${response.status}`);
-    throw new Error(`Token exchange failed (${response.status})`);
+    throw new UpstreamError("Token exchange", response.status);
   }
 
-  const data = (await response.json()) as ExchangeResult;
-  console.info("[auth] token exchange succeeded");
-  return data;
+  return (await response.json()) as ExchangeResult;
 }
 
 const AUTH_REQUEST_TIMEOUT_MS = 3_000;
@@ -68,7 +60,7 @@ export async function refreshAccessToken(refreshToken: string): Promise<RefreshR
     return { kind: "unauthorized" };
   }
   if (!response.ok) {
-    throw new Error(`Token refresh failed (${response.status})`);
+    throw new UpstreamError("Token refresh", response.status);
   }
 
   const accessToken = readAccessToken(await response.json());
@@ -101,8 +93,7 @@ export async function revokeRefreshToken(
     return { kind: "unauthorized" };
   }
   if (!response.ok) {
-    console.error(`[auth] token revoke failed: status=${response.status}`);
-    throw new Error(`Token revoke failed (${response.status})`);
+    throw new UpstreamError("Token revoke", response.status);
   }
   return { kind: "revoked" };
 }

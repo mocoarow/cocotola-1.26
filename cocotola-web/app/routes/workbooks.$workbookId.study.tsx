@@ -147,7 +147,6 @@ export async function action({ request, params, context }: Route.ActionArgs) {
     return { ok: true, result };
   } catch (error) {
     if (error instanceof Response && isConflictOrServerError(error.status)) {
-      console.warn(`[study action] answer not saved: status=${error.status}`);
       return { ok: false, errorKey: ANSWER_NOT_SAVED_ERROR_KEY };
     }
     throw error;

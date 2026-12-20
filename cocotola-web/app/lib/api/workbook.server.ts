@@ -45,16 +45,12 @@ function workbookPath(workbookId: string): string {
 }
 
 export async function listWorkbooks(client: BackendClient, spaceId: string): Promise<Workbook[]> {
-  console.info(`[workbook] listWorkbooks called: spaceId=${spaceId}`);
-
   const path = `/api/v1/workbook?spaceId=${encodeURIComponent(spaceId)}`;
-  const workbooks = await client.get("question", path, {
+  return client.get("question", path, {
     source: "workbook:listWorkbooks",
     errorMessage: "Failed to fetch workbooks",
     parse: parseWorkbookList,
   });
-  console.info(`[workbook] listWorkbooks succeeded: count=${workbooks.length}`);
-  return workbooks;
 }
 
 export async function createWorkbook(
@@ -67,19 +63,13 @@ export async function createWorkbook(
     language: string;
   },
 ): Promise<Workbook> {
-  console.info(
-    `[workbook] createWorkbook called: spaceId=${data.spaceId}, titleLength=${data.title.length}`,
-  );
-
-  const workbook = await client.post("question", "/api/v1/workbook", {
+  return client.post("question", "/api/v1/workbook", {
     source: "workbook:createWorkbook",
     errorMessage: "Failed to create workbook",
     body: data,
     mapError: workbookSaveError,
     parse: parseWorkbook,
   });
-  console.info(`[workbook] createWorkbook succeeded: workbookId=${workbook.workbookId}`);
-  return workbook;
 }
 
 export async function getWorkbook(client: BackendClient, workbookId: string): Promise<Workbook> {
@@ -105,11 +95,8 @@ export async function updateWorkbook(
 }
 
 export async function deleteWorkbook(client: BackendClient, workbookId: string): Promise<void> {
-  console.info(`[workbook] deleteWorkbook called: workbookId=${workbookId}`);
-
   await client.delete("question", workbookPath(workbookId), {
     source: "workbook:deleteWorkbook",
     errorMessage: "Failed to delete workbook",
   });
-  console.info(`[workbook] deleteWorkbook succeeded: workbookId=${workbookId}`);
 }

@@ -1,6 +1,11 @@
-import { format } from "node:util";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { catchError, jsonResponse, newClient, unauthorizedResponse } from "./test-helpers";
+import {
+  catchError,
+  jsonResponse,
+  newClient,
+  spyConsoleOutput,
+  unauthorizedResponse,
+} from "./test-helpers";
 import {
   createWorkbook,
   deleteWorkbook,
@@ -190,8 +195,9 @@ describe("createWorkbook", () => {
     });
   });
 
-  it("should not log the title via console.info", async () => {
+  it("should not log the title", async () => {
     // given
+    const consoleOutput = spyConsoleOutput();
     fetchMock.mockResolvedValue(jsonResponse(buildWorkbook(), 201));
     const title = "secret-title-7f3a";
 
@@ -199,11 +205,7 @@ describe("createWorkbook", () => {
     await createWorkbook(newClient(), { ...CREATE_DATA, title });
 
     // then
-    const logged = vi
-      .mocked(console.info)
-      .mock.calls.map((args) => format(...args))
-      .join("\n");
-    expect(logged).not.toContain(title);
+    expect(consoleOutput()).not.toContain(title);
   });
 
   it("should throw WorkbookValidationError when API rejects the input", async () => {

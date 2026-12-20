@@ -1,5 +1,6 @@
 import { type RouterContextProvider, redirect } from "react-router";
 import { revokeRefreshToken } from "~/lib/api/auth.server";
+import { UpstreamError } from "~/lib/api/upstream-error";
 import { authContext } from "~/lib/auth/refresh-middleware.server";
 import { destroySession, getSession } from "~/lib/auth/session.server";
 import { createSupabaseServerClient } from "~/lib/supabase/server";
@@ -19,9 +20,15 @@ async function revokeOnLogout(
   try {
     await revokeRefreshToken(auth.accessToken, refreshToken);
   } catch (error) {
-    const errorName = error instanceof Error ? error.name : typeof error;
-    console.error(`[logout] refresh token revoke failed: error=${errorName}`);
+    console.error(`[logout] refresh token revoke failed: ${describeRevokeError(error)}`);
   }
+}
+
+function describeRevokeError(error: unknown): string {
+  if (error instanceof UpstreamError) {
+    return `error=${error.name}, target=${error.target}, status=${error.status}`;
+  }
+  return `error=${error instanceof Error ? error.name : typeof error}`;
 }
 
 export async function action({ request, context }: Route.ActionArgs) {

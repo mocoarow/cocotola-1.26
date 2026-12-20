@@ -14,7 +14,7 @@ import {
 import { requireAuth } from "~/lib/auth/require-auth.server";
 import { detectBrowserTimezone, isValidIanaTimezoneShape } from "~/lib/format/local-date";
 import { MAX_DAILY_GOAL, MIN_DAILY_GOAL } from "~/lib/format/user-setting-bounds";
-import { isRedirectResponse } from "~/lib/route-error";
+import { isLoggedByClient, isRedirectResponse } from "~/lib/route-error";
 
 import type { Route } from "./+types/settings";
 
@@ -56,7 +56,9 @@ async function savePreferenceField<F extends string>(
     if (isRedirectResponse(err)) {
       throw err;
     }
-    console.error(`[settings] save ${field} failed`, err);
+    if (!isLoggedByClient(err)) {
+      console.error(`[settings] save ${field} failed`, err);
+    }
     return { field, ok: false };
   }
 }
