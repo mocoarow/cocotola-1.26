@@ -13,7 +13,6 @@ import (
 	libhandler "github.com/mocoarow/cocotola-1.26/cocotola-lib/controller/handler"
 
 	authapi "github.com/mocoarow/cocotola-1.26/cocotola-auth/api"
-	"github.com/mocoarow/cocotola-1.26/cocotola-auth/controller"
 	authzhandler "github.com/mocoarow/cocotola-1.26/cocotola-auth/controller/handler/authz"
 	"github.com/mocoarow/cocotola-1.26/cocotola-auth/domain"
 )
@@ -24,26 +23,17 @@ var (
 	fixtureOtherID   = domain.MustParseAppUserID("00000000-0000-7000-8000-000000000099")
 )
 
-func fakeAuthMiddleware(userID domain.AppUserID, loginID string, organizationName string) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		c.Set(controller.ContextFieldUserID{}, userID.String())
-		c.Set(controller.ContextFieldLoginID{}, loginID)
-		c.Set(controller.ContextFieldOrganizationName{}, organizationName)
-		c.Next()
-	}
-}
-
-func initAuthzRouter(_ context.Context, t *testing.T, authzChecker *MockAuthorizationChecker, authMiddleware gin.HandlerFunc) *gin.Engine {
+func initAuthzRouter(_ context.Context, t *testing.T, authzChecker *MockAuthorizationChecker) *gin.Engine {
 	t.Helper()
 
 	router, err := libhandler.InitRootRouterGroup(context.Background(), serverConfig, domain.AppName)
 	require.NoError(t, err)
 	api := router.Group("api")
 	v1 := api.Group("v1")
-	authV1 := v1.Group("auth")
+	internalAuth := v1.Group("internal/auth")
 
 	checkHandler := authzhandler.NewCheckHandler(authzChecker)
-	authzhandler.InitAuthzRouter(checkHandler, authV1, authMiddleware)
+	authzhandler.InitAuthzRouter(checkHandler, internalAuth)
 
 	return router
 }

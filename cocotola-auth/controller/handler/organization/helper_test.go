@@ -13,35 +13,23 @@ import (
 	libhandler "github.com/mocoarow/cocotola-1.26/cocotola-lib/controller/handler"
 
 	authapi "github.com/mocoarow/cocotola-1.26/cocotola-auth/api"
-	"github.com/mocoarow/cocotola-1.26/cocotola-auth/controller"
 	orghandler "github.com/mocoarow/cocotola-1.26/cocotola-auth/controller/handler/organization"
 	"github.com/mocoarow/cocotola-1.26/cocotola-auth/domain"
 )
 
-var fixtureAppUserID = domain.MustParseAppUserID("00000000-0000-7000-8000-000000000020")
-
 var fixtureOrgID = domain.MustParseOrganizationID("00000000-0000-7000-8000-000000000010")
 
-func fakeAuthMiddleware(userID domain.AppUserID, loginID string, organizationName string) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		c.Set(controller.ContextFieldUserID{}, userID.String())
-		c.Set(controller.ContextFieldLoginID{}, loginID)
-		c.Set(controller.ContextFieldOrganizationName{}, organizationName)
-		c.Next()
-	}
-}
-
-func initOrgRouter(_ context.Context, t *testing.T, orgFinder *MockFinder, authMiddleware gin.HandlerFunc) *gin.Engine {
+func initOrgRouter(_ context.Context, t *testing.T, orgFinder *MockFinder) *gin.Engine {
 	t.Helper()
 
 	router, err := libhandler.InitRootRouterGroup(context.Background(), serverConfig, domain.AppName)
 	require.NoError(t, err)
 	api := router.Group("api")
 	v1 := api.Group("v1")
-	authV1 := v1.Group("auth")
+	internalAuth := v1.Group("internal/auth")
 
 	findOrgHandler := orghandler.NewFindOrganizationHandler(orgFinder)
-	orghandler.InitOrganizationRouter(findOrgHandler, authV1, authMiddleware)
+	orghandler.InitOrganizationRouter(findOrgHandler, internalAuth)
 
 	return router
 }

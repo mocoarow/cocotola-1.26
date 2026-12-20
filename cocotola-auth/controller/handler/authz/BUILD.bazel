@@ -33,7 +33,6 @@ smart_go_test(
     deps = [
         ":authz",
         "//cocotola-auth/api",
-        "//cocotola-auth/controller",
         "//cocotola-auth/domain",
         "//cocotola-auth/domain/rbac",
         "//cocotola-auth/service/authz",
