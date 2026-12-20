@@ -15,6 +15,7 @@ go_library(
     importpath = "github.com/mocoarow/cocotola-1.26/cocotola-question/usecase/workbook",
     visibility = ["//visibility:public"],
     deps = [
+        "//cocotola-lib/usecase/occ",
         "//cocotola-question/domain",
         "//cocotola-question/domain/workbook",
         "//cocotola-question/service/workbook",

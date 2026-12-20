@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { ConfirmDialogProvider } from "~/components/confirm-dialog-provider";
 import type { SharedWorkbook } from "~/lib/api/sharing.server";
 import type { Workbook } from "~/lib/api/workbook.server";
@@ -63,7 +63,7 @@ import i18n from "~/i18n/config";
 import { createBackendClient } from "~/lib/api/client.server";
 import { listSharedWorkbooks, unshareWorkbook } from "~/lib/api/sharing.server";
 import { findPrivateSpace } from "~/lib/api/space.server";
-import { backendClientSentinel } from "~/lib/api/test-helpers";
+import { backendClientSentinel, catchError } from "~/lib/api/test-helpers";
 import {
   createWorkbook as createWorkbookApi,
   deleteWorkbook,
@@ -555,6 +555,20 @@ describe("WorkbooksIndex action", () => {
 
       // then
       expect(vi.mocked(createWorkbookApi).mock.calls[0][0]).toBe(backendClient);
+    });
+
+    it("should log a warning when there is no private space", async () => {
+      // given
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      onTestFinished(() => warn.mockRestore());
+      vi.mocked(findPrivateSpace).mockResolvedValue(undefined);
+      const args = buildActionArgs({ ...CREATE_ENTRIES, language: "fr" });
+
+      // when
+      await catchError(action(args));
+
+      // then
+      expect(warn.mock.calls).toEqual([["[workbooks] create rejected: no private space"]]);
     });
 
     it("should send the selected language", async () => {

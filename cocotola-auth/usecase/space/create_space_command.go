@@ -24,7 +24,7 @@ type organizationFinderByName interface {
 }
 
 type eventPublisher interface {
-	Publish(event domain.Event)
+	Publish(ctx context.Context, event domain.Event)
 }
 
 type authorizationChecker interface {
@@ -86,7 +86,7 @@ func (c *CreateSpaceCommand) CreateSpace(ctx context.Context, input *spaceservic
 		return nil, fmt.Errorf("provision space: %w", err)
 	}
 
-	c.publisher.Publish(domain.NewSpaceCreated(s.ID(), org.ID(), input.OperatorID, keyName, input.Name, input.SpaceType, time.Now()))
+	c.publisher.Publish(ctx, domain.NewSpaceCreated(s.ID(), org.ID(), input.OperatorID, keyName, input.Name, input.SpaceType, time.Now()))
 
 	output, err := spaceservice.NewCreateSpaceOutput(s.ID(), org.ID(), input.OperatorID, keyName, input.Name, input.SpaceType, false)
 	if err != nil {

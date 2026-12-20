@@ -1,4 +1,4 @@
-import { isRedirectResponse } from "~/lib/route-error";
+import { isLoggedByClient, isRedirectResponse } from "~/lib/route-error";
 
 import type { BackendClient } from "./client.server";
 
@@ -44,7 +44,9 @@ export async function getUserPreferencesOrNull(
     return await getUserPreferences(client);
   } catch (e) {
     if (isRedirectResponse(e)) throw e;
-    console.error("[user-setting] /auth/me failed (degraded render):", e);
+    if (!isLoggedByClient(e)) {
+      console.error("[user-setting] /auth/me failed (degraded render):", e);
+    }
     return null;
   }
 }
@@ -95,36 +97,30 @@ async function putUserSetting(
 
 /** Updates the authenticated user's preferred language. */
 export async function updateUserLanguage(client: BackendClient, language: string): Promise<void> {
-  console.info(`[user-setting] updateUserLanguage called: languageLength=${language.length}`);
   await putUserSetting(
     client,
     "/api/v1/auth/user-setting/language",
     { language },
     "user-setting:updateUserLanguage",
   );
-  console.info("[user-setting] updateUserLanguage succeeded");
 }
 
 /** Updates the authenticated user's daily problem goal. */
 export async function updateUserDailyGoal(client: BackendClient, dailyGoal: number): Promise<void> {
-  console.info(`[user-setting] updateUserDailyGoal called: dailyGoal=${dailyGoal}`);
   await putUserSetting(
     client,
     "/api/v1/auth/user-setting/daily-goal",
     { dailyGoal },
     "user-setting:updateUserDailyGoal",
   );
-  console.info("[user-setting] updateUserDailyGoal succeeded");
 }
 
 /** Updates the authenticated user's preferred IANA timezone. */
 export async function updateUserTimezone(client: BackendClient, timezone: string): Promise<void> {
-  console.info(`[user-setting] updateUserTimezone called: timezoneLength=${timezone.length}`);
   await putUserSetting(
     client,
     "/api/v1/auth/user-setting/timezone",
     { timezone },
     "user-setting:updateUserTimezone",
   );
-  console.info("[user-setting] updateUserTimezone succeeded");
 }

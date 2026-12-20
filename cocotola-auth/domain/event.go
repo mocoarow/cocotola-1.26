@@ -1,6 +1,9 @@
 package domain
 
-import "time"
+import (
+	"context"
+	"time"
+)
 
 // EventTypeAppUserCreated is the event type identifier for AppUserCreated.
 const EventTypeAppUserCreated = "AppUserCreated"
@@ -8,12 +11,13 @@ const EventTypeAppUserCreated = "AppUserCreated"
 // Event represents a domain event that occurred within an aggregate.
 type Event interface {
 	EventType() string
+	AggregateID() string
 	OccurredAt() time.Time
 }
 
 // EventPublisher publishes domain events asynchronously.
 type EventPublisher interface {
-	Publish(event Event)
+	Publish(ctx context.Context, event Event)
 }
 
 type baseEvent struct {
@@ -44,6 +48,9 @@ func NewAppUserCreated(appUserID AppUserID, organizationID OrganizationID, login
 
 // EventType returns the event type identifier.
 func (e AppUserCreated) EventType() string { return EventTypeAppUserCreated }
+
+// AggregateID returns the created user's ID as a string.
+func (e AppUserCreated) AggregateID() string { return e.appUserID.String() }
 
 // AppUserID returns the created user's ID.
 func (e AppUserCreated) AppUserID() AppUserID { return e.appUserID }
@@ -78,6 +85,9 @@ func NewGroupCreated(groupID GroupID, organizationID OrganizationID, name string
 
 // EventType returns the event type identifier.
 func (e GroupCreated) EventType() string { return EventTypeGroupCreated }
+
+// AggregateID returns the created group's ID as a string.
+func (e GroupCreated) AggregateID() string { return e.groupID.String() }
 
 // GroupID returns the created group's ID.
 func (e GroupCreated) GroupID() GroupID { return e.groupID }
@@ -118,6 +128,9 @@ func NewSpaceCreated(spaceID SpaceID, organizationID OrganizationID, ownerID App
 
 // EventType returns the event type identifier.
 func (e SpaceCreated) EventType() string { return EventTypeSpaceCreated }
+
+// AggregateID returns the created space's ID as a string.
+func (e SpaceCreated) AggregateID() string { return e.spaceID.String() }
 
 // SpaceID returns the created space's ID.
 func (e SpaceCreated) SpaceID() SpaceID { return e.spaceID }

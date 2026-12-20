@@ -8,7 +8,7 @@ import {
   supabaseAuthStorageKey,
 } from "~/lib/auth/callback-diagnostics.server";
 import { commitSession, getSession } from "~/lib/auth/session.server";
-import { isRedirectResponse } from "~/lib/route-error";
+import { isLoggedByClient, isRedirectResponse } from "~/lib/route-error";
 import { createSupabaseServerClient } from "~/lib/supabase/server";
 import type { Route } from "./+types/auth.callback";
 
@@ -90,7 +90,9 @@ export async function loader({ request }: Route.LoaderArgs) {
     // Swallowing the 401 redirect would send the user to "/" only for the
     // next loader to hit the same 401 and bounce to /login.
     if (isRedirectResponse(e)) throw e;
-    console.error("[auth.callback] language sync failed (non-fatal):", e);
+    if (!isLoggedByClient(e)) {
+      console.error("[auth.callback] language sync failed (non-fatal):", e);
+    }
   }
 
   console.info("[auth.callback] session created, redirecting to /");

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { exchangeSupabaseToken, refreshAccessToken, revokeRefreshToken } from "./auth.server";
 import { catchError, spyConsoleOutput } from "./test-helpers";
+import { UpstreamError } from "./upstream-error";
 
 const fetchMock = vi.fn();
 vi.stubGlobal("fetch", fetchMock);
@@ -47,7 +48,19 @@ describe("exchangeSupabaseToken", () => {
     const error = await catchError(exchangeSupabaseToken("supabase-jwt", "org"));
 
     // then
-    expect(error).toEqual(new Error("Token exchange failed (400)"));
+    expect(error).toEqual(new UpstreamError("Token exchange", 400));
+  });
+
+  it("should leave logging to the caller when the API rejects the exchange", async () => {
+    // given
+    const consoleOutput = spyConsoleOutput();
+    fetchMock.mockResolvedValue(jsonResponse(500, ERROR_BODY));
+
+    // when
+    await catchError(exchangeSupabaseToken("supabase-jwt", "org"));
+
+    // then
+    expect(consoleOutput()).toBe("");
   });
 });
 
@@ -126,6 +139,18 @@ describe("refreshAccessToken", () => {
 
     // then
     expect(result).toEqual({ kind: "unauthorized" });
+  });
+
+  it("should log the rejection when the API returns 401", async () => {
+    // given
+    const consoleOutput = spyConsoleOutput();
+    fetchMock.mockResolvedValue(jsonResponse(401, { code: "invalid_refresh_token" }));
+
+    // when
+    await refreshAccessToken("rt");
+
+    // then
+    expect(consoleOutput()).toBe("[auth] token refresh rejected: status=401");
   });
 
   it("should reject when the API returns 500", async () => {
@@ -235,6 +260,18 @@ describe("revokeRefreshToken", () => {
     expect(result).toEqual({ kind: "unauthorized" });
   });
 
+  it("should log the rejection when the API returns 401", async () => {
+    // given
+    const consoleOutput = spyConsoleOutput();
+    fetchMock.mockResolvedValue(new Response(null, { status: 401 }));
+
+    // when
+    await revokeRefreshToken("at", "rt");
+
+    // then
+    expect(consoleOutput()).toBe("[auth] token revoke rejected: status=401");
+  });
+
   it.each([{ status: 404 }, { status: 500 }])("should reject when the API returns $status", async ({
     status,
   }) => {
@@ -242,7 +279,22 @@ describe("revokeRefreshToken", () => {
     fetchMock.mockResolvedValue(jsonResponse(status, { code: "error" }));
 
     // when / then
-    await expect(revokeRefreshToken("at", "rt")).rejects.toThrow(`Token revoke failed (${status})`);
+    await expect(revokeRefreshToken("at", "rt")).rejects.toMatchObject({
+      target: "Token revoke",
+      status,
+    });
+  });
+
+  it("should leave logging to the caller when the API returns 500", async () => {
+    // given
+    const consoleOutput = spyConsoleOutput();
+    fetchMock.mockResolvedValue(jsonResponse(500, { code: "error" }));
+
+    // when
+    await catchError(revokeRefreshToken("at", "rt"));
+
+    // then
+    expect(consoleOutput()).toBe("");
   });
 
   it("should reject when fetch times out", async () => {

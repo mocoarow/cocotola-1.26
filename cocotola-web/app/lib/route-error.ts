@@ -17,6 +17,11 @@ export function isRedirectResponse(error: unknown): error is Response {
   );
 }
 
+/** client.server.ts logs every failure it throws as a Response. */
+export function isLoggedByClient(error: unknown): boolean {
+  return error instanceof Response;
+}
+
 export function isConflictOrServerError(status: number): boolean {
   return status === STATUS_CONFLICT || isServerErrorStatus(status);
 }

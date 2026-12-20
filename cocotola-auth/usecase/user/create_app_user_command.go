@@ -16,7 +16,7 @@ type organizationFinderByName interface {
 }
 
 type eventPublisher interface {
-	Publish(event domain.Event)
+	Publish(ctx context.Context, event domain.Event)
 }
 
 type passwordHasher interface {
@@ -85,7 +85,7 @@ func (c *CreateAppUserCommand) CreateAppUser(ctx context.Context, input *userser
 	appUserID := user.ID()
 
 	// Publish domain event for eventual consistency with ActiveUserList.
-	c.publisher.Publish(domain.NewAppUserCreated(appUserID, org.ID(), input.LoginID, time.Now()))
+	c.publisher.Publish(ctx, domain.NewAppUserCreated(appUserID, org.ID(), input.LoginID, time.Now()))
 
 	output, err := userservice.NewCreateAppUserOutput(appUserID, org.ID(), input.LoginID, true)
 	if err != nil {

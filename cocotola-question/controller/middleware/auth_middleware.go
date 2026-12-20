@@ -24,29 +24,35 @@ func NewAuthMiddleware(fetcher AuthMeFetcher) gin.HandlerFunc {
 	logger := slog.Default().With(slog.String(liblogging.LoggerNameKey, domain.AppName+"-AuthMiddleware"))
 
 	return func(c *gin.Context) {
-		ctx, span := tracer.Start(c.Request.Context(), "AuthMiddleware")
-		defer span.End()
-
-		c.Request = c.Request.WithContext(ctx)
-
-		authorization := c.GetHeader("Authorization")
-		if authorization == "" {
-			logger.InfoContext(ctx, "no Authorization header")
-			c.AbortWithStatus(http.StatusUnauthorized)
+		if !authenticate(c, logger, fetcher) {
+			c.Abort()
 			return
 		}
-
-		me, err := fetcher.FetchMe(ctx, authorization)
-		if err != nil {
-			c.AbortWithStatus(authErrorStatus(ctx, logger, err))
-			return
-		}
-
-		c.Set(controller.ContextFieldUserID{}, me.UserID)
-		c.Set(controller.ContextFieldOrganizationName{}, me.OrganizationName)
-		c.Set(controller.ContextFieldUserLanguage{}, me.Language)
 		c.Next()
 	}
+}
+
+func authenticate(c *gin.Context, logger *slog.Logger, fetcher AuthMeFetcher) bool {
+	ctx, span := tracer.Start(c.Request.Context(), "AuthMiddleware")
+	defer span.End()
+
+	authorization := c.GetHeader("Authorization")
+	if authorization == "" {
+		logger.InfoContext(ctx, "no Authorization header")
+		c.Status(http.StatusUnauthorized)
+		return false
+	}
+
+	me, err := fetcher.FetchMe(ctx, authorization)
+	if err != nil {
+		c.Status(authErrorStatus(ctx, logger, err))
+		return false
+	}
+
+	c.Set(controller.ContextFieldUserID{}, me.UserID)
+	c.Set(controller.ContextFieldOrganizationName{}, me.OrganizationName)
+	c.Set(controller.ContextFieldUserLanguage{}, me.Language)
+	return true
 }
 
 func authErrorStatus(ctx context.Context, logger *slog.Logger, err error) int {

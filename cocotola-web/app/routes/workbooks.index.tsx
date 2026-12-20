@@ -64,6 +64,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 async function handleCreateIntent(client: BackendClient, formData: FormData) {
   const privateSpace = await findPrivateSpace(client);
   if (!privateSpace) {
+    console.warn("[workbooks] create rejected: no private space");
     throw new Response("No private space found", { status: 400 });
   }
   const title = String(formData.get("title") ?? "").trim();

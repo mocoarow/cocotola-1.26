@@ -12,6 +12,7 @@ vi.mock("~/lib/api/auth.server", () => ({
 }));
 
 import { revokeRefreshToken } from "~/lib/api/auth.server";
+import { UpstreamError } from "~/lib/api/upstream-error";
 import { authContext } from "~/lib/auth/refresh-middleware.server";
 import { commitSession, getSession, SESSION_COOKIE_NAME } from "~/lib/auth/session.server";
 import { createSupabaseServerClient } from "~/lib/supabase/server";
@@ -159,6 +160,29 @@ describe("logout action", () => {
 
     // then
     expect(signOut).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    {
+      name: "the failed call and its status when the revoke gets an error response",
+      error: new UpstreamError("Token revoke", 503),
+      log: "[logout] refresh token revoke failed: error=UpstreamError, target=Token revoke, status=503",
+    },
+    {
+      name: "only the error name when the revoke gets no response",
+      error: new TypeError("network"),
+      log: "[logout] refresh token revoke failed: error=TypeError",
+    },
+  ])("should log $name", async ({ error, log }) => {
+    // given
+    mockedRevoke.mockRejectedValue(error);
+    const request = await requestWithSession({ accessToken: "at", refreshToken: "rt" });
+
+    // when
+    await runAction(request, contextWithAccessToken("at"));
+
+    // then
+    expect(vi.mocked(console.error).mock.calls).toEqual([[log]]);
   });
 
   it("should not revoke when the session has no refresh token", async () => {

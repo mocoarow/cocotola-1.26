@@ -132,6 +132,23 @@ func Test_DeleteQuestionCommand_shouldNotRetry_whenActiveListSaveFailsWithOtherE
 	activeListSaver.AssertNumberOfCalls(t, "Save", 1)
 }
 
+func Test_DeleteQuestionCommand_shouldIdentifyQuestionAndWorkbookInError_whenActiveListSaveFails(t *testing.T) {
+	t.Parallel()
+
+	// given
+	activeListFinder := newMockactiveQuestionListFinder(t)
+	activeListFinder.On("FindByWorkbookID", mock.Anything, fixtureWorkbookID).Return(fixtureVersionedActiveQuestionList(t, 1, fixtureQuestionID), nil)
+	activeListSaver := newMockactiveQuestionListSaver(t)
+	activeListSaver.On("Save", mock.Anything, mock.Anything).Return(errors.New("firestore unavailable"))
+	cmd := questionusecase.NewDeleteQuestionCommand(acceptingQuestionDeleter(t), existingWorkbookFinder(t), activeListFinder, activeListSaver, allowWorkbookAction(t, domain.ActionDeleteQuestion()))
+
+	// when
+	err := cmd.DeleteQuestion(context.Background(), newDeleteQuestionInput(t))
+
+	// then
+	require.ErrorContains(t, err, "question "+fixtureQuestionID+" from active list: update active list of workbook "+fixtureWorkbookID)
+}
+
 func Test_DeleteQuestionCommand_shouldSaveRereadActiveList_whenActiveListSaveConflicts(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()

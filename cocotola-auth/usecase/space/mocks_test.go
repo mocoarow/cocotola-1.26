@@ -220,8 +220,8 @@ func (_m *mockeventPublisher) EXPECT() *mockeventPublisher_Expecter {
 }
 
 // Publish provides a mock function for the type mockeventPublisher
-func (_mock *mockeventPublisher) Publish(event domain.Event) {
-	_mock.Called(event)
+func (_mock *mockeventPublisher) Publish(ctx context.Context, event domain.Event) {
+	_mock.Called(ctx, event)
 	return
 }
 
@@ -231,19 +231,25 @@ type mockeventPublisher_Publish_Call struct {
 }
 
 // Publish is a helper method to define mock.On call
+//   - ctx context.Context
 //   - event domain.Event
-func (_e *mockeventPublisher_Expecter) Publish(event interface{}) *mockeventPublisher_Publish_Call {
-	return &mockeventPublisher_Publish_Call{Call: _e.mock.On("Publish", event)}
+func (_e *mockeventPublisher_Expecter) Publish(ctx interface{}, event interface{}) *mockeventPublisher_Publish_Call {
+	return &mockeventPublisher_Publish_Call{Call: _e.mock.On("Publish", ctx, event)}
 }
 
-func (_c *mockeventPublisher_Publish_Call) Run(run func(event domain.Event)) *mockeventPublisher_Publish_Call {
+func (_c *mockeventPublisher_Publish_Call) Run(run func(ctx context.Context, event domain.Event)) *mockeventPublisher_Publish_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		var arg0 domain.Event
+		var arg0 context.Context
 		if args[0] != nil {
-			arg0 = args[0].(domain.Event)
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 domain.Event
+		if args[1] != nil {
+			arg1 = args[1].(domain.Event)
 		}
 		run(
 			arg0,
+			arg1,
 		)
 	})
 	return _c
@@ -254,7 +260,7 @@ func (_c *mockeventPublisher_Publish_Call) Return() *mockeventPublisher_Publish_
 	return _c
 }
 
-func (_c *mockeventPublisher_Publish_Call) RunAndReturn(run func(event domain.Event)) *mockeventPublisher_Publish_Call {
+func (_c *mockeventPublisher_Publish_Call) RunAndReturn(run func(ctx context.Context, event domain.Event)) *mockeventPublisher_Publish_Call {
 	_c.Run(run)
 	return _c
 }
