@@ -13,7 +13,7 @@ import (
 
 // eventPublisher publishes domain events asynchronously.
 type eventPublisher interface {
-	Publish(event domain.Event)
+	Publish(ctx context.Context, event domain.Event)
 }
 
 // SupabaseExchangeCommand handles Supabase JWT exchange for internal user lookup or creation.
@@ -148,7 +148,7 @@ func (c *SupabaseExchangeCommand) linkNewUser(ctx context.Context, newUser *doma
 		return nil, fmt.Errorf("create provider link for new user: %w", linkErr)
 	}
 
-	c.publisher.Publish(domain.NewAppUserCreated(newUser.ID(), orgID, string(newUser.LoginID()), time.Now()))
+	c.publisher.Publish(ctx, domain.NewAppUserCreated(newUser.ID(), orgID, string(newUser.LoginID()), time.Now()))
 
 	if linkErr != nil {
 		return c.outputForLinkedProvider(ctx, orgID, provider, providerID, orgName)

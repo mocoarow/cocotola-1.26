@@ -16,10 +16,11 @@ var (
 )
 
 type eventCase struct {
-	name       string
-	event      domain.Event
-	occurredAt time.Time
-	eventType  string
+	name        string
+	event       domain.Event
+	occurredAt  time.Time
+	eventType   string
+	aggregateID string
 }
 
 func eventCases() []eventCase {
@@ -29,23 +30,45 @@ func eventCases() []eventCase {
 
 	return []eventCase{
 		{
-			name:       "AppUserCreated",
-			event:      domain.NewAppUserCreated(fixtureEventUserID, fixtureOrgID, "user1", appUserCreatedAt),
-			occurredAt: appUserCreatedAt,
-			eventType:  domain.EventTypeAppUserCreated,
+			name:        "AppUserCreated",
+			event:       domain.NewAppUserCreated(fixtureEventUserID, fixtureOrgID, "user1", appUserCreatedAt),
+			occurredAt:  appUserCreatedAt,
+			eventType:   domain.EventTypeAppUserCreated,
+			aggregateID: fixtureEventUserID.String(),
 		},
 		{
-			name:       "GroupCreated",
-			event:      domain.NewGroupCreated(fixtureEventGroupID, fixtureOrgID, "group1", groupCreatedAt),
-			occurredAt: groupCreatedAt,
-			eventType:  domain.EventTypeGroupCreated,
+			name:        "GroupCreated",
+			event:       domain.NewGroupCreated(fixtureEventGroupID, fixtureOrgID, "group1", groupCreatedAt),
+			occurredAt:  groupCreatedAt,
+			eventType:   domain.EventTypeGroupCreated,
+			aggregateID: fixtureEventGroupID.String(),
 		},
 		{
-			name:       "SpaceCreated",
-			event:      domain.NewSpaceCreated(fixtureEventSpaceID, fixtureOrgID, fixtureEventUserID, "key1", "space1", "private", spaceCreatedAt),
-			occurredAt: spaceCreatedAt,
-			eventType:  domain.EventTypeSpaceCreated,
+			name:        "SpaceCreated",
+			event:       domain.NewSpaceCreated(fixtureEventSpaceID, fixtureOrgID, fixtureEventUserID, "key1", "space1", "private", spaceCreatedAt),
+			occurredAt:  spaceCreatedAt,
+			eventType:   domain.EventTypeSpaceCreated,
+			aggregateID: fixtureEventSpaceID.String(),
 		},
+	}
+}
+
+func Test_Event_AggregateID_shouldReturnIDOfCreatedAggregate_whenEventIsCreated(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range eventCases() {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			// given
+			event := tt.event
+
+			// when
+			aggregateID := event.AggregateID()
+
+			// then
+			assert.Equal(t, tt.aggregateID, aggregateID)
+		})
 	}
 }
 

@@ -80,7 +80,7 @@ func Test_CreateGroupCommand_CreateGroup_shouldReturnError_whenOrganizationNotFo
 
 func Test_CreateGroupCommand_CreateGroup_shouldCreateGroupAndPublishEvent_whenAllowed(t *testing.T) {
 	t.Parallel()
-	ctx := context.Background()
+	ctx := t.Context()
 
 	// given
 	org := fixtureOrganization(t)
@@ -102,9 +102,9 @@ func Test_CreateGroupCommand_CreateGroup_shouldCreateGroupAndPublishEvent_whenAl
 
 	var published domain.GroupCreated
 	publisher := newMockeventPublisher(t)
-	publisher.On("Publish", mock.AnythingOfType("domain.GroupCreated")).
+	publisher.On("Publish", ctx, mock.AnythingOfType("domain.GroupCreated")).
 		Run(func(args mock.Arguments) {
-			event, ok := args.Get(0).(domain.GroupCreated)
+			event, ok := args.Get(1).(domain.GroupCreated)
 			require.True(t, ok, "event must be domain.GroupCreated")
 			published = event
 		}).

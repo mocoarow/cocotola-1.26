@@ -57,9 +57,6 @@ cocotola-question:
     target: github.com/mocoarow/cocotola-1.26/cocotola-question/usecase/workbook.CreateWorkbookCommand.CreateWorkbook
     reason: 未修正。Retry で包む
   - rule: occretry
-    target: github.com/mocoarow/cocotola-1.26/cocotola-question/usecase/workbook.DeleteWorkbookCommand.DeleteWorkbook
-    reason: 未修正。Retry で包む
-  - rule: occretry
     target: github.com/mocoarow/cocotola-1.26/cocotola-question/usecase/workbook.UpdateWorkbookCommand.UpdateWorkbook
     reason: 未修正。Retry で包む
   - rule: limiterr

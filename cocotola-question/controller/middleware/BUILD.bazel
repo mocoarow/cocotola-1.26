@@ -28,6 +28,7 @@ smart_go_test(
         "auth_middleware_s_test.go",
         "mocks_test.go",
         "organization_resolver_middleware_s_test.go",
+        "trace_s_test.go",
     ],
     deps = [
         ":middleware",
@@ -37,5 +38,9 @@ smart_go_test(
         "@com_github_stretchr_testify//assert",
         "@com_github_stretchr_testify//mock",
         "@com_github_stretchr_testify//require",
+        "@io_opentelemetry_go_otel//:otel",
+        "@io_opentelemetry_go_otel_sdk//trace",
+        "@io_opentelemetry_go_otel_sdk//trace/tracetest",
+        "@io_opentelemetry_go_otel_trace//:trace",
     ],
 )

@@ -3,7 +3,8 @@ package workbook
 import (
 	"context"
 	"fmt"
-	"log/slog"
+
+	"github.com/mocoarow/cocotola-1.26/cocotola-lib/usecase/occ"
 
 	"github.com/mocoarow/cocotola-1.26/cocotola-question/domain"
 	workbookservice "github.com/mocoarow/cocotola-1.26/cocotola-question/service/workbook"
@@ -62,21 +63,24 @@ func (c *DeleteWorkbookCommand) DeleteWorkbook(ctx context.Context, input *workb
 		return fmt.Errorf("delete workbook: %w", err)
 	}
 
-	// Remove from owned workbook list.
-	// NOTE: eventual consistency -- if Save fails, the workbook is deleted but remains in the owned list.
-	ownedList, err := c.ownedListFinder.FindByOwnerID(ctx, input.OperatorID)
+	// NOTE: eventual consistency -- if this fails, the workbook is deleted but remains in the owned list.
+	if err := occ.Retry(func() error {
+		return c.removeFromOwnedList(ctx, input.OperatorID, input.WorkbookID)
+	}); err != nil {
+		return fmt.Errorf("remove workbook %s from owned list of %s: %w", input.WorkbookID, input.OperatorID, err)
+	}
+
+	return nil
+}
+
+func (c *DeleteWorkbookCommand) removeFromOwnedList(ctx context.Context, ownerID, workbookID string) error {
+	ownedList, err := c.ownedListFinder.FindByOwnerID(ctx, ownerID)
 	if err != nil {
 		return fmt.Errorf("find owned workbook list: %w", err)
 	}
-	ownedList.Remove(input.WorkbookID)
+	ownedList.Remove(workbookID)
 	if err := c.ownedListSaver.Save(ctx, ownedList); err != nil {
-		slog.ErrorContext(ctx, "owned list save failed after workbook deletion",
-			slog.String("workbook_id", input.WorkbookID),
-			slog.String("owner_id", input.OperatorID),
-			slog.Any("error", err),
-		)
 		return fmt.Errorf("save owned workbook list: %w", err)
 	}
-
 	return nil
 }

@@ -344,7 +344,10 @@ describe("settings action", () => {
     return action({ request } as unknown as Parameters<typeof action>[0]);
   }
 
+  let consoleError: ReturnType<typeof vi.spyOn>;
+
   beforeEach(() => {
+    consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     vi.mocked(requireAuth).mockReturnValue({ accessToken: "test-token" });
     vi.mocked(createBackendClient).mockReturnValue(backendClient);
     vi.mocked(updateUserLanguage).mockResolvedValue(undefined);
@@ -353,6 +356,7 @@ describe("settings action", () => {
   });
 
   afterEach(() => {
+    consoleError.mockRestore();
     vi.clearAllMocks();
   });
 
@@ -648,6 +652,33 @@ describe("settings action", () => {
       intent: "saveStudyPreferences",
       failedFields: ["dailyGoal", "timezone"],
     });
+  });
+
+  it.each([
+    {
+      name: "should_notLogAgain_when_updaterRejectsWithLoggedResponse",
+      error: new Response("server unavailable", { status: 500 }),
+      logCount: 0,
+    },
+    {
+      name: "should_logOnce_when_updaterRejectsWithNonResponseError",
+      error: new TypeError("network"),
+      logCount: 1,
+    },
+  ])("$name", async ({ error, logCount }) => {
+    // given
+    vi.mocked(updateUserTimezone).mockRejectedValue(error);
+    const request = buildActionRequest({
+      intent: "saveStudyPreferences",
+      dailyGoal: "20",
+      timezone: "Asia/Tokyo",
+    });
+
+    // when
+    await callAction(request);
+
+    // then
+    expect(consoleError).toHaveBeenCalledTimes(logCount);
   });
 
   it("should_propagateRedirect_when_updaterThrowsRedirectResponse", async () => {

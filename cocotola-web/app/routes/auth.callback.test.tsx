@@ -25,6 +25,7 @@ vi.mock("~/lib/api/user-setting.server", () => ({
 import { exchangeSupabaseToken } from "~/lib/api/auth.server";
 import { createBackendClient } from "~/lib/api/client.server";
 import { backendClientSentinel } from "~/lib/api/test-helpers";
+import { UpstreamError } from "~/lib/api/upstream-error";
 import { getUserPreferences, updateUserLanguage } from "~/lib/api/user-setting.server";
 import { createSupabaseServerClient } from "~/lib/supabase/server";
 import { loader } from "./auth.callback";
@@ -173,6 +174,40 @@ describe("AuthCallback loader", () => {
 
     // then
     expect((result as Response).headers.get("Set-Cookie")).toMatch(/__cocotola_session=/);
+  });
+
+  it("should not log again when the preferences lookup fails with a logged Response", async () => {
+    // given
+    vi.mocked(getUserPreferences).mockRejectedValue(new Response("bad", { status: 502 }));
+
+    // when
+    await loader(buildLoaderArgs());
+
+    // then
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    {
+      name: "the preferences lookup fails with a non-Response error",
+      arrange: () => vi.mocked(getUserPreferences).mockRejectedValue(new TypeError("network")),
+    },
+    {
+      name: "the token exchange fails",
+      arrange: () =>
+        vi
+          .mocked(exchangeSupabaseToken)
+          .mockRejectedValue(new UpstreamError("Token exchange", 500)),
+    },
+  ])("should log one error when $name", async ({ arrange }) => {
+    // given
+    arrange();
+
+    // when
+    await loader(buildLoaderArgs());
+
+    // then
+    expect(console.error).toHaveBeenCalledOnce();
   });
 
   it("should redirect to / when the preferences lookup fails with a non-Response error", async () => {
