@@ -1,16 +1,16 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createRoutesStub } from "react-router";
-import { describe, expect, it } from "vitest";
+import { type ActionFunctionArgs, createRoutesStub } from "react-router";
+import { describe, expect, it, vi } from "vitest";
 import i18n from "~/i18n/config";
 import { WorkbookHeader } from "./workbook-header";
 
-function renderHeader(saveAction: () => unknown = () => ({ ok: true })) {
+function renderHeader(saveAction: (args: ActionFunctionArgs) => unknown = () => ({ ok: true })) {
   const Stub = createRoutesStub([
     {
       path: "/workbooks/:workbookId",
       Component: () => (
-        <WorkbookHeader title="Phrasal verbs" description="" visibility="private" language="fr" />
+        <WorkbookHeader title="Phrasal verbs" description="Common phrasal verbs" language="fr" />
       ),
       HydrateFallback: () => null,
       action: saveAction,
@@ -44,6 +44,26 @@ describe("WorkbookHeader", () => {
     expect(
       await screen.findByRole("button", { name: i18n.t("workbooks.detail.editWorkbook") }),
     ).toBeInTheDocument();
+  });
+
+  it("should submit the title, description and language when saving", async () => {
+    // given
+    const submitted = vi.fn();
+    const user = renderHeader(async ({ request }) => {
+      submitted(Object.fromEntries(await request.formData()));
+      return { ok: true };
+    });
+
+    // when
+    await saveOnce(user);
+
+    // then
+    expect(submitted).toHaveBeenCalledWith({
+      intent: "updateTitle",
+      title: "Phrasal verbs",
+      description: "Common phrasal verbs",
+      language: "fr",
+    });
   });
 
   it("should stay in edit mode when the save is rejected", async () => {

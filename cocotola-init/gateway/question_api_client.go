@@ -47,7 +47,6 @@ type workbookListItemResponse struct {
 	WorkbookID  string  `json:"workbookId"`
 	Title       string  `json:"title"`
 	Description string  `json:"description"`
-	Visibility  string  `json:"visibility"`
 	Language    string  `json:"language"`
 	SeedKey     *string `json:"seedKey"`
 }
@@ -76,7 +75,6 @@ func (c *QuestionAPIClient) ListWorkbooks(ctx context.Context, organizationID, s
 			WorkbookID:  w.WorkbookID,
 			Title:       w.Title,
 			Description: w.Description,
-			Visibility:  w.Visibility,
 			Language:    w.Language,
 			SeedKey:     *w.SeedKey,
 		})
@@ -123,7 +121,6 @@ func (c *QuestionAPIClient) CreateWorkbook(ctx context.Context, organizationID s
 type updateWorkbookRequest struct {
 	Title       string `json:"title"`
 	Description string `json:"description"`
-	Visibility  string `json:"visibility"`
 	Language    string `json:"language"`
 	SeedKey     string `json:"seedKey,omitempty"`
 }
@@ -134,7 +131,6 @@ func (c *QuestionAPIClient) UpdateWorkbook(ctx context.Context, organizationID, 
 	body := updateWorkbookRequest{
 		Title:       input.Title,
 		Description: input.Description,
-		Visibility:  input.Visibility,
 		Language:    input.Language,
 		SeedKey:     input.SeedKey,
 	}

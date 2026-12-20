@@ -43,7 +43,6 @@ const CREATE_DATA = {
 const UPDATE_DATA = {
   title: "Updated Title",
   description: "desc",
-  visibility: "private" as const,
   language: "fr",
 };
 

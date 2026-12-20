@@ -93,7 +93,7 @@ export async function getWorkbook(client: BackendClient, workbookId: string): Pr
 export async function updateWorkbook(
   client: BackendClient,
   workbookId: string,
-  data: { title: string; description: string; visibility: "private" | "public"; language: string },
+  data: { title: string; description: string; language: string },
 ): Promise<Workbook> {
   return client.put("question", workbookPath(workbookId), {
     source: "workbook:updateWorkbook",

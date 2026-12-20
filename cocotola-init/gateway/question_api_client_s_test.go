@@ -163,7 +163,7 @@ func Test_QuestionAPIClient_ListWorkbooks_shouldReturnEveryFieldOfResponse(t *te
 	// then
 	require.NoError(t, err)
 	assert.Equal(t, []seed.WorkbookListItem{
-		{WorkbookID: "wb-1", Title: "Existing", Description: "desc [seedKey:k0]", Visibility: "public", Language: "ja", SeedKey: "k1"},
+		{WorkbookID: "wb-1", Title: "Existing", Description: "desc [seedKey:k0]", Language: "ja", SeedKey: "k1"},
 	}, out)
 }
 
@@ -565,7 +565,6 @@ func Test_QuestionAPIClient_UpdateWorkbook_shouldSendInputAsJsonBody(t *testing.
 	_, err := client.UpdateWorkbook(context.Background(), testRequestOrgID, "wb-1", seed.UpdateWorkbookInput{
 		Title:       "T",
 		Description: "D",
-		Visibility:  "public",
 		Language:    "ja",
 		SeedKey:     "k1",
 	})
@@ -577,7 +576,7 @@ func Test_QuestionAPIClient_UpdateWorkbook_shouldSendInputAsJsonBody(t *testing.
 	assert.Equal(t, http.MethodPut, c.Method)
 	assert.Equal(t, testAPIKey, c.Headers.Get("X-Service-Api-Key"))
 	assert.Equal(t, testRequestOrgID, c.Headers.Get("X-Organization-Id"))
-	assert.JSONEq(t, `{"title":"T","description":"D","visibility":"public","language":"ja","seedKey":"k1"}`, string(c.Body))
+	assert.JSONEq(t, `{"title":"T","description":"D","language":"ja","seedKey":"k1"}`, string(c.Body))
 }
 
 func Test_QuestionAPIClient_UpdateWorkbook_shouldReturnStoredSeedKey(t *testing.T) {
@@ -589,7 +588,7 @@ func Test_QuestionAPIClient_UpdateWorkbook_shouldReturnStoredSeedKey(t *testing.
 	client := newClient(srv)
 
 	// when
-	got, err := client.UpdateWorkbook(context.Background(), testRequestOrgID, "wb-1", seed.UpdateWorkbookInput{Title: "T", Visibility: "public", Language: "ja", SeedKey: "k1"})
+	got, err := client.UpdateWorkbook(context.Background(), testRequestOrgID, "wb-1", seed.UpdateWorkbookInput{Title: "T", Language: "ja", SeedKey: "k1"})
 
 	// then
 	require.NoError(t, err)
