@@ -19,16 +19,10 @@ const (
 	CreateWorkbookRequestVisibilityPublic  CreateWorkbookRequestVisibility = "public"
 )
 
-// Defines values for UpdateWorkbookRequestVisibility.
-const (
-	UpdateWorkbookRequestVisibilityPrivate UpdateWorkbookRequestVisibility = "private"
-	UpdateWorkbookRequestVisibilityPublic  UpdateWorkbookRequestVisibility = "public"
-)
-
 // Defines values for WorkbookResponseVisibility.
 const (
-	Private WorkbookResponseVisibility = "private"
-	Public  WorkbookResponseVisibility = "public"
+	WorkbookResponseVisibilityPrivate WorkbookResponseVisibility = "private"
+	WorkbookResponseVisibilityPublic  WorkbookResponseVisibility = "public"
 )
 
 // AddQuestionRequest defines model for AddQuestionRequest.
@@ -261,15 +255,11 @@ type UpdateQuestionRequest struct {
 
 // UpdateWorkbookRequest defines model for UpdateWorkbookRequest.
 type UpdateWorkbookRequest struct {
-	Description string                          `binding:"max=1000" json:"description,omitempty"`
-	Language    string                          `binding:"required,len=2" json:"language"`
-	SeedKey     string                          `binding:"omitempty,max=100" json:"seedKey,omitempty"`
-	Title       string                          `binding:"required,max=200" json:"title"`
-	Visibility  UpdateWorkbookRequestVisibility `binding:"required,oneof=private public" json:"visibility"`
+	Description string `binding:"max=1000" json:"description,omitempty"`
+	Language    string `binding:"required,len=2" json:"language"`
+	SeedKey     string `binding:"omitempty,max=100" json:"seedKey,omitempty"`
+	Title       string `binding:"required,max=200" json:"title"`
 }
-
-// UpdateWorkbookRequestVisibility defines model for UpdateWorkbookRequest.Visibility.
-type UpdateWorkbookRequestVisibility string
 
 // WorkbookResponse defines model for WorkbookResponse.
 type WorkbookResponse struct {

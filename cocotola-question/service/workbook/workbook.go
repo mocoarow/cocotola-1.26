@@ -146,20 +146,18 @@ type UpdateWorkbookInput struct {
 	WorkbookID     string `validate:"required"`
 	Title          string `validate:"required,max=200"`
 	Description    string `validate:"max=1000"`
-	Visibility     string `validate:"required,oneof=private public"`
 	Language       string `validate:"required,len=2"`
 	SeedKey        string `validate:"omitempty,max=100"`
 }
 
 // NewUpdateWorkbookInput creates a validated UpdateWorkbookInput.
-func NewUpdateWorkbookInput(operatorID string, organizationID string, workbookID string, title string, description string, visibility string, language string, seedKey string) (*UpdateWorkbookInput, error) {
+func NewUpdateWorkbookInput(operatorID string, organizationID string, workbookID string, title string, description string, language string, seedKey string) (*UpdateWorkbookInput, error) {
 	m := &UpdateWorkbookInput{
 		OperatorID:     operatorID,
 		OrganizationID: organizationID,
 		WorkbookID:     workbookID,
 		Title:          title,
 		Description:    description,
-		Visibility:     visibility,
 		Language:       language,
 		SeedKey:        seedKey,
 	}

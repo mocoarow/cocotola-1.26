@@ -84,12 +84,6 @@ func applyWorkbookUpdate(wb *domainworkbook.Workbook, input *workbookservice.Upd
 		return fmt.Errorf("update description: %w", err)
 	}
 
-	vis, err := domainworkbook.NewVisibility(input.Visibility)
-	if err != nil {
-		return fmt.Errorf("new visibility: %w", err)
-	}
-	wb.ChangeVisibility(vis)
-
 	lang, err := domainworkbook.NewLanguage(input.Language)
 	if err != nil {
 		return fmt.Errorf("new language: %w", err)

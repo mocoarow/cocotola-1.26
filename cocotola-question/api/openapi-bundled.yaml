@@ -1558,13 +1558,6 @@ components:
             binding: max=1000
           maxLength: 1000
           pattern: ^.*$
-        visibility:
-          type: string
-          x-oapi-codegen-extra-tags:
-            binding: required,oneof=private public
-          enum:
-            - private
-            - public
         language:
           type: string
           x-oapi-codegen-extra-tags:
@@ -1578,7 +1571,6 @@ components:
           pattern: ^[a-zA-Z0-9_-]+$
       required:
         - title
-        - visibility
         - language
     WorkbookResponse:
       type: object

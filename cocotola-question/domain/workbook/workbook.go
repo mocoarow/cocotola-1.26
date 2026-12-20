@@ -153,11 +153,6 @@ func (w *Workbook) CreatedAt() time.Time { return w.createdAt }
 // UpdatedAt returns the last update timestamp.
 func (w *Workbook) UpdatedAt() time.Time { return w.updatedAt }
 
-// ChangeVisibility changes the workbook's visibility setting.
-func (w *Workbook) ChangeVisibility(v Visibility) {
-	w.visibility = v
-}
-
 // ChangeLanguage changes the workbook's language setting. Callers must pass a
 // non-zero Language constructed via NewLanguage; the type system already
 // guarantees the new value has been validated.
