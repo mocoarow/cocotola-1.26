@@ -1,11 +1,12 @@
 ---
 organization:
   get:
-    summary: Find an organization by name
+    summary: Find an organization by name (internal)
     deprecated: false
-    description: Look up an organization by its name and return its ID
+    description: Internal service-to-service endpoint to look up an organization by its name and return its ID. Authentication is performed via X-Service-Api-Key.
     operationId: findOrganization
     tags:
+      - internal
       - organization
     parameters:
       - name: name
@@ -45,5 +46,4 @@ organization:
               $ref: '../schemas/common.yaml#/ErrorResponse'
         headers: {}
     security:
-      - BearerAuth: []
-      - CookieAuth: []
+      - ApiKey: []

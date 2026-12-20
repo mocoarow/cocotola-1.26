@@ -23,11 +23,11 @@ func Test_CheckHandler_Check_shouldReturnAllowedTrue_whenUserHasPermission(t *te
 	// given
 	authzChecker := NewMockAuthorizationChecker(t)
 	authzChecker.On("IsAllowed", mock.Anything, fixtureOrgID, fixtureAppUserID, domainrbac.ActionCreateWorkbook(), domainrbac.ResourceAny()).Return(true, nil)
-	r := initAuthzRouter(ctx, t, authzChecker, fakeAuthMiddleware(fixtureAppUserID, "user42", "test-org"))
+	r := initAuthzRouter(ctx, t, authzChecker)
 	w := httptest.NewRecorder()
 
 	// when
-	url := "/api/v1/auth/authz/check?org=" + fixtureOrgID.String() + "&user=" + fixtureAppUserID.String() + "&action=create_workbook&resource=*"
+	url := "/api/v1/internal/auth/authz/check?org=" + fixtureOrgID.String() + "&user=" + fixtureAppUserID.String() + "&action=create_workbook&resource=*"
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	require.NoError(t, err)
 	r.ServeHTTP(w, req)
@@ -48,11 +48,11 @@ func Test_CheckHandler_Check_shouldReturnAllowedFalse_whenUserLacksPermission(t 
 	// given
 	authzChecker := NewMockAuthorizationChecker(t)
 	authzChecker.On("IsAllowed", mock.Anything, fixtureOrgID, fixtureOtherID, domainrbac.ActionCreateWorkbook(), domainrbac.ResourceAny()).Return(false, nil)
-	r := initAuthzRouter(ctx, t, authzChecker, fakeAuthMiddleware(fixtureOtherID, "user99", "test-org"))
+	r := initAuthzRouter(ctx, t, authzChecker)
 	w := httptest.NewRecorder()
 
 	// when
-	url := "/api/v1/auth/authz/check?org=" + fixtureOrgID.String() + "&user=" + fixtureOtherID.String() + "&action=create_workbook&resource=*"
+	url := "/api/v1/internal/auth/authz/check?org=" + fixtureOrgID.String() + "&user=" + fixtureOtherID.String() + "&action=create_workbook&resource=*"
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	require.NoError(t, err)
 	r.ServeHTTP(w, req)
@@ -69,11 +69,11 @@ func Test_CheckHandler_Check_shouldReturn400_whenOrgMissing(t *testing.T) {
 
 	// given
 	authzChecker := NewMockAuthorizationChecker(t)
-	r := initAuthzRouter(ctx, t, authzChecker, fakeAuthMiddleware(fixtureAppUserID, "user42", "test-org"))
+	r := initAuthzRouter(ctx, t, authzChecker)
 	w := httptest.NewRecorder()
 
 	// when
-	url := "/api/v1/auth/authz/check?user=" + fixtureAppUserID.String() + "&action=create_workbook&resource=*"
+	url := "/api/v1/internal/auth/authz/check?user=" + fixtureAppUserID.String() + "&action=create_workbook&resource=*"
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	require.NoError(t, err)
 	r.ServeHTTP(w, req)
@@ -91,12 +91,12 @@ func Test_CheckHandler_Check_shouldReturnAllowedTrue_whenPOSTWithValidBody(t *te
 	// given
 	authzChecker := NewMockAuthorizationChecker(t)
 	authzChecker.On("IsAllowed", mock.Anything, fixtureOrgID, fixtureAppUserID, domainrbac.ActionCreateWorkbook(), domainrbac.ResourceAny()).Return(true, nil)
-	r := initAuthzRouter(ctx, t, authzChecker, fakeAuthMiddleware(fixtureAppUserID, "user42", "test-org"))
+	r := initAuthzRouter(ctx, t, authzChecker)
 	w := httptest.NewRecorder()
 
 	// when
 	body := `{"org":"` + fixtureOrgID.String() + `","user":"` + fixtureAppUserID.String() + `","action":"create_workbook","resource":"*"}`
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "/api/v1/auth/authz/check", strings.NewReader(body))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "/api/v1/internal/auth/authz/check", strings.NewReader(body))
 	require.NoError(t, err)
 	req.Header.Set("Content-Type", "application/json")
 	r.ServeHTTP(w, req)
@@ -116,11 +116,11 @@ func Test_CheckHandler_Check_shouldReturn400_whenPOSTWithMalformedJSON(t *testin
 
 	// given
 	authzChecker := NewMockAuthorizationChecker(t)
-	r := initAuthzRouter(ctx, t, authzChecker, fakeAuthMiddleware(fixtureAppUserID, "user42", "test-org"))
+	r := initAuthzRouter(ctx, t, authzChecker)
 	w := httptest.NewRecorder()
 
 	// when
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "/api/v1/auth/authz/check", strings.NewReader("{invalid"))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "/api/v1/internal/auth/authz/check", strings.NewReader("{invalid"))
 	require.NoError(t, err)
 	req.Header.Set("Content-Type", "application/json")
 	r.ServeHTTP(w, req)
@@ -137,12 +137,12 @@ func Test_CheckHandler_Check_shouldReturn400_whenPOSTWithMissingFields(t *testin
 
 	// given
 	authzChecker := NewMockAuthorizationChecker(t)
-	r := initAuthzRouter(ctx, t, authzChecker, fakeAuthMiddleware(fixtureAppUserID, "user42", "test-org"))
+	r := initAuthzRouter(ctx, t, authzChecker)
 	w := httptest.NewRecorder()
 
 	// when
 	body := `{"org":"` + fixtureOrgID.String() + `","user":"` + fixtureAppUserID.String() + `"}`
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "/api/v1/auth/authz/check", strings.NewReader(body))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, "/api/v1/internal/auth/authz/check", strings.NewReader(body))
 	require.NoError(t, err)
 	req.Header.Set("Content-Type", "application/json")
 	r.ServeHTTP(w, req)
@@ -159,11 +159,11 @@ func Test_CheckHandler_Check_shouldReturn400_whenOrgNotUUID(t *testing.T) {
 
 	// given
 	authzChecker := NewMockAuthorizationChecker(t)
-	r := initAuthzRouter(ctx, t, authzChecker, fakeAuthMiddleware(fixtureAppUserID, "user42", "test-org"))
+	r := initAuthzRouter(ctx, t, authzChecker)
 	w := httptest.NewRecorder()
 
 	// when
-	url := "/api/v1/auth/authz/check?org=abc&user=" + fixtureAppUserID.String() + "&action=create_workbook&resource=*"
+	url := "/api/v1/internal/auth/authz/check?org=abc&user=" + fixtureAppUserID.String() + "&action=create_workbook&resource=*"
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	require.NoError(t, err)
 	r.ServeHTTP(w, req)
@@ -181,11 +181,11 @@ func Test_CheckHandler_Check_shouldReturn500_whenIsAllowedReturnsError(t *testin
 	// given
 	authzChecker := NewMockAuthorizationChecker(t)
 	authzChecker.On("IsAllowed", mock.Anything, fixtureOrgID, fixtureAppUserID, domainrbac.ActionCreateWorkbook(), domainrbac.ResourceAny()).Return(false, errors.New("rbac engine unavailable"))
-	r := initAuthzRouter(ctx, t, authzChecker, fakeAuthMiddleware(fixtureAppUserID, "user42", "test-org"))
+	r := initAuthzRouter(ctx, t, authzChecker)
 	w := httptest.NewRecorder()
 
 	// when
-	url := "/api/v1/auth/authz/check?org=" + fixtureOrgID.String() + "&user=" + fixtureAppUserID.String() + "&action=create_workbook&resource=*"
+	url := "/api/v1/internal/auth/authz/check?org=" + fixtureOrgID.String() + "&user=" + fixtureAppUserID.String() + "&action=create_workbook&resource=*"
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	require.NoError(t, err)
 	r.ServeHTTP(w, req)

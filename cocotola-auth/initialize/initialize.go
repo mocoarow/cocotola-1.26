@@ -217,7 +217,7 @@ func initRoutes(parent gin.IRouter, authConfig config.AuthConfig, gw gateways, u
 
 	healthhandler.InitRouter(healthhandler.NewCheckHandler(gw.health), groups.v1)
 	initAuthRoutes(groups, authConfig, gw, uc)
-	initExternalRoutes(groups, gw, uc)
+	initExternalRoutes(groups, uc)
 	initInternalRoutes(groups, gw, uc)
 
 	return v1
@@ -233,13 +233,11 @@ func initAuthRoutes(g routeGroups, authConfig config.AuthConfig, gw gateways, uc
 		g.v1, g.authMiddleware)
 }
 
-func initExternalRoutes(g routeGroups, gw gateways, uc usecases) {
+func initExternalRoutes(g routeGroups, uc usecases) {
 	usersettinghandler.WireExternalUserSettingHandlers(g.external, g.authMiddleware, uc.userSetting)
 	grouphandler.InitGroupRouter(grouphandler.NewCreateGroupHandler(uc.group), g.external, g.authMiddleware)
 	spacehandler.InitSpaceRouter(spacehandler.NewCreateSpaceHandler(uc.space), spacehandler.NewListSpacesHandler(uc.space), g.external, g.authMiddleware)
 	userhandler.InitUserRouter(userhandler.NewCreateUserHandler(uc.user), g.external, g.authMiddleware)
-	orghandler.InitOrganizationRouter(orghandler.NewFindOrganizationHandler(gw.organization), g.external, g.authMiddleware)
-	authzhandler.InitAuthzRouter(authzhandler.NewCheckHandler(gw.authzChecker), g.external, g.authMiddleware)
 }
 
 func initInternalRoutes(g routeGroups, gw gateways, uc usecases) {

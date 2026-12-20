@@ -21,7 +21,7 @@ type AuthorizationChecker interface {
 	IsAllowed(ctx context.Context, organizationID domain.OrganizationID, operatorID domain.AppUserID, action domainrbac.Action, resource domainrbac.Resource) (bool, error)
 }
 
-// CheckHandler handles the /auth/authz/check endpoint (GET and POST).
+// CheckHandler handles the /internal/auth/authz/check endpoint (GET and POST).
 type CheckHandler struct {
 	authzChecker AuthorizationChecker
 	logger       *slog.Logger
@@ -35,7 +35,7 @@ func NewCheckHandler(authzChecker AuthorizationChecker) *CheckHandler {
 	}
 }
 
-// checkRequest is the JSON body for POST /auth/authz/check.
+// checkRequest is the JSON body for POST /internal/auth/authz/check.
 type checkRequest struct {
 	Org      string `json:"org"`
 	User     string `json:"user"`
@@ -43,8 +43,8 @@ type checkRequest struct {
 	Resource string `json:"resource"`
 }
 
-// Check handles POST /auth/authz/check with JSON body,
-// or GET /auth/authz/check with query parameters (for backward compatibility).
+// Check handles POST /internal/auth/authz/check with JSON body,
+// or GET /internal/auth/authz/check with query parameters.
 func (h *CheckHandler) Check(c *gin.Context) {
 	ctx := c.Request.Context()
 
@@ -114,21 +114,14 @@ func (h *CheckHandler) Check(c *gin.Context) {
 	})
 }
 
-// InitAuthzRouter sets up the routes for authorization check operations.
-// When middleware is provided, it is used as per-route auth middleware.
-// Registers both GET (backward compatibility) and POST (preferred).
+// InitAuthzRouter registers GET and POST /authz/check under the given group.
 func InitAuthzRouter(
 	checkHandler *CheckHandler,
 	parentRouterGroup gin.IRouter,
-	middleware ...gin.HandlerFunc,
 ) {
 	authzGroup := parentRouterGroup.Group("authz")
-
-	handlers := make([]gin.HandlerFunc, 0, len(middleware)+1)
-	handlers = append(handlers, middleware...)
-	handlers = append(handlers, checkHandler.Check)
-	authzGroup.GET("/check", handlers...)
-	authzGroup.POST("/check", handlers...)
+	authzGroup.GET("/check", checkHandler.Check)
+	authzGroup.POST("/check", checkHandler.Check)
 }
 
 // InitAuthzPolicyRouter sets up the routes for policy management operations (internal only).
