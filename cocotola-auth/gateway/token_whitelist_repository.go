@@ -9,6 +9,7 @@ import (
 
 	"github.com/mocoarow/cocotola-1.26/cocotola-auth/domain"
 	domaintoken "github.com/mocoarow/cocotola-1.26/cocotola-auth/domain/token"
+	"github.com/mocoarow/cocotola-1.26/cocotola-lib/gateway/gormsave"
 )
 
 type tokenWhitelistRootRecord struct {
@@ -24,6 +25,13 @@ type tokenWhitelistRecord struct {
 	UserID    string    `gorm:"column:user_id;primaryKey"`
 	TokenID   string    `gorm:"column:token_id;primaryKey"`
 	CreatedAt time.Time `gorm:"column:created_at"`
+}
+
+// whitelistRow is the root row when TokenID is nil, an entry otherwise.
+type whitelistRow struct {
+	Version   int        `gorm:"column:version"`
+	TokenID   *string    `gorm:"column:token_id"`
+	CreatedAt *time.Time `gorm:"column:created_at"`
 }
 
 type tokenWhitelistRepository struct {
@@ -58,18 +66,23 @@ func NewSessionTokenWhitelistRepository(db *gorm.DB) *SessionTokenWhitelistRepos
 
 // FindByUserID returns the whitelist of the given user. A user without a saved whitelist gets an empty one at version 0.
 func (r *tokenWhitelistRepository) FindByUserID(ctx context.Context, userID domain.AppUserID) (*domaintoken.Whitelist, error) {
-	version, err := findRootVersion(ctx, r.db, r.rootTable, userIDColumn, userID.String())
-	if err != nil {
-		return nil, err
-	}
-	var records []tokenWhitelistRecord
-	if err := r.db.WithContext(ctx).Table(r.table).Where(userIDColumn+" = ?", userID.String()).Find(&records).Error; err != nil {
+	// One round trip reads both tables. UNION ALL keeps either side usable when the other has no row.
+	query := "SELECT " + gormsave.VersionColumn + " AS version, NULL AS token_id, NULL AS created_at FROM " + r.rootTable + " WHERE " + userIDColumn + " = ? " +
+		"UNION ALL " +
+		"SELECT 0, token_id, created_at FROM " + r.table + " WHERE " + userIDColumn + " = ?"
+	var rows []whitelistRow
+	if err := r.db.WithContext(ctx).Raw(query, userID.String(), userID.String()).Scan(&rows).Error; err != nil {
 		return nil, fmt.Errorf("find %s of user %s: %w", r.table, userID, err)
 	}
 
-	entries := make([]domaintoken.WhitelistEntry, len(records))
-	for i, rec := range records {
-		entries[i] = domaintoken.WhitelistEntry{ID: rec.TokenID, TouchedAt: rec.CreatedAt}
+	version := 0
+	entries := make([]domaintoken.WhitelistEntry, 0, len(rows))
+	for _, row := range rows {
+		if row.TokenID == nil {
+			version = row.Version
+			continue
+		}
+		entries = append(entries, domaintoken.WhitelistEntry{ID: *row.TokenID, TouchedAt: *row.CreatedAt})
 	}
 	whitelist, err := domaintoken.NewWhitelist(userID, entries)
 	if err != nil {
