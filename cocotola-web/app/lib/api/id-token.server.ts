@@ -39,9 +39,7 @@ export async function getIdToken(
     }
 
     const token = await response.text();
-    console.info(
-      `[id-token] ID token obtained successfully: length=${token.length}, prefix=${token.substring(0, 20)}...`,
-    );
+    console.info(`[id-token] ID token obtained successfully: length=${token.length}`);
     return token;
   } catch (error) {
     console.error(`[id-token] failed to obtain ID token for audience=${audience}:`, error);

@@ -1,4 +1,17 @@
+import { format } from "node:util";
+import { vi } from "vitest";
 import { type BackendClient, createBackendClient } from "./client.server";
+
+export function spyConsoleOutput(): () => string {
+  const spies = (["log", "info", "warn", "error", "debug"] as const).map((level) =>
+    vi.spyOn(console, level).mockImplementation(() => {}),
+  );
+  return () =>
+    spies
+      .flatMap((spy) => spy.mock.calls)
+      .map((args) => format(...args))
+      .join("\n");
+}
 
 export function newClient(): BackendClient {
   return createBackendClient({
