@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { refreshAccessToken, revokeRefreshToken } from "./auth.server";
+import { exchangeSupabaseToken, refreshAccessToken, revokeRefreshToken } from "./auth.server";
+import { catchError, spyConsoleOutput } from "./test-helpers";
 
 const fetchMock = vi.fn();
 vi.stubGlobal("fetch", fetchMock);
@@ -10,6 +11,45 @@ function jsonResponse(status: number, body: unknown): Response {
     headers: { "Content-Type": "application/json" },
   });
 }
+
+describe("exchangeSupabaseToken", () => {
+  const ERROR_BODY = { code: "organization_not_found", message: "organization not found" };
+
+  beforeEach(() => {
+    vi.stubEnv("AUTH_BASE_URL", "http://localhost:8080");
+    vi.stubEnv("AUTH_API_KEY", "test-api-key");
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+    fetchMock.mockReset();
+  });
+
+  it("should not log the response body when the API rejects the exchange", async () => {
+    // given
+    const consoleOutput = spyConsoleOutput();
+    fetchMock.mockResolvedValue(jsonResponse(400, ERROR_BODY));
+
+    // when
+    await catchError(exchangeSupabaseToken("supabase-jwt", "org"));
+
+    // then
+    expect(consoleOutput()).not.toContain(ERROR_BODY.code);
+  });
+
+  it("should reject with only the status when the API rejects the exchange", async () => {
+    // given
+    spyConsoleOutput();
+    fetchMock.mockResolvedValue(jsonResponse(400, ERROR_BODY));
+
+    // when
+    const error = await catchError(exchangeSupabaseToken("supabase-jwt", "org"));
+
+    // then
+    expect(error).toEqual(new Error("Token exchange failed (400)"));
+  });
+});
 
 describe("refreshAccessToken", () => {
   beforeEach(() => {

@@ -33,9 +33,8 @@ export async function exchangeSupabaseToken(
   });
 
   if (!response.ok) {
-    const body = await response.text();
-    console.error(`[auth] token exchange failed: status=${response.status}, body=${body}`);
-    throw new Error(`Token exchange failed (${response.status}): ${body}`);
+    console.error(`[auth] token exchange failed: status=${response.status}`);
+    throw new Error(`Token exchange failed (${response.status})`);
   }
 
   const data = (await response.json()) as ExchangeResult;

@@ -1,6 +1,11 @@
-import { format } from "node:util";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { catchError, jsonResponse, newClient, unauthorizedResponse } from "./test-helpers";
+import {
+  catchError,
+  jsonResponse,
+  newClient,
+  spyConsoleOutput,
+  unauthorizedResponse,
+} from "./test-helpers";
 import {
   getUserPreferences,
   getUserPreferencesOrNull,
@@ -16,17 +21,6 @@ const AUTH_BASE_URL = "http://localhost:8080";
 
 function noContentResponse(): Response {
   return new Response(null, { status: 204 });
-}
-
-function spyConsoleOutput(): () => string {
-  const spies = (["log", "info", "warn", "error", "debug"] as const).map((level) =>
-    vi.spyOn(console, level).mockImplementation(() => {}),
-  );
-  return () =>
-    spies
-      .flatMap((spy) => spy.mock.calls)
-      .map((args) => format(...args))
-      .join("\n");
 }
 
 beforeEach(() => {
