@@ -37,13 +37,13 @@ func run() (int, error) {
 
 	shutdownlog, err := libgateway.InitLog(ctx, cfg.Log, domain.AppName)
 	if err != nil {
-		return 0, fmt.Errorf("init log: %w", err)
+		return 1, fmt.Errorf("init log: %w", err)
 	}
 	defer shutdownlog()
 
 	shutdownTrace, err := libgateway.InitTracerProvider(ctx, cfg.Trace, domain.AppName)
 	if err != nil {
-		return 0, fmt.Errorf("init trace: %w", err)
+		return 1, fmt.Errorf("init trace: %w", err)
 	}
 	defer shutdownTrace()
 
