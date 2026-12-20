@@ -9,6 +9,8 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	libversioned "github.com/mocoarow/cocotola-1.26/cocotola-lib/domain/versioned"
+
 	"github.com/mocoarow/cocotola-1.26/cocotola-question/domain"
 	domainworkbook "github.com/mocoarow/cocotola-1.26/cocotola-question/domain/workbook"
 	workbookservice "github.com/mocoarow/cocotola-1.26/cocotola-question/service/workbook"
@@ -126,6 +128,85 @@ func Test_DeleteWorkbookCommand_shouldReturnForbidden_whenNotOwner(t *testing.T)
 
 	// then
 	require.ErrorIs(t, err, domain.ErrForbidden)
+}
+
+const fixtureOtherWorkbookID = "other-workbook"
+
+func fixtureVersionedOwnedList(t *testing.T, version int, workbookIDs ...string) *domain.OwnedWorkbookList {
+	t.Helper()
+	ownedList, err := domain.NewOwnedWorkbookList(fixtureOperatorID, workbookIDs)
+	require.NoError(t, err)
+	ownedList.SetVersion(version)
+	return ownedList
+}
+
+func newDeletingCommand(t *testing.T, listFinder *mockownedWorkbookListFinder, listSaver *mockownedWorkbookListSaver) *workbookusecase.DeleteWorkbookCommand {
+	t.Helper()
+	wbResource, err := domain.ResourceWorkbook(fixtureWorkbookID)
+	require.NoError(t, err)
+	authChecker := newMockauthorizationChecker(t)
+	authChecker.On("IsAllowed", mock.Anything, fixtureOrganizationID, fixtureOperatorID, domain.ActionDeleteWorkbook(), wbResource).Return(true, nil)
+	wbFinder := newMockworkbookFinder(t)
+	wbFinder.On("FindByID", mock.Anything, fixtureWorkbookID).Return(newFixtureWorkbook(fixtureOperatorID), nil)
+	wbDeleter := newMockworkbookDeleter(t)
+	wbDeleter.On("Delete", mock.Anything, fixtureWorkbookID).Return(nil).Once()
+	return workbookusecase.NewDeleteWorkbookCommand(wbFinder, wbDeleter, listFinder, listSaver, authChecker)
+}
+
+func Test_DeleteWorkbookCommand_shouldDeleteWorkbook_whenOwnedListSaveConflictsOnce(t *testing.T) {
+	t.Parallel()
+
+	// given
+	listFinder := newMockownedWorkbookListFinder(t)
+	listFinder.On("FindByOwnerID", mock.Anything, fixtureOperatorID).Return(fixtureVersionedOwnedList(t, 1, fixtureWorkbookID), nil)
+	listSaver := newMockownedWorkbookListSaver(t)
+	listSaver.On("Save", mock.Anything, mock.Anything).Return(libversioned.ErrConcurrentModification).Once()
+	listSaver.On("Save", mock.Anything, mock.Anything).Return(nil).Once()
+	cmd := newDeletingCommand(t, listFinder, listSaver)
+
+	// when
+	err := cmd.DeleteWorkbook(context.Background(), newDeleteWorkbookInput(t))
+
+	// then
+	require.NoError(t, err)
+}
+
+func Test_DeleteWorkbookCommand_shouldSaveRereadOwnedList_whenOwnedListSaveConflicts(t *testing.T) {
+	t.Parallel()
+
+	// given
+	listFinder := newMockownedWorkbookListFinder(t)
+	listFinder.On("FindByOwnerID", mock.Anything, fixtureOperatorID).Return(fixtureVersionedOwnedList(t, 1, fixtureWorkbookID), nil).Once()
+	listFinder.On("FindByOwnerID", mock.Anything, fixtureOperatorID).Return(fixtureVersionedOwnedList(t, 2, fixtureWorkbookID, fixtureOtherWorkbookID), nil).Once()
+	listSaver := newMockownedWorkbookListSaver(t)
+	listSaver.On("Save", mock.Anything, mock.Anything).Return(libversioned.ErrConcurrentModification).Once()
+	listSaver.On("Save", mock.Anything, mock.MatchedBy(func(l *domain.OwnedWorkbookList) bool {
+		return l.Version() == 2 && l.Size() == 1 && l.Contains(fixtureOtherWorkbookID)
+	})).Return(nil).Once()
+	cmd := newDeletingCommand(t, listFinder, listSaver)
+
+	// when
+	err := cmd.DeleteWorkbook(context.Background(), newDeleteWorkbookInput(t))
+
+	// then
+	require.NoError(t, err)
+}
+
+func Test_DeleteWorkbookCommand_shouldReturnConcurrentModification_whenOwnedListKeepsConflicting(t *testing.T) {
+	t.Parallel()
+
+	// given
+	listFinder := newMockownedWorkbookListFinder(t)
+	listFinder.On("FindByOwnerID", mock.Anything, fixtureOperatorID).Return(fixtureVersionedOwnedList(t, 1, fixtureWorkbookID), nil)
+	listSaver := newMockownedWorkbookListSaver(t)
+	listSaver.On("Save", mock.Anything, mock.Anything).Return(libversioned.ErrConcurrentModification)
+	cmd := newDeletingCommand(t, listFinder, listSaver)
+
+	// when
+	err := cmd.DeleteWorkbook(context.Background(), newDeleteWorkbookInput(t))
+
+	// then
+	require.ErrorIs(t, err, libversioned.ErrConcurrentModification)
 }
 
 func Test_DeleteWorkbookCommand_shouldReturnError_whenOwnedListSaveFails(t *testing.T) {
