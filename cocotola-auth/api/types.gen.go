@@ -244,13 +244,22 @@ type UpdateUserTimezoneRequest struct {
 	Timezone string `binding:"required,max=64" json:"timezone"`
 }
 
+// PasswordAuthenticationParams defines parameters for PasswordAuthentication.
+type PasswordAuthenticationParams struct {
+	// XTokenDelivery Token delivery method (json or cookie)
+	XTokenDelivery *PasswordAuthenticationParamsXTokenDelivery `json:"X-Token-Delivery,omitempty"`
+}
+
+// PasswordAuthenticationParamsXTokenDelivery defines parameters for PasswordAuthentication.
+type PasswordAuthenticationParamsXTokenDelivery string
+
 // CheckAuthorizationParams defines parameters for CheckAuthorization.
 type CheckAuthorizationParams struct {
 	// Org Organization ID
-	Org int `form:"org" json:"org"`
+	Org openapi_types.UUID `form:"org" json:"org"`
 
 	// User User ID
-	User int `form:"user" json:"user"`
+	User openapi_types.UUID `form:"user" json:"user"`
 
 	// Action Action to check (e.g. create_workbook, view_workbook)
 	Action string `form:"action" json:"action"`
@@ -264,15 +273,6 @@ type FindOrganizationParams struct {
 	// Name Organization name to look up
 	Name string `form:"name" json:"name"`
 }
-
-// PasswordAuthenticationParams defines parameters for PasswordAuthentication.
-type PasswordAuthenticationParams struct {
-	// XTokenDelivery Token delivery method (json or cookie)
-	XTokenDelivery *PasswordAuthenticationParamsXTokenDelivery `json:"X-Token-Delivery,omitempty"`
-}
-
-// PasswordAuthenticationParamsXTokenDelivery defines parameters for PasswordAuthentication.
-type PasswordAuthenticationParamsXTokenDelivery string
 
 // CreateGroupJSONRequestBody defines body for CreateGroup for application/json ContentType.
 type CreateGroupJSONRequestBody = CreateGroupRequest

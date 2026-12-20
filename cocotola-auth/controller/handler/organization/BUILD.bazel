@@ -26,7 +26,6 @@ smart_go_test(
     deps = [
         ":organization",
         "//cocotola-auth/api",
-        "//cocotola-auth/controller",
         "//cocotola-auth/domain",
         "//cocotola-lib/controller",
         "//cocotola-lib/controller/handler",

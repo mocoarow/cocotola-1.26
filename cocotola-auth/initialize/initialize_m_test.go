@@ -63,9 +63,6 @@ var (
 		{method: http.MethodPost, pattern: "/api/v1/auth/space"},
 		{method: http.MethodGet, pattern: "/api/v1/auth/space"},
 		{method: http.MethodPost, pattern: "/api/v1/auth/user"},
-		{method: http.MethodGet, pattern: "/api/v1/auth/organization"},
-		{method: http.MethodGet, pattern: "/api/v1/auth/authz/check"},
-		{method: http.MethodPost, pattern: "/api/v1/auth/authz/check"},
 	}
 
 	internalRoutes = []route{

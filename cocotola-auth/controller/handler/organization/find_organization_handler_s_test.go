@@ -22,11 +22,11 @@ func Test_FindOrganizationHandler_FindOrganization_shouldReturn200_whenOrganizat
 	org := domain.ReconstructOrganization(fixtureOrgID, "test-org", 100, 50)
 	orgFinder := NewMockFinder(t)
 	orgFinder.On("FindByName", mock.Anything, "test-org").Return(org, nil)
-	r := initOrgRouter(ctx, t, orgFinder, fakeAuthMiddleware(fixtureAppUserID, "user42", "test-org"))
+	r := initOrgRouter(ctx, t, orgFinder)
 	w := httptest.NewRecorder()
 
 	// when
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "/api/v1/auth/organization?name=test-org", nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "/api/v1/internal/auth/organization?name=test-org", nil)
 	require.NoError(t, err)
 	r.ServeHTTP(w, req)
 	respBytes := readBytes(t, w.Body)
@@ -46,11 +46,11 @@ func Test_FindOrganizationHandler_FindOrganization_shouldReturn400_whenNameMissi
 
 	// given
 	orgFinder := NewMockFinder(t)
-	r := initOrgRouter(ctx, t, orgFinder, fakeAuthMiddleware(fixtureAppUserID, "user42", "test-org"))
+	r := initOrgRouter(ctx, t, orgFinder)
 	w := httptest.NewRecorder()
 
 	// when
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "/api/v1/auth/organization", nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "/api/v1/internal/auth/organization", nil)
 	require.NoError(t, err)
 	r.ServeHTTP(w, req)
 	respBytes := readBytes(t, w.Body)
@@ -67,11 +67,11 @@ func Test_FindOrganizationHandler_FindOrganization_shouldReturn404_whenOrganizat
 	// given
 	orgFinder := NewMockFinder(t)
 	orgFinder.On("FindByName", mock.Anything, "nonexistent").Return(nil, domain.ErrOrganizationNotFound)
-	r := initOrgRouter(ctx, t, orgFinder, fakeAuthMiddleware(fixtureAppUserID, "user42", "test-org"))
+	r := initOrgRouter(ctx, t, orgFinder)
 	w := httptest.NewRecorder()
 
 	// when
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "/api/v1/auth/organization?name=nonexistent", nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "/api/v1/internal/auth/organization?name=nonexistent", nil)
 	require.NoError(t, err)
 	r.ServeHTTP(w, req)
 	respBytes := readBytes(t, w.Body)

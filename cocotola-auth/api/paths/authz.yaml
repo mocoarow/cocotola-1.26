@@ -1,24 +1,29 @@
 ---
 check:
   get:
-    summary: Check authorization
+    summary: Check authorization (internal)
     deprecated: false
-    description: Check if a user is allowed to perform an action on a resource within an organization
+    description: Internal service-to-service endpoint to check if a user is allowed to perform an action on a resource within an organization. Authentication is performed via X-Service-Api-Key.
     operationId: checkAuthorization
     tags:
+      - internal
       - authz
     parameters:
       - name: org
         in: query
         required: true
         schema:
-          type: integer
+          type: string
+          format: uuid
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
         description: Organization ID
       - name: user
         in: query
         required: true
         schema:
-          type: integer
+          type: string
+          format: uuid
+          pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
         description: User ID
       - name: action
         in: query
@@ -56,4 +61,5 @@ check:
             schema:
               $ref: '../schemas/common.yaml#/ErrorResponse'
         headers: {}
-    security: []
+    security:
+      - ApiKey: []

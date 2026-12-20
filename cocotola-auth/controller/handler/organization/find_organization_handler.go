@@ -21,7 +21,7 @@ type Finder interface {
 	FindByName(ctx context.Context, name string) (*domain.Organization, error)
 }
 
-// FindOrganizationHandler handles the GET /auth/organization endpoint.
+// FindOrganizationHandler handles the GET /internal/auth/organization endpoint.
 type FindOrganizationHandler struct {
 	orgFinder Finder
 	logger    *slog.Logger
@@ -35,7 +35,7 @@ func NewFindOrganizationHandler(orgFinder Finder) *FindOrganizationHandler {
 	}
 }
 
-// FindOrganization handles GET /auth/organization?name=<name>.
+// FindOrganization handles GET /internal/auth/organization?name=<name>.
 func (h *FindOrganizationHandler) FindOrganization(c *gin.Context) {
 	ctx := c.Request.Context()
 
@@ -64,17 +64,11 @@ func (h *FindOrganizationHandler) FindOrganization(c *gin.Context) {
 	})
 }
 
-// InitOrganizationRouter sets up the routes for organization operations.
-// When middleware is provided, the first element is used as per-route auth middleware.
+// InitOrganizationRouter registers GET /organization under the given group.
 func InitOrganizationRouter(
 	findHandler *FindOrganizationHandler,
 	parentRouterGroup gin.IRouter,
-	middleware ...gin.HandlerFunc,
 ) {
 	orgGroup := parentRouterGroup.Group("organization")
-
-	handlers := make([]gin.HandlerFunc, 0, len(middleware)+1)
-	handlers = append(handlers, middleware...)
-	handlers = append(handlers, findHandler.FindOrganization)
-	orgGroup.GET("", handlers...)
+	orgGroup.GET("", findHandler.FindOrganization)
 }

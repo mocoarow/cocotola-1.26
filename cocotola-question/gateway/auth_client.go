@@ -229,7 +229,6 @@ func NewAuthServicePolicyAdder(authBaseURL string, apiKey string, httpClient *ht
 	}
 }
 
-// addPolicyRequestBody is the JSON body for POST /auth/authz/policy.
 type addPolicyRequestBody struct {
 	Org      string `json:"org"`
 	User     string `json:"user"`
@@ -268,7 +267,6 @@ func (c *AuthServicePolicyAdder) AddPolicyForUser(ctx context.Context, organizat
 	return nil
 }
 
-// authzCheckRequestBody is the JSON body for POST /auth/authz/check.
 type authzCheckRequestBody struct {
 	Org      string `json:"org"`
 	User     string `json:"user"`
