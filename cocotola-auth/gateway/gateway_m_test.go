@@ -3,8 +3,11 @@
 package gateway_test
 
 import (
+	"context"
+	"fmt"
 	"log"
 	"os"
+	"sync/atomic"
 	"testing"
 
 	"gorm.io/gorm"
@@ -14,6 +17,30 @@ import (
 
 var testDB *gorm.DB
 
+type readCounterKey struct{}
+
+// withReadCounter returns a context whose reads (gorm Query and Row callbacks) are counted.
+func withReadCounter(ctx context.Context) (context.Context, *atomic.Int32) {
+	counter := new(atomic.Int32)
+	return context.WithValue(ctx, readCounterKey{}, counter), counter
+}
+
+func countRead(db *gorm.DB) {
+	if counter, ok := db.Statement.Context.Value(readCounterKey{}).(*atomic.Int32); ok {
+		counter.Add(1)
+	}
+}
+
+func registerReadCounter(db *gorm.DB) error {
+	if err := db.Callback().Query().Before("gorm:query").Register("test:count_query", countRead); err != nil {
+		return fmt.Errorf("register query counter: %w", err)
+	}
+	if err := db.Callback().Row().Before("gorm:row").Register("test:count_row", countRead); err != nil {
+		return fmt.Errorf("register row counter: %w", err)
+	}
+	return nil
+}
+
 func TestMain(m *testing.M) {
 	cfg, err := postgrestest.ConfigFromEnv(os.Getenv)
 	if err != nil {
@@ -22,6 +49,9 @@ func TestMain(m *testing.M) {
 	db, err := postgrestest.Open(cfg, "gateway_test")
 	if err != nil {
 		log.Fatalf("open postgres: %v", err)
+	}
+	if err := registerReadCounter(db); err != nil {
+		log.Fatalf("%v", err)
 	}
 	testDB = db
 

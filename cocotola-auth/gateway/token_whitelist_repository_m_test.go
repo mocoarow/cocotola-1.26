@@ -82,14 +82,14 @@ func saveWhitelistWith(ctx context.Context, t *testing.T, repo whitelistReposito
 	require.NoError(t, repo.Save(ctx, whitelist))
 }
 
-func Test_TokenWhitelistRepositories_Save_shouldPersistEntries_whenFoundAgain(t *testing.T) {
-	t.Parallel()
+type whitelistRepositoryCase struct {
+	name    string
+	newRepo func(db *gorm.DB) whitelistRepository
+	saveID  func(ctx context.Context, t *testing.T, db *gorm.DB, userID domain.AppUserID) string
+}
 
-	tests := []struct {
-		name    string
-		newRepo func(db *gorm.DB) whitelistRepository
-		saveID  func(ctx context.Context, t *testing.T, db *gorm.DB, userID domain.AppUserID) string
-	}{
+func whitelistRepositoryCases() []whitelistRepositoryCase {
+	return []whitelistRepositoryCase{
 		{
 			name:    "session",
 			newRepo: func(db *gorm.DB) whitelistRepository { return gateway.NewSessionTokenWhitelistRepository(db) },
@@ -109,7 +109,12 @@ func Test_TokenWhitelistRepositories_Save_shouldPersistEntries_whenFoundAgain(t 
 			saveID:  saveAccessTokenID,
 		},
 	}
-	for _, tt := range tests {
+}
+
+func Test_TokenWhitelistRepositories_Save_shouldPersistEntries_whenFoundAgain(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range whitelistRepositoryCases() {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			// given
@@ -148,6 +153,73 @@ func Test_RefreshTokenWhitelistRepository_Save_shouldPersistTouchedAt_whenEntryI
 
 	// then
 	assert.WithinDuration(t, touchedAt, findWhitelist(ctx, t, repo, userID).Entries()[0].TouchedAt, 0)
+}
+
+func Test_TokenWhitelistRepositories_FindByUserID_shouldReadOnce(t *testing.T) {
+	t.Parallel()
+
+	for _, tt := range whitelistRepositoryCases() {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			// given
+			ctx := context.Background()
+			tx := testDB.Begin()
+			defer tx.Rollback()
+			userID := setupOpaqueTokenUser(ctx, t, tx, "whitelist-count-"+tt.name)
+			repo := tt.newRepo(tx)
+			saveWhitelistWith(ctx, t, repo, userID, tt.saveID(ctx, t, tx, userID))
+			countedCtx, counter := withReadCounter(ctx)
+
+			// when
+			_, err := repo.FindByUserID(countedCtx, userID)
+
+			// then
+			require.NoError(t, err)
+			assert.Equal(t, int32(1), counter.Load())
+		})
+	}
+}
+
+func Test_SessionTokenWhitelistRepository_FindByUserID_shouldReturnEmptyEntries_whenRootRowHasNoEntries(t *testing.T) {
+	t.Parallel()
+	// given
+	ctx := context.Background()
+	tx := testDB.Begin()
+	defer tx.Rollback()
+	userID := setupOpaqueTokenUser(ctx, t, tx, "whitelist-root-only")
+	repo := gateway.NewSessionTokenWhitelistRepository(tx)
+	ids := saveSessionTokenIDs(ctx, t, tx, userID, 1)
+	saveWhitelistWith(ctx, t, repo, userID, ids...)
+	whitelist := findWhitelist(ctx, t, repo, userID)
+	whitelist.Remove(ids)
+	require.NoError(t, repo.Save(ctx, whitelist))
+
+	// when
+	found := findWhitelist(ctx, t, repo, userID)
+
+	// then
+	assert.Empty(t, whitelistEntryIDs(found))
+}
+
+func Test_SessionTokenWhitelistRepository_FindByUserID_shouldReturnSavedVersion_whenRootRowHasNoEntries(t *testing.T) {
+	t.Parallel()
+	// given
+	ctx := context.Background()
+	tx := testDB.Begin()
+	defer tx.Rollback()
+	userID := setupOpaqueTokenUser(ctx, t, tx, "whitelist-root-only-version")
+	repo := gateway.NewSessionTokenWhitelistRepository(tx)
+	ids := saveSessionTokenIDs(ctx, t, tx, userID, 1)
+	saveWhitelistWith(ctx, t, repo, userID, ids...)
+	whitelist := findWhitelist(ctx, t, repo, userID)
+	whitelist.Remove(ids)
+	require.NoError(t, repo.Save(ctx, whitelist))
+
+	// when
+	found := findWhitelist(ctx, t, repo, userID)
+
+	// then
+	assert.Equal(t, 2, found.Version())
 }
 
 func Test_SessionTokenWhitelistRepository_FindByUserID_shouldReturnVersionZero_whenNeverSaved(t *testing.T) {
