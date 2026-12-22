@@ -1,0 +1,91 @@
+---
+name: Code Scanning
+on:
+  schedule:
+    - cron: '0 18 * * *'
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+permissions: {}
+jobs:
+  trivy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    outputs:
+      count: ${{ steps.count.outputs.count }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # 0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          format: sarif
+          output: trivy-results.sarif
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          limit-severities-for-sarif: true
+
+      - uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: trivy-results.sarif
+          category: trivy
+
+      - id: count
+        run: |
+          set -euo pipefail
+          echo "count=$(jq '[.runs[].results[]?] | length' trivy-results.sarif)" >> "${GITHUB_OUTPUT}"
+
+  govulncheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.work
+          cache-dependency-path: "**/go.sum"
+
+      - uses: arduino/setup-task@c0bc642852239c2689f73f4ea6459c29405f3c52 # v3.0.0
+        with:
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: govulncheck
+        run: task govulncheck
+
+  notify:
+    needs: [trivy, govulncheck]
+    if: always() && (needs.trivy.outputs.count != '0' || needs.trivy.result != 'success' || needs.govulncheck.result != 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions: {}
+    steps:
+      - name: Notify Slack
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TRIVY_COUNT: ${{ needs.trivy.outputs.count }}
+          TRIVY_RESULT: ${{ needs.trivy.result }}
+          GOVULNCHECK_RESULT: ${{ needs.govulncheck.result }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SLACK_WEBHOOK_URL:-}" ]; then
+            echo "::warning::SLACK_WEBHOOK_URL is not set — skipping Slack notify"
+            exit 0
+          fi
+          TEXT=$(printf ":warning: *Code Scanning* — findings or failure\ntrivy: %s findings (job %s)\ngovulncheck: %s\n<%s|Run log>" \
+            "${TRIVY_COUNT:-n/a}" "${TRIVY_RESULT}" "${GOVULNCHECK_RESULT}" "${RUN_URL}")
+          PAYLOAD=$(jq -n --arg text "${TEXT}" '{text: $text}')
+          curl -sSf -X POST -H 'Content-Type: application/json' \
+            --data "${PAYLOAD}" "${SLACK_WEBHOOK_URL}"
