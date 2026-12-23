@@ -2,7 +2,6 @@
 package group
 
 import (
-	"errors"
 	"fmt"
 
 	"github.com/mocoarow/cocotola-1.26/cocotola-auth/domain"
@@ -22,7 +21,7 @@ type CreateGroupInput struct {
 // NewCreateGroupInput creates a validated CreateGroupInput.
 func NewCreateGroupInput(operatorID domain.AppUserID, organizationName string, groupName string) (*CreateGroupInput, error) {
 	if operatorID.IsZero() {
-		return nil, errors.New("create group input operator id must not be zero")
+		return nil, fmt.Errorf("create group input operator id must not be zero: %w", domain.ErrInvalidArgument)
 	}
 	m := &CreateGroupInput{
 		OperatorID:       operatorID,
@@ -46,10 +45,10 @@ type CreateGroupOutput struct {
 // NewCreateGroupOutput creates a validated CreateGroupOutput.
 func NewCreateGroupOutput(groupID domain.GroupID, organizationID domain.OrganizationID, name string, enabled bool) (*CreateGroupOutput, error) {
 	if groupID.IsZero() {
-		return nil, errors.New("create group output group id must not be zero")
+		return nil, fmt.Errorf("create group output group id must not be zero: %w", domain.ErrInvalidArgument)
 	}
 	if organizationID.IsZero() {
-		return nil, errors.New("create group output organization id must not be zero")
+		return nil, fmt.Errorf("create group output organization id must not be zero: %w", domain.ErrInvalidArgument)
 	}
 	m := &CreateGroupOutput{
 		GroupID:        groupID,

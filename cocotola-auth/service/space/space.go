@@ -2,7 +2,6 @@
 package space
 
 import (
-	"errors"
 	"fmt"
 
 	"github.com/mocoarow/cocotola-1.26/cocotola-auth/domain"
@@ -23,7 +22,7 @@ type CreateSpaceInput struct {
 // NewCreateSpaceInput creates a validated CreateSpaceInput.
 func NewCreateSpaceInput(operatorID domain.AppUserID, organizationName string, name string, spaceType string) (*CreateSpaceInput, error) {
 	if operatorID.IsZero() {
-		return nil, errors.New("create space input operator id must not be zero")
+		return nil, fmt.Errorf("create space input operator id must not be zero: %w", domain.ErrInvalidArgument)
 	}
 	m := &CreateSpaceInput{
 		OperatorID:       operatorID,
@@ -51,13 +50,13 @@ type CreateSpaceOutput struct {
 // NewCreateSpaceOutput creates a validated CreateSpaceOutput.
 func NewCreateSpaceOutput(spaceID domain.SpaceID, organizationID domain.OrganizationID, ownerID domain.AppUserID, keyName string, name string, spaceType string, deleted bool) (*CreateSpaceOutput, error) {
 	if spaceID.IsZero() {
-		return nil, errors.New("create space output space id must not be zero")
+		return nil, fmt.Errorf("create space output space id must not be zero: %w", domain.ErrInvalidArgument)
 	}
 	if organizationID.IsZero() {
-		return nil, errors.New("create space output organization id must not be zero")
+		return nil, fmt.Errorf("create space output organization id must not be zero: %w", domain.ErrInvalidArgument)
 	}
 	if ownerID.IsZero() {
-		return nil, errors.New("create space output owner id must not be zero")
+		return nil, fmt.Errorf("create space output owner id must not be zero: %w", domain.ErrInvalidArgument)
 	}
 	m := &CreateSpaceOutput{
 		SpaceID:        spaceID,
@@ -85,7 +84,7 @@ type ListSpacesInput struct {
 // NewListSpacesInput creates a validated ListSpacesInput.
 func NewListSpacesInput(operatorID domain.AppUserID, organizationName string) (*ListSpacesInput, error) {
 	if operatorID.IsZero() {
-		return nil, errors.New("list spaces input operator id must not be zero")
+		return nil, fmt.Errorf("list spaces input operator id must not be zero: %w", domain.ErrInvalidArgument)
 	}
 	m := &ListSpacesInput{
 		OperatorID:       operatorID,
@@ -125,7 +124,7 @@ type FindSpaceInput struct {
 // NewFindSpaceInput creates a validated FindSpaceInput.
 func NewFindSpaceInput(spaceID domain.SpaceID) (*FindSpaceInput, error) {
 	if spaceID.IsZero() {
-		return nil, errors.New("find space input space id must not be zero")
+		return nil, fmt.Errorf("find space input space id must not be zero: %w", domain.ErrInvalidArgument)
 	}
 	return &FindSpaceInput{SpaceID: spaceID}, nil
 }
