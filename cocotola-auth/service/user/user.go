@@ -2,7 +2,6 @@
 package user
 
 import (
-	"errors"
 	"fmt"
 
 	"github.com/mocoarow/cocotola-1.26/cocotola-auth/domain"
@@ -23,7 +22,7 @@ type CreateAppUserInput struct {
 // NewCreateAppUserInput creates a validated CreateAppUserInput.
 func NewCreateAppUserInput(operatorID domain.AppUserID, organizationName string, loginID string, password string) (*CreateAppUserInput, error) {
 	if operatorID.IsZero() {
-		return nil, errors.New("create app user input operator id must not be zero")
+		return nil, fmt.Errorf("create app user input operator id must not be zero: %w", domain.ErrInvalidArgument)
 	}
 	m := &CreateAppUserInput{
 		OperatorID:       operatorID,
@@ -48,10 +47,10 @@ type CreateAppUserOutput struct {
 // NewCreateAppUserOutput creates a validated CreateAppUserOutput.
 func NewCreateAppUserOutput(appUserID domain.AppUserID, organizationID domain.OrganizationID, loginID string, enabled bool) (*CreateAppUserOutput, error) {
 	if appUserID.IsZero() {
-		return nil, errors.New("create app user output app user id must not be zero")
+		return nil, fmt.Errorf("create app user output app user id must not be zero: %w", domain.ErrInvalidArgument)
 	}
 	if organizationID.IsZero() {
-		return nil, errors.New("create app user output organization id must not be zero")
+		return nil, fmt.Errorf("create app user output organization id must not be zero: %w", domain.ErrInvalidArgument)
 	}
 	m := &CreateAppUserOutput{
 		AppUserID:      appUserID,
@@ -77,10 +76,10 @@ type ChangePasswordInput struct {
 // NewChangePasswordInput creates a validated ChangePasswordInput.
 func NewChangePasswordInput(operatorID domain.AppUserID, appUserID domain.AppUserID, newPassword string) (*ChangePasswordInput, error) {
 	if operatorID.IsZero() {
-		return nil, errors.New("change password input operator id must not be zero")
+		return nil, fmt.Errorf("change password input operator id must not be zero: %w", domain.ErrInvalidArgument)
 	}
 	if appUserID.IsZero() {
-		return nil, errors.New("change password input app user id must not be zero")
+		return nil, fmt.Errorf("change password input app user id must not be zero: %w", domain.ErrInvalidArgument)
 	}
 	m := &ChangePasswordInput{
 		OperatorID:  operatorID,
@@ -101,7 +100,7 @@ type ChangePasswordOutput struct {
 // NewChangePasswordOutput creates a validated ChangePasswordOutput.
 func NewChangePasswordOutput(appUserID domain.AppUserID) (*ChangePasswordOutput, error) {
 	if appUserID.IsZero() {
-		return nil, errors.New("change password output app user id must not be zero")
+		return nil, fmt.Errorf("change password output app user id must not be zero: %w", domain.ErrInvalidArgument)
 	}
 	m := &ChangePasswordOutput{
 		AppUserID: appUserID,
