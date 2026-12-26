@@ -15,8 +15,8 @@ importers:
         specifier: 21.3.0
         version: 21.3.0
       '@redocly/cli':
-        specifier: 2.93.0
-        version: 2.93.0
+        specifier: 2.98.0
+        version: 2.98.0
       markdownlint-cli:
         specifier: 0.50.1
         version: 0.50.1
@@ -119,8 +119,8 @@ packages:
   '@isaacs/nonrecursive-glob-match@1.1.0':
     resolution: {integrity: sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw==}
 
-  '@redocly/cli@2.93.0':
-    resolution: {integrity: sha512-OXPl355MtCutrZrRJbFlxCizg/mg0qJT2ZE35jbn2co/TDDE6VVQkhWl1zm6zkV0REn/U9aci8aYGrKMAafnVA==}
+  '@redocly/cli@2.98.0':
+    resolution: {integrity: sha512-06PxK6szK4CGsiy9xQbju5EGxvVl4mUsiOkmiLzjsE8zEk9Qq5NP1B9TN8nMad0R0bsA02jTvZJt5I8Z/4BXrA==}
     engines: {node: '>=22.13.0', npm: '>=10'}
     hasBin: true
 
@@ -820,7 +820,7 @@ snapshots:
 
   '@isaacs/nonrecursive-glob-match@1.1.0': {}
 
-  '@redocly/cli@2.93.0': {}
+  '@redocly/cli@2.98.0': {}
 
   '@simple-libs/child-process-utils@2.0.0':
     dependencies:
