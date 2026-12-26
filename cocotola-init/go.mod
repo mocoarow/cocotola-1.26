@@ -3,7 +3,7 @@ module github.com/mocoarow/cocotola-1.26/cocotola-init
 go 1.26.12
 
 require (
-	cloud.google.com/go/storage v1.71.1
+	cloud.google.com/go/storage v1.72.0
 	github.com/mocoarow/cocotola-1.26/cocotola-auth v0.0.0-20261219130247-aac302316509
 	github.com/mocoarow/cocotola-1.26/cocotola-lib v0.0.0-20261219130247-aac302316509
 	github.com/stretchr/testify v1.12.1
@@ -71,7 +71,7 @@ require (
 	github.com/leodido/go-urn v1.5.0 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/microsoft/go-mssqldb v1.10.0 // indirect
-	github.com/mocoarow/slogotel v0.1.0 // indirect
+	github.com/mocoarow/slogotel v1.202612.1 // indirect
 	github.com/ncruces/go-strftime v1.0.0 // indirect
 	github.com/paulmach/orb v0.13.0 // indirect
 	github.com/pierrec/lz4/v4 v4.1.26 // indirect
