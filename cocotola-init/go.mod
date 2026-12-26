@@ -3,7 +3,7 @@ module github.com/mocoarow/cocotola-1.26/cocotola-init
 go 1.26.12
 
 require (
-	cloud.google.com/go/storage v1.71.1
+	cloud.google.com/go/storage v1.72.0
 	github.com/mocoarow/cocotola-1.26/cocotola-auth v0.0.0-20261219130247-aac302316509
 	github.com/mocoarow/cocotola-1.26/cocotola-lib v0.0.0-20261219130247-aac302316509
 	github.com/stretchr/testify v1.12.1
