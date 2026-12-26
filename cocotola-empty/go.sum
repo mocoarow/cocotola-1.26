@@ -106,8 +106,8 @@ github.com/mattn/go-sqlite3 v1.14.22 h1:2gZY6PC6kBnID23Tichd1K+Z0oS6nE/XwU+Vz/5o
 github.com/mattn/go-sqlite3 v1.14.22/go.mod h1:Uh1q+B4BYcTPb+yiD3kU8Ct7aC0hY9fxUwlHK0RXw+Y=
 github.com/mocoarow/cocotola-1.26/cocotola-lib v0.0.0-20261219130247-aac302316509 h1:WtVsSPLiMKgYzLIQZJFS15cfgRi7c0Njj/hU11ZeJgI=
 github.com/mocoarow/cocotola-1.26/cocotola-lib v0.0.0-20261219130247-aac302316509/go.mod h1:dgCcumoZCFCMpGQfUV/UKNKKa/Fyd0yKooychVD+Aqw=
-github.com/mocoarow/slogotel v0.1.0 h1:zR2CyWvvlBvwGGoULLXAZDdvMVktLKdQyJdHTQx4WvQ=
-github.com/mocoarow/slogotel v0.1.0/go.mod h1:pbLR7ldJzrwEfzF0DYawkOUFpfldLm78SMtw5yx4cgI=
+github.com/mocoarow/slogotel v1.202612.1 h1:rTlG0h70LrWs4mTW2pkDECXJ28tR7BsC9rDNoPvxgwA=
+github.com/mocoarow/slogotel v1.202612.1/go.mod h1:kB6r5SASqco9gm8Q/7duBhYixUtuZ9Waaekb7oJ0zYU=
 github.com/modern-go/concurrent v0.0.0-20180228061459-e0a39a4cb421/go.mod h1:6dJC0mAP4ikYIbvyc7fijjWJddQyLn8Ig3JB5CqoB9Q=
 github.com/modern-go/concurrent v0.0.0-20180306012644-bacd9c7ef1dd h1:TRLaZ9cD/w8PVh93nsPXa1VrQ6jlwL5oN8l14QlcNfg=
 github.com/modern-go/concurrent v0.0.0-20180306012644-bacd9c7ef1dd/go.mod h1:6dJC0mAP4ikYIbvyc7fijjWJddQyLn8Ig3JB5CqoB9Q=
