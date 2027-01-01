@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "takenAt": "2026-11-28T11:29:10.316223381Z",
-  "rev": "7c740a295ca16f653fd0f5ca42cc06c8fc52d517",
-  "committedAt": "2026-11-28T20:16:38+09:00",
+  "takenAt": "2027-01-01T05:19:13.598020211Z",
+  "rev": "646de5b34c30fa90ce729fb6bf5c67b8a8cc4ad3",
+  "committedAt": "2026-12-30T10:34:22Z",
   "tools": {
-    "repohealth": "v0.0.0-20261126155732-2f359e27afa1",
+    "repohealth": "v1.202612.2",
     "biome": "2.4.10"
   },
   "crossArea": {
@@ -77,12 +77,23 @@
       },
       {
         "period": "2026-11",
-        "prs": 84,
-        "crossArea": 14,
+        "prs": 97,
+        "crossArea": 21,
         "groups": [
           {
             "group": "backend",
             "crossArea": 4
+          }
+        ]
+      },
+      {
+        "period": "2026-12",
+        "prs": 32,
+        "crossArea": 6,
+        "groups": [
+          {
+            "group": "backend",
+            "crossArea": 5
           }
         ]
       }
@@ -91,112 +102,112 @@
       {
         "a": "auth",
         "b": "question",
-        "prs": 25
+        "prs": 30
       },
       {
         "a": "auth",
         "b": "init",
-        "prs": 22
+        "prs": 25
       },
       {
         "a": "question",
         "b": "web",
-        "prs": 20
+        "prs": 22
       },
       {
         "a": "auth",
         "b": "lib",
-        "prs": 16
+        "prs": 20
       },
       {
         "a": "lib",
         "b": "question",
-        "prs": 16
+        "prs": 19
       },
       {
         "a": "init",
         "b": "question",
-        "prs": 14
-      },
-      {
-        "a": "app",
-        "b": "question",
-        "prs": 12
+        "prs": 18
       },
       {
         "a": "auth",
         "b": "web",
-        "prs": 12
+        "prs": 14
+      },
+      {
+        "a": "init",
+        "b": "lib",
+        "prs": 13
       },
       {
         "a": "app",
         "b": "auth",
-        "prs": 10
-      },
-      {
-        "a": "init",
-        "b": "lib",
-        "prs": 10
-      },
-      {
-        "a": "audio-generator",
-        "b": "question",
-        "prs": 5
-      },
-      {
-        "a": "init",
-        "b": "web",
-        "prs": 5
-      },
-      {
-        "a": "lib",
-        "b": "web",
-        "prs": 5
+        "prs": 12
       },
       {
         "a": "app",
-        "b": "web",
-        "prs": 4
-      },
-      {
-        "a": "audio-generator",
-        "b": "lib",
-        "prs": 4
-      },
-      {
-        "a": "audio-generator",
-        "b": "web",
-        "prs": 4
-      },
-      {
-        "a": "empty",
-        "b": "lib",
-        "prs": 4
+        "b": "question",
+        "prs": 12
       },
       {
         "a": "test",
         "b": "web",
-        "prs": 4
+        "prs": 8
+      },
+      {
+        "a": "audio-generator",
+        "b": "question",
+        "prs": 7
+      },
+      {
+        "a": "init",
+        "b": "web",
+        "prs": 7
+      },
+      {
+        "a": "audio-generator",
+        "b": "lib",
+        "prs": 6
+      },
+      {
+        "a": "app",
+        "b": "web",
+        "prs": 5
       },
       {
         "a": "audio-generator",
         "b": "auth",
-        "prs": 3
+        "prs": 5
       },
       {
         "a": "audio-generator",
         "b": "init",
-        "prs": 3
+        "prs": 5
+      },
+      {
+        "a": "empty",
+        "b": "lib",
+        "prs": 5
+      },
+      {
+        "a": "lib",
+        "b": "web",
+        "prs": 5
+      },
+      {
+        "a": "audio-generator",
+        "b": "web",
+        "prs": 4
       },
       {
         "a": "empty",
         "b": "question",
-        "prs": 3
+        "prs": 4
       },
       {
         "a": "question",
         "b": "test",
-        "prs": 3
+        "prs": 4
       },
       {
         "a": "app",
@@ -209,6 +220,16 @@
         "prs": 2
       },
       {
+        "a": "auth",
+        "b": "empty",
+        "prs": 2
+      },
+      {
+        "a": "auth",
+        "b": "test",
+        "prs": 2
+      },
+      {
         "a": "empty",
         "b": "init",
         "prs": 2
@@ -219,12 +240,12 @@
         "prs": 1
       },
       {
-        "a": "auth",
-        "b": "empty",
+        "a": "app",
+        "b": "test",
         "prs": 1
       },
       {
-        "a": "auth",
+        "a": "init",
         "b": "test",
         "prs": 1
       }
@@ -240,12 +261,20 @@
       "score": 1040
     },
     {
+      "path": "cocotola-init/seed/workbook_seeder.go",
+      "churn": 16,
+      "recentChurn": 12,
+      "sumCognit": 65,
+      "maxCognit": 13,
+      "score": 1040
+    },
+    {
       "path": "cocotola-web/app/routes/workbooks.$workbookId.tsx",
-      "churn": 18,
-      "recentChurn": 9,
-      "sumCognit": 51,
+      "churn": 19,
+      "recentChurn": 10,
+      "sumCognit": 49,
       "maxCognit": 14,
-      "score": 918
+      "score": 931
     },
     {
       "path": "cocotola-question/domain/question/question.go",
@@ -257,27 +286,27 @@
     },
     {
       "path": "cocotola-web/app/routes/workbooks.$workbookId.study.tsx",
-      "churn": 21,
-      "recentChurn": 10,
+      "churn": 22,
+      "recentChurn": 11,
       "sumCognit": 30,
       "maxCognit": 9,
-      "score": 630
+      "score": 660
     },
     {
       "path": "cocotola-web/app/routes/workbooks.index.tsx",
-      "churn": 18,
-      "recentChurn": 6,
+      "churn": 19,
+      "recentChurn": 7,
       "sumCognit": 34,
       "maxCognit": 11,
-      "score": 612
+      "score": 646
     },
     {
-      "path": "cocotola-init/seed/workbook_seeder.go",
-      "churn": 14,
-      "recentChurn": 10,
-      "sumCognit": 40,
-      "maxCognit": 10,
-      "score": 560
+      "path": "cocotola-question/domain/question/content.go",
+      "churn": 10,
+      "recentChurn": 5,
+      "sumCognit": 53,
+      "maxCognit": 12,
+      "score": 530
     },
     {
       "path": "cocotola-question/gateway/question_repository.go",
@@ -288,28 +317,28 @@
       "score": 510
     },
     {
-      "path": "cocotola-question/domain/question/content.go",
-      "churn": 9,
-      "recentChurn": 4,
-      "sumCognit": 53,
-      "maxCognit": 12,
-      "score": 477
+      "path": "cocotola-question/usecase/workbook/create_workbook_command.go",
+      "churn": 18,
+      "recentChurn": 5,
+      "sumCognit": 28,
+      "maxCognit": 10,
+      "score": 504
     },
     {
       "path": "cocotola-question/gateway/auth_client.go",
-      "churn": 17,
-      "recentChurn": 7,
+      "churn": 18,
+      "recentChurn": 8,
       "sumCognit": 24,
       "maxCognit": 5,
-      "score": 408
+      "score": 432
     },
     {
-      "path": "cocotola-question/usecase/workbook/create_workbook_command.go",
-      "churn": 16,
-      "recentChurn": 3,
-      "sumCognit": 24,
-      "maxCognit": 10,
-      "score": 384
+      "path": "cocotola-init/seed/csv_converter.go",
+      "churn": 10,
+      "recentChurn": 8,
+      "sumCognit": 38,
+      "maxCognit": 7,
+      "score": 380
     },
     {
       "path": "cocotola-question/service/study/study.go",
@@ -320,27 +349,19 @@
       "score": 345
     },
     {
-      "path": "cocotola-init/seed/csv_converter.go",
-      "churn": 9,
-      "recentChurn": 7,
-      "sumCognit": 38,
-      "maxCognit": 7,
-      "score": 342
-    },
-    {
-      "path": "cocotola-question/usecase/study/record_answer_command.go",
-      "churn": 10,
-      "recentChurn": 4,
-      "sumCognit": 32,
-      "maxCognit": 10,
-      "score": 320
-    },
-    {
       "path": "cocotola-auth/gateway/space_repository.go",
       "churn": 14,
       "recentChurn": 2,
       "sumCognit": 22,
       "maxCognit": 4,
+      "score": 308
+    },
+    {
+      "path": "cocotola-question/usecase/study/record_answer_command.go",
+      "churn": 11,
+      "recentChurn": 5,
+      "sumCognit": 28,
+      "maxCognit": 10,
       "score": 308
     },
     {
@@ -353,11 +374,11 @@
     },
     {
       "path": "cocotola-question/usecase/study/get_study_questions_query.go",
-      "churn": 11,
-      "recentChurn": 2,
-      "sumCognit": 26,
-      "maxCognit": 11,
-      "score": 286
+      "churn": 12,
+      "recentChurn": 3,
+      "sumCognit": 20,
+      "maxCognit": 5,
+      "score": 240
     },
     {
       "path": "cocotola-auth/gateway/app_user_repository.go",
@@ -385,11 +406,19 @@
     },
     {
       "path": "cocotola-auth/main.go",
-      "churn": 30,
+      "churn": 32,
+      "recentChurn": 7,
+      "sumCognit": 6,
+      "maxCognit": 6,
+      "score": 192
+    },
+    {
+      "path": "cocotola-auth/usecase/auth/refresh_access_token_command.go",
+      "churn": 8,
       "recentChurn": 5,
-      "sumCognit": 7,
-      "maxCognit": 7,
-      "score": 210
+      "sumCognit": 23,
+      "maxCognit": 8,
+      "score": 184
     },
     {
       "path": "cocotola-auth/gateway/group_repository.go",
@@ -400,6 +429,14 @@
       "score": 182
     },
     {
+      "path": "cocotola-question/gateway/workbook_repository.go",
+      "churn": 9,
+      "recentChurn": 4,
+      "sumCognit": 20,
+      "maxCognit": 8,
+      "score": 180
+    },
+    {
       "path": "cocotola-question/controller/handler/study/record_answer_handler.go",
       "churn": 8,
       "recentChurn": 3,
@@ -408,12 +445,20 @@
       "score": 168
     },
     {
-      "path": "cocotola-question/gateway/workbook_repository.go",
-      "churn": 8,
+      "path": "cocotola-web/app/routes/settings.tsx",
+      "churn": 4,
       "recentChurn": 3,
-      "sumCognit": 20,
-      "maxCognit": 8,
-      "score": 160
+      "sumCognit": 42,
+      "maxCognit": 10,
+      "score": 168
+    },
+    {
+      "path": "cocotola-question/domain/workbook/workbook.go",
+      "churn": 11,
+      "recentChurn": 4,
+      "sumCognit": 15,
+      "maxCognit": 9,
+      "score": 165
     },
     {
       "path": "cocotola-question/controller/handler/question/audio_handler.go",
@@ -440,36 +485,12 @@
       "score": 144
     },
     {
-      "path": "cocotola-question/controller/handler/study/get_study_questions_handler.go",
-      "churn": 9,
-      "recentChurn": 4,
-      "sumCognit": 15,
-      "maxCognit": 6,
-      "score": 135
-    },
-    {
-      "path": "cocotola-auth/domain/group/group_hierarchy.go",
-      "churn": 5,
-      "recentChurn": 1,
-      "sumCognit": 26,
-      "maxCognit": 10,
-      "score": 130
-    },
-    {
-      "path": "cocotola-auth/service/auth/auth.go",
-      "churn": 8,
-      "recentChurn": 2,
-      "sumCognit": 16,
-      "maxCognit": 2,
-      "score": 128
-    },
-    {
       "path": "cocotola-auth/gateway/supabase_verifier.go",
-      "churn": 7,
-      "recentChurn": 3,
+      "churn": 8,
+      "recentChurn": 4,
       "sumCognit": 18,
       "maxCognit": 9,
-      "score": 126
+      "score": 144
     }
   ],
   "functions": [
@@ -507,10 +528,10 @@
     },
     {
       "lang": "go",
-      "file": "cocotola-auth/controller/middleware/auth_middleware.go",
-      "line": 29,
-      "name": "NewAuthMiddleware",
-      "cyclo": 7,
+      "file": "cocotola-init/seed/workbook_seeder.go",
+      "line": 155,
+      "name": "(*WorkbookSeeder).SeedWorkbooks",
+      "cyclo": 8,
       "cognit": 13
     },
     {
@@ -523,16 +544,16 @@
     },
     {
       "lang": "go",
-      "file": "cocotola-auth/usecase/auth/validate_access_token_query.go",
-      "line": 49,
-      "name": "(*ValidateAccessTokenQuery).ValidateAccessToken",
-      "cyclo": 10,
+      "file": "cocotola-init/seed/workbook_seeder.go",
+      "line": 353,
+      "name": "indexWorkbooksBySeedKey",
+      "cyclo": 9,
       "cognit": 12
     },
     {
       "lang": "go",
       "file": "cocotola-question/domain/question/content.go",
-      "line": 201,
+      "line": 198,
       "name": "validateChoices",
       "cyclo": 9,
       "cognit": 12
@@ -555,35 +576,11 @@
     },
     {
       "lang": "go",
-      "file": "cocotola-auth/usecase/auth/revoke_token_command.go",
-      "line": 87,
-      "name": "(*RevokeTokenCommand).revokeRefreshToken",
-      "cyclo": 9,
-      "cognit": 11
-    },
-    {
-      "lang": "go",
       "file": "cocotola-question/gateway/study_record_repository.go",
       "line": 176,
       "name": "deleteStudyRecordDocs",
       "cyclo": 8,
       "cognit": 11
-    },
-    {
-      "lang": "go",
-      "file": "cocotola-question/usecase/study/get_study_questions_query.go",
-      "line": 44,
-      "name": "(*GetStudyQuestionsQuery).GetStudyQuestions",
-      "cyclo": 9,
-      "cognit": 11
-    },
-    {
-      "lang": "go",
-      "file": "cocotola-audio-generator/main.go",
-      "line": 37,
-      "name": "run",
-      "cyclo": 9,
-      "cognit": 10
     },
     {
       "lang": "go",
@@ -595,8 +592,16 @@
     },
     {
       "lang": "go",
+      "file": "cocotola-auth/usecase/auth/revoke_token_command.go",
+      "line": 75,
+      "name": "(*RevokeTokenCommand).revokeRefreshToken",
+      "cyclo": 8,
+      "cognit": 10
+    },
+    {
+      "lang": "go",
       "file": "cocotola-auth/usecase/auth/supabase_exchange_command.go",
-      "line": 82,
+      "line": 97,
       "name": "(*SupabaseExchangeCommand).findOrCreateUserAndLink",
       "cyclo": 10,
       "cognit": 10
@@ -604,7 +609,7 @@
     {
       "lang": "go",
       "file": "cocotola-init/gateway/question_api_client.go",
-      "line": 160,
+      "line": 197,
       "name": "(*QuestionAPIClient).do",
       "cyclo": 9,
       "cognit": 10
@@ -620,7 +625,7 @@
     {
       "lang": "go",
       "file": "cocotola-init/seed/workbook_seeder.go",
-      "line": 204,
+      "line": 280,
       "name": "(*WorkbookSeeder).ensureQuestions",
       "cyclo": 7,
       "cognit": 10
@@ -628,7 +633,7 @@
     {
       "lang": "go",
       "file": "cocotola-question/domain/question/content.go",
-      "line": 78,
+      "line": 75,
       "name": "(*MultipleChoiceContent).EvaluateAnswer",
       "cyclo": 8,
       "cognit": 10
@@ -636,39 +641,15 @@
     {
       "lang": "go",
       "file": "cocotola-question/domain/question/content.go",
-      "line": 106,
+      "line": 103,
       "name": "(*WordFillContent).Validate",
       "cyclo": 10,
       "cognit": 10
     },
     {
       "lang": "go",
-      "file": "cocotola-question/usecase/question/list_questions_query.go",
-      "line": 28,
-      "name": "(*ListQuestionsQuery).ListQuestions",
-      "cyclo": 8,
-      "cognit": 10
-    },
-    {
-      "lang": "go",
-      "file": "cocotola-question/usecase/study/get_study_summary_query.go",
-      "line": 41,
-      "name": "(*GetStudySummaryQuery).GetStudySummary",
-      "cyclo": 8,
-      "cognit": 10
-    },
-    {
-      "lang": "go",
-      "file": "cocotola-question/usecase/study/list_study_records_query.go",
-      "line": 33,
-      "name": "(*ListStudyRecordsQuery).ListStudyRecords",
-      "cyclo": 8,
-      "cognit": 10
-    },
-    {
-      "lang": "go",
       "file": "cocotola-question/usecase/study/record_answer_command.go",
-      "line": 152,
+      "line": 130,
       "name": "(*RecordAnswerCommand).RecordAnswer",
       "cyclo": 10,
       "cognit": 10
@@ -683,16 +664,16 @@
     },
     {
       "lang": "go",
-      "file": "cocotola-question/usecase/workbook/update_workbook_command.go",
-      "line": 30,
-      "name": "(*UpdateWorkbookCommand).UpdateWorkbook",
-      "cyclo": 11,
-      "cognit": 10
+      "file": "cocotola-audio-generator/main.go",
+      "line": 67,
+      "name": "generate",
+      "cyclo": 8,
+      "cognit": 9
     },
     {
       "lang": "go",
       "file": "cocotola-auth/gateway/supabase_verifier.go",
-      "line": 90,
+      "line": 92,
       "name": "(*SupabaseVerifier).Verify",
       "cyclo": 9,
       "cognit": 9
@@ -708,9 +689,49 @@
     {
       "lang": "go",
       "file": "cocotola-auth/usecase/auth/create_token_pair_command.go",
-      "line": 52,
+      "line": 49,
       "name": "(*CreateTokenPairCommand).CreateTokenPair",
       "cyclo": 10,
+      "cognit": 9
+    },
+    {
+      "lang": "go",
+      "file": "cocotola-question/domain/workbook/workbook.go",
+      "line": 79,
+      "name": "(*Workbook).validate",
+      "cyclo": 10,
+      "cognit": 9
+    },
+    {
+      "lang": "go",
+      "file": "cocotola-question/gateway/study_daily_stats_repository.go",
+      "line": 82,
+      "name": "(*StudyDailyStatsRepository).FindRange",
+      "cyclo": 8,
+      "cognit": 9
+    },
+    {
+      "lang": "go",
+      "file": "cocotola-question/service/study/study.go",
+      "line": 262,
+      "name": "validateOrderingRegions",
+      "cyclo": 6,
+      "cognit": 9
+    },
+    {
+      "lang": "go",
+      "file": "cocotola-question/usecase/question/add_question_command.go",
+      "line": 40,
+      "name": "(*AddQuestionCommand).AddQuestion",
+      "cyclo": 10,
+      "cognit": 9
+    },
+    {
+      "lang": "go",
+      "file": "cocotola-question/usecase/sharing/list_shared_query.go",
+      "line": 27,
+      "name": "(*ListSharedQuery).ListShared",
+      "cyclo": 9,
       "cognit": 9
     },
     {
@@ -723,8 +744,16 @@
     },
     {
       "lang": "ts",
+      "file": "cocotola-web/app/routes/auth.callback.tsx",
+      "line": 15,
+      "name": "loader",
+      "cyclo": 0,
+      "cognit": 14
+    },
+    {
+      "lang": "ts",
       "file": "cocotola-web/app/routes/workbooks.$workbookId.tsx",
-      "line": 252,
+      "line": 250,
       "name": "WorkbookDetail",
       "cyclo": 0,
       "cognit": 14
@@ -734,14 +763,6 @@
       "file": "cocotola-web/app/components/study/question-types/ordering/keyboard.ts",
       "line": 101,
       "name": "keyAction",
-      "cyclo": 0,
-      "cognit": 12
-    },
-    {
-      "lang": "ts",
-      "file": "cocotola-web/app/routes/auth.callback.tsx",
-      "line": 15,
-      "name": "loader",
       "cyclo": 0,
       "cognit": 12
     },
@@ -766,14 +787,6 @@
       "file": "cocotola-web/app/lib/study-session.ts",
       "line": 105,
       "name": "parseState",
-      "cyclo": 0,
-      "cognit": 11
-    },
-    {
-      "lang": "ts",
-      "file": "cocotola-web/app/routes/workbooks.$workbookId.tsx",
-      "line": 70,
-      "name": "handleUpdateTitleIntent",
       "cyclo": 0,
       "cognit": 11
     },
@@ -804,7 +817,7 @@
     {
       "lang": "ts",
       "file": "cocotola-web/app/routes/settings.tsx",
-      "line": 210,
+      "line": 212,
       "name": "(anonymous)",
       "cyclo": 0,
       "cognit": 10
@@ -820,7 +833,7 @@
     {
       "lang": "ts",
       "file": "cocotola-web/app/root.tsx",
-      "line": 72,
+      "line": 77,
       "name": "ErrorBoundary",
       "cyclo": 0,
       "cognit": 9
@@ -830,6 +843,14 @@
       "file": "cocotola-web/app/routes/workbooks.$workbookId.study.tsx",
       "line": 112,
       "name": "action",
+      "cyclo": 0,
+      "cognit": 9
+    },
+    {
+      "lang": "ts",
+      "file": "cocotola-web/app/routes/workbooks.$workbookId.tsx",
+      "line": 70,
+      "name": "handleUpdateTitleIntent",
       "cyclo": 0,
       "cognit": 9
     },
@@ -868,7 +889,7 @@
     {
       "lang": "ts",
       "file": "cocotola-web/app/routes/settings.tsx",
-      "line": 168,
+      "line": 170,
       "name": "SettingsPage",
       "cyclo": 0,
       "cognit": 8
@@ -884,7 +905,7 @@
     {
       "lang": "ts",
       "file": "cocotola-web/app/routes/workbooks.index.tsx",
-      "line": 104,
+      "line": 105,
       "name": "action",
       "cyclo": 0,
       "cognit": 8
@@ -932,7 +953,7 @@
     {
       "lang": "ts",
       "file": "cocotola-web/app/routes/settings.tsx",
-      "line": 90,
+      "line": 92,
       "name": "handleStudyIntent",
       "cyclo": 0,
       "cognit": 7
@@ -940,7 +961,7 @@
     {
       "lang": "ts",
       "file": "cocotola-web/app/routes/workbooks.$workbookId.tsx",
-      "line": 211,
+      "line": 209,
       "name": "action",
       "cyclo": 0,
       "cognit": 7
@@ -963,7 +984,7 @@
     {
       "from": "question",
       "to": "lib",
-      "imports": 25
+      "imports": 26
     },
     {
       "from": "app",
@@ -1035,9 +1056,9 @@
     },
     {
       "dir": "cocotola-auth/domain/user",
-      "afferent": 4,
+      "afferent": 5,
       "efferent": 1,
-      "instability": 0.2
+      "instability": 0.16666666666666666
     },
     {
       "dir": "cocotola-lib/domain",
@@ -1065,9 +1086,9 @@
     },
     {
       "dir": "cocotola-question/domain",
-      "afferent": 19,
+      "afferent": 20,
       "efferent": 2,
-      "instability": 0.09523809523809523
+      "instability": 0.09090909090909091
     },
     {
       "dir": "cocotola-question/domain/question",
@@ -1089,16 +1110,16 @@
     },
     {
       "dir": "cocotola-question/domain/workbook",
-      "afferent": 6,
+      "afferent": 7,
       "efferent": 2,
-      "instability": 0.25
+      "instability": 0.2222222222222222
     }
   ],
   "coverage": {
     "reports": [
       {
         "file": "coverage.lcov",
-        "modTime": "2026-11-28T11:28:49.599618685Z",
+        "modTime": "2027-01-01T05:19:03.967566806Z",
         "skipped": 0
       }
     ],
@@ -1111,6 +1132,12 @@
       },
       {
         "area": "audio-generator",
+        "layer": ".",
+        "covered": 14,
+        "lines": 75
+      },
+      {
+        "area": "audio-generator",
         "layer": "config",
         "covered": 8,
         "lines": 22
@@ -1118,7 +1145,7 @@
       {
         "area": "audio-generator",
         "layer": "gateway",
-        "covered": 151,
+        "covered": 171,
         "lines": 252
       },
       {
@@ -1129,33 +1156,51 @@
       },
       {
         "area": "auth",
+        "layer": ".",
+        "covered": 16,
+        "lines": 54
+      },
+      {
+        "area": "auth",
+        "layer": "config",
+        "covered": 21,
+        "lines": 27
+      },
+      {
+        "area": "auth",
         "layer": "controller",
-        "covered": 844,
-        "lines": 1100
+        "covered": 887,
+        "lines": 1113
       },
       {
         "area": "auth",
         "layer": "domain",
-        "covered": 1083,
-        "lines": 1137
+        "covered": 1112,
+        "lines": 1166
       },
       {
         "area": "auth",
         "layer": "gateway",
-        "covered": 1010,
-        "lines": 1333
+        "covered": 1153,
+        "lines": 1451
+      },
+      {
+        "area": "auth",
+        "layer": "initialize",
+        "covered": 138,
+        "lines": 144
       },
       {
         "area": "auth",
         "layer": "service",
-        "covered": 229,
-        "lines": 229
+        "covered": 369,
+        "lines": 371
       },
       {
         "area": "auth",
         "layer": "usecase",
-        "covered": 833,
-        "lines": 967
+        "covered": 998,
+        "lines": 1076
       },
       {
         "area": "init",
@@ -1166,8 +1211,8 @@
       {
         "area": "init",
         "layer": "gateway",
-        "covered": 116,
-        "lines": 159
+        "covered": 138,
+        "lines": 181
       },
       {
         "area": "init",
@@ -1184,14 +1229,14 @@
       {
         "area": "init",
         "layer": "seed",
-        "covered": 480,
-        "lines": 534
+        "covered": 539,
+        "lines": 594
       },
       {
         "area": "lib",
         "layer": "controller",
-        "covered": 220,
-        "lines": 239
+        "covered": 322,
+        "lines": 338
       },
       {
         "area": "lib",
@@ -1202,8 +1247,8 @@
       {
         "area": "lib",
         "layer": "gateway",
-        "covered": 429,
-        "lines": 664
+        "covered": 472,
+        "lines": 699
       },
       {
         "area": "lib",
@@ -1238,26 +1283,26 @@
       {
         "area": "question",
         "layer": "contentjson",
-        "covered": 45,
-        "lines": 45
+        "covered": 43,
+        "lines": 43
       },
       {
         "area": "question",
         "layer": "controller",
-        "covered": 1146,
-        "lines": 1569
+        "covered": 1189,
+        "lines": 1577
       },
       {
         "area": "question",
         "layer": "domain",
-        "covered": 979,
-        "lines": 994
+        "covered": 991,
+        "lines": 1006
       },
       {
         "area": "question",
         "layer": "gateway",
-        "covered": 928,
-        "lines": 1083
+        "covered": 929,
+        "lines": 1084
       },
       {
         "area": "question",
@@ -1268,14 +1313,14 @@
       {
         "area": "question",
         "layer": "service",
-        "covered": 352,
-        "lines": 376
+        "covered": 354,
+        "lines": 378
       },
       {
         "area": "question",
         "layer": "usecase",
-        "covered": 1147,
-        "lines": 1325
+        "covered": 1135,
+        "lines": 1272
       }
     ]
   },
@@ -1295,18 +1340,39 @@
       "lines": 419
     },
     {
+      "path": "cocotola-init/seed/workbook_seeder.go",
+      "area": "init",
+      "lang": "go",
+      "test": false,
+      "lines": 414
+    },
+    {
       "path": "cocotola-web/app/routes/workbooks.$workbookId.tsx",
       "area": "web",
       "lang": "ts",
       "test": false,
-      "lines": 404
+      "lines": 401
     },
     {
       "path": "cocotola-web/app/routes/workbooks.$workbookId.study.tsx",
       "area": "web",
       "lang": "ts",
       "test": false,
-      "lines": 389
+      "lines": 388
+    },
+    {
+      "path": "cocotola-web/app/routes/settings.tsx",
+      "area": "web",
+      "lang": "ts",
+      "test": false,
+      "lines": 378
+    },
+    {
+      "path": "cocotola-web/app/routes/workbooks.index.tsx",
+      "area": "web",
+      "lang": "ts",
+      "test": false,
+      "lines": 378
     },
     {
       "path": "cocotola-init/initialize/initializer.go",
@@ -1314,20 +1380,6 @@
       "lang": "go",
       "test": false,
       "lines": 377
-    },
-    {
-      "path": "cocotola-web/app/routes/workbooks.index.tsx",
-      "area": "web",
-      "lang": "ts",
-      "test": false,
-      "lines": 377
-    },
-    {
-      "path": "cocotola-web/app/routes/settings.tsx",
-      "area": "web",
-      "lang": "ts",
-      "test": false,
-      "lines": 376
     },
     {
       "path": "cocotola-question/domain/question/question.go",
@@ -1355,21 +1407,14 @@
       "area": "init",
       "lang": "go",
       "test": false,
-      "lines": 345
-    },
-    {
-      "path": "cocotola-init/seed/workbook_seeder.go",
-      "area": "init",
-      "lang": "go",
-      "test": false,
-      "lines": 327
+      "lines": 343
     },
     {
       "path": "cocotola-question/gateway/auth_client.go",
       "area": "question",
       "lang": "go",
       "test": false,
-      "lines": 303
+      "lines": 301
     },
     {
       "path": "cocotola-audio-generator/usecase/generate_audio_batch.go",
@@ -1386,11 +1431,11 @@
       "lines": 283
     },
     {
-      "path": "cocotola-question/domain/question/content.go",
-      "area": "question",
+      "path": "cocotola-init/gateway/question_api_client.go",
+      "area": "init",
       "lang": "go",
       "test": false,
-      "lines": 257
+      "lines": 282
     },
     {
       "path": "cocotola-audio-generator/gateway/question_client.go",
@@ -1400,6 +1445,13 @@
       "lines": 256
     },
     {
+      "path": "cocotola-question/domain/question/content.go",
+      "area": "question",
+      "lang": "go",
+      "test": false,
+      "lines": 254
+    },
+    {
       "path": "cocotola-web/app/components/dashboard/contribution-graph.tsx",
       "area": "web",
       "lang": "ts",
@@ -1407,18 +1459,18 @@
       "lines": 252
     },
     {
-      "path": "cocotola-auth/main.go",
+      "path": "cocotola-auth/gateway/rbac_repository.go",
       "area": "auth",
       "lang": "go",
       "test": false,
-      "lines": 245
+      "lines": 250
     },
     {
-      "path": "cocotola-init/gateway/question_api_client.go",
-      "area": "init",
+      "path": "cocotola-auth/initialize/initialize.go",
+      "area": "auth",
       "lang": "go",
       "test": false,
-      "lines": 245
+      "lines": 246
     },
     {
       "path": "cocotola-web/app/components/workbook/question-card.tsx",
@@ -1475,13 +1527,6 @@
       "lang": "go",
       "test": false,
       "lines": 218
-    },
-    {
-      "path": "cocotola-question/usecase/study/record_answer_command.go",
-      "area": "question",
-      "lang": "go",
-      "test": false,
-      "lines": 214
     },
     {
       "path": "cocotola-question/controller/handler/study/record_answer_handler.go",
