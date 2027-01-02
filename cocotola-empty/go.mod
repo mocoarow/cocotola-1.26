@@ -3,7 +3,7 @@ module github.com/mocoarow/cocotola-1.26/cocotola-empty
 go 1.26.12
 
 require (
-	github.com/gin-gonic/gin v1.12.0
+	github.com/gin-gonic/gin v1.13.0
 	github.com/mocoarow/cocotola-1.26/cocotola-lib v0.0.0-20261219130247-aac302316509
 )
 
